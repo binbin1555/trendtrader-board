@@ -831,6 +831,9 @@
         const cls = ok ? "border-emerald-200 bg-emerald-50/60" : "border-rose-200 bg-rose-50/50";
         const pill = ok ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
         const pillTxt = ok ? "绿灯 · 可以选股" : (c.key === "gold" ? "观望 · 暂不买" : "红灯 · 暂停买新股");
+        const rsBreadthTag = (c.key !== "gold" && c.obj.rightSideTag)
+          ? `<span class="rounded-md border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600" title="全市场处于上升右侧的股票占比">${esc(c.obj.rightSideTag)}</span>`
+          : "";
         const extra = c.key === "gold"
           ? `温度：${esc(c.obj.temperature)} · 趋势：${c.obj.isTrendRightSide ? "上升趋势中" : "下跌/震荡中"}`
           : `当前大盘温度：${esc(c.obj.temperature)}（仅“温/热”才买新股）`;
@@ -840,7 +843,10 @@
         return `
           <div class="rounded-xl border ${cls} p-4">
             <div class="flex items-center justify-between gap-2">
-              <div class="font-bold text-slate-900">${esc(c.obj.name)}</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="font-bold text-slate-900">${esc(c.obj.name)}</div>
+                ${rsBreadthTag}
+              </div>
               <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ${pill}">${pillTxt}</span>
             </div>
             <div class="mt-2 text-xs font-medium text-slate-700">${extra}</div>
