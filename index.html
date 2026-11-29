@@ -25,6 +25,9 @@
   <!-- Low API Balance Warning Banner (< 10 CNY) -->
   <div id="low-balance-banner" class="hidden border-b border-rose-300 bg-rose-50 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-rose-900 shadow-sm"></div>
 
+  <!-- Temporary Gate Relaxation Notice & 15-Day Review Banner -->
+  <div id="temp-relax-banner" class="hidden border-b px-4 py-2.5 text-center text-xs sm:text-sm font-semibold shadow-sm"></div>
+
   <!-- Unsynced Warning Banner -->
   <div id="unsynced-banner" class="hidden border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-medium text-amber-900">
     <span id="unsynced-msg">你有改动暂存在本机浏览器，尚未同步到云端。</span>
@@ -46,9 +49,10 @@
             <span>最新数据日期：<span id="meta-date" class="font-semibold text-slate-800">待同步</span></span>
             <span class="mx-2 text-slate-300">|</span>
             <span>提醒模式：<span class="font-semibold text-slate-700">只做提醒，不自动下单</span></span>
-            <span id="meta-balance-wrap" class="hidden items-center">
-              <span class="mx-2 text-slate-300">|</span>
+            <span id="meta-balance-wrap" class="hidden items-center gap-1.5">
+              <span class="mx-1 text-slate-300">|</span>
               <span id="meta-balance"></span>
+              <button type="button" id="btn-refresh-balance" title="0元实时查询趋势动物最新账户余额（约15秒更新）" class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">↻ 刷新余额</button>
             </span>
           </p>
         </div>
@@ -171,7 +175,7 @@
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-base font-bold text-slate-900">3. 今天能买什么（B-15 跨市场平稳强度总榜与我的纪律）</h2>
-          <p class="text-xs text-slate-500">第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元</p>
+          <p id="zone3-rule-subtitle" class="text-xs text-slate-500">第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元</p>
         </div>
         <div class="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1" id="candidate-tabs">
           <button type="button" data-tab="all" class="tab-btn tab-active rounded-lg px-3 py-1.5 text-xs font-semibold transition">今日全部备选</button>
@@ -841,6 +845,109 @@
       box.classList.remove("hidden");
     }
 
+    function renderTempRelaxBanner() {
+      const banner = document.getElementById("temp-relax-banner");
+      if (!banner) return;
+      const tr = state.daily && state.daily.tempGateRelaxation;
+      if (!tr || !tr.active) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const since = tr.since || "2026-11-29";
+      const interval = Number(tr.intervalDays) || 15;
+      let daysElapsed = Number(tr.daysElapsed) || 0;
+      const tSince = Date.parse(`${since}T00:00:00+08:00`);
+      if (Number.isFinite(tSince)) {
+        const liveDays = Math.max(0, Math.floor((Date.now() - tSince) / 86400000));
+        if (liveDays > daysElapsed) daysElapsed = liveDays;
+      }
+      const nextDate = tr.nextReviewDate || "";
+      const due = Boolean(tr.reviewDueToday) || (nextDate && new Date().toISOString().slice(0, 10) >= nextDate);
+
+      if (due) {
+        banner.className = "border-b border-amber-400 bg-amber-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-amber-950 shadow-sm";
+        banner.innerHTML = `📅 <strong>【半月规则复核到期】</strong> 大盘门控临时放宽（平/温/热/沸即开启、暂免#右侧占≥10%）自 ${esc(since)} 起已执行 <strong>${daysElapsed} 天</strong>。请决定：<strong>是否改回原版 B-15 严格规则（温/热/沸 + #右侧占≥10%）？</strong>`;
+      } else {
+        banner.className = "border-b border-amber-200 bg-amber-50/90 px-4 py-2 text-center text-xs font-medium text-amber-900";
+        banner.innerHTML = `⏳ <strong>【大盘门控临时放宽中】</strong> 自 ${esc(since)} 起第 ${daysElapsed} 天：A股/港股大盘「平/温/热/沸」即开启备选池，暂免 #右侧占≥10% 限制 · 每 ${interval} 天提醒复核（下次复核：${esc(nextDate || "15天后")}）`;
+      }
+      banner.classList.remove("hidden");
+    }
+
+    function formatShortBjtTime(isoStr) {
+      if (!isoStr) return "";
+      const s = String(isoStr).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+      return m ? `${m[2]}-${m[3]} ${m[4]}` : s.slice(0, 16);
+    }
+
+    let balanceRefreshing = false;
+    async function refreshLiveBalance() {
+      if (balanceRefreshing) return;
+      if (!state.token) {
+        openConnectModal();
+        showToast("请先连接你的 GitHub 私有数据后再刷新实时余额");
+        return;
+      }
+      const btn = document.getElementById("btn-refresh-balance");
+      balanceRefreshing = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "↻ 刷新中...";
+      }
+      const prevChecked = (state.daily && state.daily.accountBalance && state.daily.accountBalance.checkedAt) || "";
+      const prevBal = (state.daily && state.daily.accountBalance && state.daily.accountBalance.balance);
+      try {
+        const dispatchUrl = `https://api.github.com/repos/${state.repo}/actions/workflows/daily_bark.yml/dispatches`;
+        const resp = await fetch(dispatchUrl, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${state.token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28"
+          },
+          body: JSON.stringify({ ref: "main", inputs: { mode: "refresh_balance_only" } })
+        });
+        if (resp.status === 403 || resp.status === 401) {
+          showToast("当前口令缺少 Actions 读写权限：请给专属口令勾选 Actions: Read and write，或前往 GitHub Actions 点「refresh_balance_only」0元刷新");
+          return;
+        }
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        showToast("已触发 0 元实时余额查询，约 15 秒后自动更新...");
+
+        let updated = false;
+        for (let i = 0; i < 14; i++) {
+          await new Promise(r => setTimeout(r, 3000));
+          try {
+            const dailyRes = await ghFetchFile("daily_reports/latest.json");
+            const nextDaily = JSON.parse(dailyRes.text);
+            const nextAb = nextDaily && nextDaily.accountBalance;
+            if (nextAb && nextAb.ok && ((nextAb.checkedAt && nextAb.checkedAt !== prevChecked) || nextAb.balance !== prevBal)) {
+              state.daily = nextDaily;
+              saveDraftLocal();
+              renderAll();
+              showToast(`✅ 实时余额已更新：¥${Number(nextAb.balance).toFixed(2)}`);
+              updated = true;
+              break;
+            }
+          } catch (_) {}
+        }
+        if (!updated) {
+          await pullFromGitHub();
+          showToast("已同步云端最新数据（若 GitHub Actions 仍在排队，10秒后再点刷新最新行情即可）");
+        }
+      } catch (e) {
+        showToast(`刷新余额请求失败：${e.message || e}`);
+      } finally {
+        balanceRefreshing = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "↻ 刷新余额";
+        }
+      }
+    }
+
     function renderBalanceStatus() {
       const banner = document.getElementById("low-balance-banner");
       const wrap = document.getElementById("meta-balance-wrap");
@@ -860,16 +967,18 @@
       const balStr = hasNum ? Number(ab.balance).toFixed(2) : "0.00";
       const isLow = Boolean(ab.lowBalance) || (hasNum && Number(ab.balance) < thresh);
       const cachedNote = ab.cached ? "（上次记录）" : "";
+      const timeStr = formatShortBjtTime(ab.checkedAt);
+      const timeTag = timeStr ? ` · ${timeStr}` : "";
 
       wrap.classList.remove("hidden");
       wrap.classList.add("inline-flex");
 
       if (isLow) {
         pill.className = "rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 animate-pulse";
-        pill.title = `低于 ¥${thresh} 元警戒线，请及时前往趋势动物充值`;
+        pill.title = `低于 ¥${thresh} 元警戒线，请及时前往趋势动物充值${timeStr ? `（余额刷新时间：${timeStr}）` : ""}`;
         pill.textContent = (ab.inferredFromError && !ab.balance)
           ? `💰 API 余额不足（< ¥${thresh}，请充值）`
-          : `💰 API 余额不足：仅剩 ¥${balStr}${cachedNote}（请充值）`;
+          : `💰 API 余额不足：仅剩 ¥${balStr}${cachedNote}${timeTag}（请充值）`;
 
         const amtHtml = (ab.inferredFromError && !ab.balance)
           ? `已不足以支付今日查询`
@@ -878,8 +987,8 @@
         banner.classList.remove("hidden");
       } else {
         pill.className = "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700";
-        pill.title = `低于 ¥${thresh} 元时看板顶部与 Bark 通知将自动发出醒目充值提醒`;
-        pill.textContent = `API 余额：¥${balStr}${cachedNote}`;
+        pill.title = `低于 ¥${thresh} 元时看板顶部与 Bark 通知将自动发出醒目充值提醒${timeStr ? `（最新余额更新时间：${timeStr}）` : ""}`;
+        pill.textContent = `API 余额：¥${balStr}${cachedNote}${timeTag}`;
         banner.classList.add("hidden");
       }
     }
@@ -887,9 +996,18 @@
     function renderHeader() {
       renderEngineBanner();
       renderBalanceStatus();
+      renderTempRelaxBanner();
       renderStyleSwitch();
       renderSyncBadges();
       document.getElementById("meta-date").textContent = state.daily ? state.daily.asOfDate : "待同步";
+
+      const isRelaxed = Boolean(state.daily && state.daily.tempGateRelaxation && state.daily.tempGateRelaxation.active);
+      const z3Sub = document.getElementById("zone3-rule-subtitle");
+      if (z3Sub) {
+        z3Sub.textContent = isRelaxed
+          ? "第 1 顺位：黄金 518880（20%） · 第 2 顺位：[临时放宽] 大盘平/温/热/沸即开启（暂免#右侧占≥10%） → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元"
+          : "第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元";
+      }
 
       const grid = document.getElementById("market-gates-grid");
       if (!state.daily || !state.daily.gates) {
@@ -908,16 +1026,17 @@
         const pill = ok ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
         const pillTxt = ok ? "绿灯 · 可以选股" : (c.key === "gold" ? "观望 · 暂不买" : "红灯 · 暂停买新股");
         const rsBreadthTag = (c.key !== "gold" && c.obj.rightSideTag)
-          ? `<span class="rounded-md border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600" title="全市场处于上升右侧的股票占比（B-15 要求 ≥10%）">${esc(c.obj.rightSideTag)}</span>`
+          ? `<span class="rounded-md border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600" title="${isRelaxed ? "全市场处于上升右侧的股票占比（当前临时取消 ≥10% 限制，仅供参考）" : "全市场处于上升右侧的股票占比（B-15 要求 ≥10%）"}">${esc(c.obj.rightSideTag)}</span>`
           : "";
+        const gateHint = isRelaxed ? "临时放宽：平/温/热/沸即开启，暂免右侧占≥10%" : "需“温/热/沸”且右侧占≥10%";
         const extra = c.key === "gold"
           ? `温度：${esc(c.obj.temperature)} · 趋势：${c.obj.isTrendRightSide ? "上升趋势中" : "下跌/震荡中"}`
-          : `当前大盘温度：${esc(c.obj.temperature)}（需“温/热/沸”且右侧占≥10%）`;
+          : `当前大盘温度：${esc(c.obj.temperature)}（${gateHint}）`;
         const friendlyReason = c.obj.reason
           ? esc(c.obj.reason)
           : (ok
-              ? (c.key === "gold" ? "处于上升趋势，已放进今日备选" : "温度与右侧占比均达标，下方已生成优先总榜")
-              : (c.key === "gold" ? "还没走强，今天先观望" : `未满足 B-15 战场双重门控，今天不买新股`));
+              ? (c.key === "gold" ? "处于上升趋势，已放进今日备选" : "大盘门控已开启，下方已生成优先总榜")
+              : (c.key === "gold" ? "还没走强，今天先观望" : `未满足大盘门控要求，今天不买新股`));
         return `
           <div class="rounded-xl border ${cls} p-4">
             <div class="flex items-center justify-between gap-2">
@@ -1647,6 +1766,7 @@
     document.getElementById("btn-close-connect").addEventListener("click", () => hideM("connect-modal"));
     document.getElementById("btn-cancel-connect").addEventListener("click", () => hideM("connect-modal"));
     document.getElementById("btn-pull-gh").addEventListener("click", pullFromGitHub);
+    document.getElementById("btn-refresh-balance").addEventListener("click", refreshLiveBalance);
     document.getElementById("btn-retry-sync").addEventListener("click", () => state.token ? pushToGitHub(false) : openConnectModal());
 
     document.getElementById("btn-forget-token").addEventListener("click", () => {
