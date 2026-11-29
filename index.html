@@ -22,6 +22,9 @@
   <!-- Fallback / Recovery Engine Status Banner -->
   <div id="engine-status-banner" class="hidden border-b px-4 py-3 text-center text-xs sm:text-sm font-semibold shadow-sm"></div>
 
+  <!-- Low API Balance Warning Banner (< 10 CNY) -->
+  <div id="low-balance-banner" class="hidden border-b border-rose-300 bg-rose-50 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-rose-900 shadow-sm"></div>
+
   <!-- Unsynced Warning Banner -->
   <div id="unsynced-banner" class="hidden border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-medium text-amber-900">
     <span id="unsynced-msg">你有改动暂存在本机浏览器，尚未同步到云端。</span>
@@ -38,10 +41,14 @@
             <span id="sync-status-badge" class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">未连接云端</span>
             <span id="autosave-badge" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">自动保存就绪</span>
           </div>
-          <p class="mt-1.5 text-sm text-slate-500">
-            最新数据日期：<span id="meta-date" class="font-semibold text-slate-800">待同步</span>
+          <p class="mt-1.5 flex flex-wrap items-center gap-y-1 text-sm text-slate-500">
+            <span>最新数据日期：<span id="meta-date" class="font-semibold text-slate-800">待同步</span></span>
             <span class="mx-2 text-slate-300">|</span>
-            提醒模式：<span class="font-semibold text-slate-700">只做提醒，不自动下单</span>
+            <span>提醒模式：<span class="font-semibold text-slate-700">只做提醒，不自动下单</span></span>
+            <span id="meta-balance-wrap" class="hidden items-center">
+              <span class="mx-2 text-slate-300">|</span>
+              <span id="meta-balance"></span>
+            </span>
           </p>
         </div>
 
@@ -809,8 +816,52 @@
       box.classList.remove("hidden");
     }
 
+    function renderBalanceStatus() {
+      const banner = document.getElementById("low-balance-banner");
+      const wrap = document.getElementById("meta-balance-wrap");
+      const pill = document.getElementById("meta-balance");
+      if (!banner || !wrap || !pill) return;
+
+      const ab = state.daily && state.daily.accountBalance;
+      if (!ab || !ab.ok) {
+        banner.classList.add("hidden");
+        wrap.classList.add("hidden");
+        wrap.classList.remove("inline-flex");
+        return;
+      }
+
+      const thresh = Number(ab.threshold) > 0 ? Number(ab.threshold) : 10;
+      const hasNum = typeof ab.balance === "number" && Number.isFinite(ab.balance);
+      const balStr = hasNum ? Number(ab.balance).toFixed(2) : "0.00";
+      const isLow = Boolean(ab.lowBalance) || (hasNum && Number(ab.balance) < thresh);
+      const cachedNote = ab.cached ? "（上次记录）" : "";
+
+      wrap.classList.remove("hidden");
+      wrap.classList.add("inline-flex");
+
+      if (isLow) {
+        pill.className = "rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800 animate-pulse";
+        pill.title = `低于 ¥${thresh} 元警戒线，请及时前往趋势动物充值`;
+        pill.textContent = (ab.inferredFromError && !ab.balance)
+          ? `💰 API 余额不足（< ¥${thresh}，请充值）`
+          : `💰 API 余额不足：仅剩 ¥${balStr}${cachedNote}（请充值）`;
+
+        const amtHtml = (ab.inferredFromError && !ab.balance)
+          ? `已不足以支付今日查询`
+          : `仅剩 <span class="underline font-bold">¥${esc(balStr)} 元</span>`;
+        banner.innerHTML = `💰 <strong>【API 余额即将不足】</strong> 趋势动物账户余额${amtHtml}${esc(cachedNote)}（低于 ¥${esc(thresh)} 元警戒线），请及时前往趋势动物官网充值，以免影响每日 21:00 官方巡检！`;
+        banner.classList.remove("hidden");
+      } else {
+        pill.className = "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700";
+        pill.title = `低于 ¥${thresh} 元时看板顶部与 Bark 通知将自动发出醒目充值提醒`;
+        pill.textContent = `API 余额：¥${balStr}${cachedNote}`;
+        banner.classList.add("hidden");
+      }
+    }
+
     function renderHeader() {
       renderEngineBanner();
+      renderBalanceStatus();
       renderStyleSwitch();
       renderSyncBadges();
       document.getElementById("meta-date").textContent = state.daily ? state.daily.asOfDate : "待同步";
