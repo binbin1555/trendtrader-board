@@ -176,6 +176,7 @@
         <div class="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1" id="candidate-tabs">
           <button type="button" data-tab="all" class="tab-btn tab-active rounded-lg px-3 py-1.5 text-xs font-semibold transition">今日全部备选</button>
           <button type="button" data-tab="discipline" class="tab-btn tab-inactive rounded-lg px-3 py-1.5 text-xs font-semibold transition">我的交易纪律</button>
+          <button type="button" data-tab="experience" class="tab-btn tab-inactive rounded-lg px-3 py-1.5 text-xs font-semibold transition">牛熊持有体验全景</button>
         </div>
       </div>
       <div id="candidate-panel" class="mt-4"></div>
@@ -1111,12 +1112,245 @@
       `;
     }
 
+    function renderExperienceHtml() {
+      return `
+        <div class="space-y-5 text-xs text-slate-700">
+          <!-- Header & Core Anchors -->
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-900">📊 方案 B-15（波动率版 · 右侧结束立即清仓）11 年牛熊真实持有体验全景</div>
+              <a href="https://github.com/binbin1555/trendtrader-system/blob/main/docs/HOLDING_EXPERIENCE_GUIDE.md" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">在 GitHub 查看完整长文手册 ↗</a>
+            </div>
+            <p class="mt-1 text-slate-600">回测基准：2016-01-04 ~ 2026-11-27（共 2,761 个交易日 · 1,831 笔股票完整交易 + 47 笔黄金 ETF 交易 · 次日开盘价 + 真实滑点佣金印花税 · 含退市股无幸存者偏差）</p>
+            <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">11年累计 / 年化</div>
+                <div class="mt-0.5 text-sm font-extrabold text-emerald-700">+253.74% / +12.29%</div>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">11年最大回撤</div>
+                <div class="mt-0.5 text-sm font-extrabold text-slate-900">-20.15%</div>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">近5年样本外年化/回撤</div>
+                <div class="mt-0.5 text-sm font-extrabold text-emerald-700">+14.31% / -15.90%</div>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">924牛市至今收益</div>
+                <div class="mt-0.5 text-sm font-extrabold text-emerald-700">+87.98%</div>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">零买卖休息日占比</div>
+                <div class="mt-0.5 text-sm font-extrabold text-slate-900">57.4%（周均3.2笔）</div>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-white p-2.5">
+                <div class="text-[11px] text-slate-500">月度收红胜率</div>
+                <div class="mt-0.5 text-sm font-extrabold text-slate-900">61.1%（80/131月）</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1: Holdings & Empty/Full Rhythm -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-bold text-slate-900">一、日常持仓几只股票？空仓与满仓多不多？（鲜明「哑铃型」节奏）</h3>
+            <p class="mt-1 text-slate-600">核心体感：极少温水煮青蛙式半仓——大盘双门禁未开时干脆空仓休息（最长曾连续 <b>112 个交易日 / 约 5 个半月</b> 一股不买，股票空仓日里约 1/3 时间有 20% 黄金托底）；一旦主升浪确认，几天内迅速推满 14~15 只。</p>
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full min-w-[640px] border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <th class="p-2 font-semibold">行情阶段</th>
+                    <th class="p-2 font-semibold">日均持仓（中位数）</th>
+                    <th class="p-2 font-semibold">0只股票空仓</th>
+                    <th class="p-2 font-semibold">1~5只轻仓试探</th>
+                    <th class="p-2 font-semibold">6~13只加减仓过渡</th>
+                    <th class="p-2 font-semibold">14~15只准满/满仓</th>
+                    <th class="p-2 font-semibold">零买卖休息日</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="p-2 font-bold text-slate-900">全周期 11 年（2,761天）</td>
+                    <td class="p-2">8.9 只（中位 <b>12 只</b>）</td>
+                    <td class="p-2 font-semibold text-slate-800">22.7%（6.6%持金）</td>
+                    <td class="p-2">14.0%</td>
+                    <td class="p-2">18.9%</td>
+                    <td class="p-2 font-bold text-emerald-700">44.4%（纯15只占40.9%）</td>
+                    <td class="p-2 font-semibold">57.4%</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-bold text-emerald-800">牛市与主升期（17/19-21/24-25）</td>
+                    <td class="p-2">10.2 只（中位 <b>14 只</b>）</td>
+                    <td class="p-2">15.4%</td>
+                    <td class="p-2">12.4%</td>
+                    <td class="p-2">18.7%</td>
+                    <td class="p-2 font-bold text-emerald-700">53.5%（21年76.5% / 25年68.3%）</td>
+                    <td class="p-2">52.8%</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-bold text-amber-900">熊市与震荡期（16/18/22/23/26）</td>
+                    <td class="p-2">7.1 只（18年中位2 / 26年中位0）</td>
+                    <td class="p-2 font-bold text-amber-800">32.3%（18年44.5% / 26年52.8%）</td>
+                    <td class="p-2">16.0%</td>
+                    <td class="p-2">19.2%</td>
+                    <td class="p-2">32.4%（仅结构性反弹满仓）</td>
+                    <td class="p-2 font-bold text-emerald-700">63.5%</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section 2: 8 Historic Crashes & Drawdown Comfort -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-bold text-slate-900">二、遇到历史级暴跌时资产缩水多少？日常回撤难熬吗？</h3>
+            <p class="mt-1 text-slate-600">反直觉真相：<b>漫长阴跌大熊市（2016熔断、2018、2022、2024年初微盘股灾）几乎不伤筋动骨</b>，因为大盘门禁早已让你空仓看戏；真正让你回撤 10%~16% 的，全是<b>牛市满仓浮盈丰厚后的高位急跌（V反倒车）</b>。</p>
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full min-w-[660px] border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <th class="p-2 font-semibold">历史著名股灾窗口</th>
+                    <th class="p-2 font-semibold">同期大盘惨状</th>
+                    <th class="p-2 font-semibold">B-15 区间收益</th>
+                    <th class="p-2 font-semibold">窗口最大回撤</th>
+                    <th class="p-2 font-semibold">日均持股与真实状态</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2016.01–02 年初熔断股灾</td>
+                    <td class="p-2 text-rose-600">沪深300 -17.7% / 恒指 -9.9%</td>
+                    <td class="p-2 font-bold text-emerald-700">+1.09%（逆势赚）</td>
+                    <td class="p-2">-0.84%</td>
+                    <td class="p-2">日均 0.1 只（股票空仓，黄金逆势上涨）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2018 全年贸易战单边熊市</td>
+                    <td class="p-2 text-rose-600">沪深300 -30.3% / 恒指 -15.3%</td>
+                    <td class="p-2 font-semibold text-slate-800">-6.67%</td>
+                    <td class="p-2">-11.86%</td>
+                    <td class="p-2">日均 4.2 只（全年近一半时间一股不持）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2020.02–03 全球疫情熔断</td>
+                    <td class="p-2 text-rose-600">沪深300 -12.7% / 恒指 -21.5%</td>
+                    <td class="p-2">-8.86%</td>
+                    <td class="p-2">-14.87%</td>
+                    <td class="p-2">日均 10.8 只（高位满仓急杀后迅速切出）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2021.02–03 核心资产抱团瓦解</td>
+                    <td class="p-2 text-rose-600">沪深300 -15.1%</td>
+                    <td class="p-2">-12.72%</td>
+                    <td class="p-2">-12.94%</td>
+                    <td class="p-2">日均 11.7 只（春节后急跌止损，随后换仓周期全年仍 +37.6%）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2022 全年股港双杀大熊市</td>
+                    <td class="p-2 text-rose-600">沪深300 -27.7% / 恒指 -36.9%</td>
+                    <td class="p-2 font-semibold text-slate-800">-9.32%</td>
+                    <td class="p-2">-11.94%</td>
+                    <td class="p-2">日均 6.5 只（腰斩级熊市亏损控制在个位数）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2024.01–02 微盘流动性股灾</td>
+                    <td class="p-2 text-rose-600">沪深300 -6.4%（微盘股跌40%+）</td>
+                    <td class="p-2 font-bold text-emerald-700">+1.05%（毫发无伤）</td>
+                    <td class="p-2">-1.24%</td>
+                    <td class="p-2">日均 4.3 只（120亿市值门槛 + 大盘门禁双保险）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2024.10.08–11.26 疯牛后急跌</td>
+                    <td class="p-2 text-rose-600">恒指 -17.1% / 沪深300 -9.1%</td>
+                    <td class="p-2 text-rose-700">-15.90%</td>
+                    <td class="p-2 font-semibold text-rose-700">-15.90%</td>
+                    <td class="p-2">先暴赚 +26.4% 后利润回吐，2024 全年仍大赚 +39.6%</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2 font-semibold text-slate-900">2025.04 对等关税冲击</td>
+                    <td class="p-2 text-rose-600">恒指 -7.2% / 沪深300 -3.2%</td>
+                    <td class="p-2">-5.94%</td>
+                    <td class="p-2">-9.68%</td>
+                    <td class="p-2">日均 8.1 只（黄金对冲 + 右侧立即清仓，5月后再创新高）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mt-3 rounded-lg bg-slate-50 p-3 text-slate-700">
+              <b>日常回撤舒适度（2,761天逐日统计）</b>：<b>67.9%</b> 的交易日账户距历史最高点回撤在 <b>10% 以内</b>（其中 &lt;5% 占 33.9%，5%~10% 占 34.0%）；回撤 10%~15% 占 23.0%；回撤 &gt;15% 的日子仅占 <b>9.1%</b>；<b>-18% 账户熔断线在 11 年间仅触发过 1 次</b>（2017年底蓝筹泡沫急跌）。
+            </div>
+          </div>
+
+          <!-- Section 3: Win/Loss Probability & Pain/Gain Distribution -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 class="text-sm font-bold text-slate-900">三、买一只股票亏本卖出的概率有多大？每单止损亏多少、盈利赚多少？</h3>
+            <p class="mt-1 text-slate-600">趋势跟踪铁律：<b>用约 6 成小额试错止损（蚊子肉），去换取约 4 成右侧主升趋势大肉</b>——千万不要因为连续止损 3~5 笔怀疑策略！</p>
+            <div class="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+              <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                <div class="font-bold text-slate-900">1. 牛熊亏本概率区别（共 1,831 笔）</div>
+                <ul class="mt-2 space-y-1.5 text-slate-700">
+                  <li>• <b>全周期总计</b>：亏本率 <b>60.79%</b>（胜率 <b>39.21%</b>），收益率盈亏比 <b>2.59 : 1</b>。</li>
+                  <li>• <b>牛市开仓（1,196笔）</b>：亏本率降至 <b>57.7%</b>（胜率 <b>42.3%</b>），盈亏比高达 <b>2.99 : 1</b>，单笔数学期望 <b>+3.47%</b>。</li>
+                  <li>• <b>熊市/震荡开仓（635笔）</b>：亏本率升至 <b>66.6%</b>（每买 3 只就有 2 只小亏止损，胜率 33.4%），盈亏比 1.57 : 1。</li>
+                  <li>• <b>连亏心理准备</b>：平均每次连亏 <b>3 笔</b>，90% 情况连亏不超过 <b>6 笔</b>。</li>
+                </ul>
+              </div>
+              <div class="rounded-lg border border-rose-200 bg-rose-50/40 p-3">
+                <div class="font-bold text-rose-900">2. 单笔止损痛感（1,113 笔亏损单 · 中位拿 8 天）</div>
+                <ul class="mt-2 space-y-1.5 text-slate-700">
+                  <li>• <b>70% 常规止损区间</b>：个股亏损落在 <b>-1.43% ~ -8.58%</b>。</li>
+                  <li>• <b>最常见止损（中位数）</b>：个股 <b>-4.23%</b> → 因单票仅占 5% 仓位，<b>折合总资产仅亏 -0.21%！</b></li>
+                  <li>• <b>前 10% 较重止损</b>：个股 <b>-9.83%</b> → 折合总资产仅 <b>-0.49%</b>。</li>
+                  <li>• <b>11 年最惨单笔记录</b>：<b>-24.56%</b>（遇突发跳空跌停次日开盘砍仓）→ <b>折合总资产封顶仅亏 -1.23%！</b>（11 年亏超 15% 的仅 22 笔占 1.2%）。</li>
+                </ul>
+              </div>
+              <div class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
+                <div class="font-bold text-emerald-900">3. 单笔盈利爆发（718 笔盈利单 · 中位拿 18 天）</div>
+                <ul class="mt-2 space-y-1.5 text-slate-700">
+                  <li>• <b>全部盈利单均值 / 中位数</b>：平均赚 <b>+12.87%</b> / 中位数 +6.02%。</li>
+                  <li>• <b>前 25% 好趋势单</b>：单笔盈利 <b>≥ +13.84%</b>。</li>
+                  <li>• <b>前 10% 主升浪牛股</b>：单笔盈利 <b>≥ +30.98%</b>（持仓达 39~120 天）。</li>
+                  <li>• <b>前 5% / 前 1% / 最高记录</b>：<b>≥ +49.81%</b> / <b>≥ +95.40%</b> / 最高单笔 <b>+201.14%</b>（单只 5% 仓位直接为总资产净赚 <b>+10%</b>，一笔顶回 45 次普通止损！）。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Gold 20% Risk Parity & >80% Cash Rule -->
+          <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+            <h3 class="text-sm font-bold text-amber-950">四、黄金 20% 配额实战问答：现金不足 20% 怎么办？为何单股 5% 而黄金给 20%？</h3>
+            <div class="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div class="rounded-lg border border-amber-200 bg-white p-3">
+                <div class="font-bold text-slate-900">Q1：股票浮盈膨胀使持仓占比 &gt; 80%，遇到黄金右侧买不满 20% 怎么办？</div>
+                <p class="mt-1.5 leading-relaxed text-slate-700">
+                  <b>先看发生概率</b>：初始 15 × 5% = 75% 本预留了 25% 现金；11 年间股票因暴涨浮盈使市值 &gt; 80% 仅出现过 <b>62 天（2.25%）</b>，而在全部 <b>47 次</b> 黄金右侧买点当天，现金不足 20% 的情况发生了 <b>0 次</b>！<br/>
+                  <b>标准执行铁律</b>：万一极端疯牛遇到，<b>账户剩多少可用现金就买多少黄金（例如剩 14% 现金就买 14%）</b>。<b>绝对禁止为了凑满 20% 黄金去卖掉任何正在右侧狂奔的浮盈牛股，也绝对禁止融资加杠杆！</b>等后续任意股票正常止盈/清仓释放现金且黄金仍在右侧时，再顺手补齐至 20% 即可。
+                </p>
+              </div>
+              <div class="rounded-lg border border-amber-200 bg-white p-3">
+                <div class="font-bold text-slate-900">Q2：每只股票只占 5%，为什么黄金 518880 却给 20%？合理吗？</div>
+                <p class="mt-1.5 leading-relaxed text-slate-700">
+                  <b>极其科学，底层是机构级「波动率风险平价（Risk Parity）」</b>：<br/>
+                  1. <b>风险完全等权</b>：518880 日均波动率仅 <b>0.97%</b>（仅为动量个股 ~3.1% 的三分之一）。11 年 47 笔黄金止损单平均仅亏 <b>-1.87%</b>（总资产 -0.37%），<b>11 年黄金最惨一笔仅亏 -4.01%（折合总资产 -0.80%）</b>，比单只 5% 股票极端跳空亏损（总资产 -1.23%）还要温和！<br/>
+                  2. <b>与行业上限同构</b>：每个股票行业上限也是 <b>4 × 5% = 20%</b>；黄金作为无个股暴雷风险的单一宏观资产，直接用 1 只 ETF 承接这 20% 风险桶。<br/>
+                  3. <b>零相关对冲需足够体量</b>：黄金与沪深300（+0.074）、恒指（+0.069）近乎零相关；若只买 5% 毫无对冲体感，给足 <b>20%</b> 才能在股市空仓期真正稳住净值曲线。
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderCandidates() {
       document.querySelectorAll(".tab-btn").forEach(btn => {
         const active = btn.dataset.tab === state.activeTab;
         btn.className = `tab-btn ${active ? "tab-active" : "tab-inactive"} rounded-lg px-3 py-1.5 text-xs font-semibold transition`;
       });
       const panel = document.getElementById("candidate-panel");
+      if (state.activeTab === "experience") {
+        panel.innerHTML = renderExperienceHtml();
+        return;
+      }
       if (state.activeTab === "discipline") {
         panel.innerHTML = state.disciplineMd
           ? `<pre class="max-h-[480px] overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-800">${esc(state.disciplineMd)}</pre>`
