@@ -855,6 +855,7 @@
       }
       const since = tr.since || "2026-11-29";
       const interval = Number(tr.intervalDays) || 15;
+      const maxNoWarmDays = Number(tr.maxNoWarmDays) || 30;
       let daysElapsed = Number(tr.daysElapsed) || 0;
       const tSince = Date.parse(`${since}T00:00:00+08:00`);
       if (Number.isFinite(tSince)) {
@@ -863,13 +864,23 @@
       }
       const nextDate = tr.nextReviewDate || "";
       const due = Boolean(tr.reviewDueToday) || (nextDate && new Date().toISOString().slice(0, 10) >= nextDate);
+      const stdMetToday = Boolean(tr.standardGateMetToday);
+      const stdMarkets = Array.isArray(tr.standardMetMarkets) ? tr.standardMetMarkets : [];
+      const oneMonthNoWarm = Boolean(tr.oneMonthNoWarmDue) || (daysElapsed >= maxNoWarmDays && !tr.everReachedWarm);
 
-      if (due) {
+      if (stdMetToday) {
+        banner.className = "border-b border-emerald-400 bg-emerald-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-emerald-950 shadow-sm";
+        const mktTxt = stdMarkets.length ? `（${esc(stdMarkets.join("、"))}）` : "";
+        banner.innerHTML = `🔔 <strong>【大盘已达标·请决定是否恢复严格门控】</strong> ${mktTxt} 已顺利升至「温」及以上且 <strong>#右侧占≥10%</strong>（临时放宽已执行 ${daysElapsed} 天）。请决定：<strong>是否改回原版 B-15 严格规则（温/热/沸 + #右侧占≥10%）？</strong>`;
+      } else if (oneMonthNoWarm) {
+        banner.className = "border-b border-rose-400 bg-rose-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-rose-950 shadow-sm";
+        banner.innerHTML = `⏰ <strong>【满 1 个月大盘未升至温·请决定】</strong> 大盘门控临时放宽自 ${esc(since)} 起已满 <strong>${daysElapsed} 天</strong>，期间大盘始终未能升至「温」。请决定：<strong>是否改回原版 B-15 严格规则？</strong>`;
+      } else if (due) {
         banner.className = "border-b border-amber-400 bg-amber-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-amber-950 shadow-sm";
         banner.innerHTML = `📅 <strong>【半月规则复核到期】</strong> 大盘门控临时放宽（平/温/热/沸即开启、暂免#右侧占≥10%）自 ${esc(since)} 起已执行 <strong>${daysElapsed} 天</strong>。请决定：<strong>是否改回原版 B-15 严格规则（温/热/沸 + #右侧占≥10%）？</strong>`;
       } else {
         banner.className = "border-b border-amber-200 bg-amber-50/90 px-4 py-2 text-center text-xs font-medium text-amber-900";
-        banner.innerHTML = `⏳ <strong>【大盘门控临时放宽中】</strong> 自 ${esc(since)} 起第 ${daysElapsed} 天：A股/港股大盘「平/温/热/沸」即开启备选池，暂免 #右侧占≥10% 限制 · 每 ${interval} 天提醒复核（下次复核：${esc(nextDate || "15天后")}）`;
+        banner.innerHTML = `⏳ <strong>【大盘门控临时放宽中】</strong> 自 ${esc(since)} 起第 ${daysElapsed} 天（平/温/热/沸开启、暂免#右侧占≥10%）· 自动盯盘提醒：大盘升至「温且#右侧占≥10%」或满 ${maxNoWarmDays} 天未升至「温」即主动提醒您决策（下次例行复核：${esc(nextDate || "15天后")}）`;
       }
       banner.classList.remove("hidden");
     }
