@@ -692,8 +692,11 @@
         }
       }
 
-      function mergeWithRemoteDoc(remoteDoc) {
+      function mergeWithRemoteDoc(remoteDoc, remoteFetched) {
         if (!remoteDoc || typeof remoteDoc !== "object" || Array.isArray(remoteDoc)) {
+          if (remoteFetched) {
+            return { ok: false, reason: "云端账本 JSON 损坏无法解析，拒绝盲目覆盖" };
+          }
           return { ok: true };
         }
         if (remoteDoc.circuitBreaker) {
@@ -783,15 +786,47 @@
           }
           mergedEq.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
-          const mergedTr = [...locTr];
-          const seenTr = new Set(mergedTr.map(t => t && (t.id || `${t.date}:${t.symbol}:${t.action}`)));
-          remTr.forEach(rt => {
-            const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
-            if (rt && !seenTr.has(tk)) {
-              mergedTr.push(rt);
-              seenTr.add(tk);
+          const baseTr = Array.isArray(state.baseSnapshot.closedTrades) ? state.baseSnapshot.closedTrades : [];
+          const trKeyOf = t => t ? String(t.id || `${t.date || ""}:${t.symbol || ""}:${t.action || ""}:${t.pnl ?? ""}`) : "";
+          const bTrMap = new Map();
+          const lTrMap = new Map();
+          const rTrMap = new Map();
+          baseTr.forEach(t => { const k = trKeyOf(t); if (k) bTrMap.set(k, t); });
+          locTr.forEach(t => { const k = trKeyOf(t); if (k) lTrMap.set(k, t); });
+          remTr.forEach(t => { const k = trKeyOf(t); if (k) rTrMap.set(k, t); });
+          const mergedTr = [];
+          const handledTr = new Set();
+          for (const lt of locTr) {
+            const tk = trKeyOf(lt);
+            if (!tk || handledTr.has(tk)) continue;
+            handledTr.add(tk);
+            const bt = bTrMap.get(tk);
+            const rt = rTrMap.get(tk);
+            if (!bt && !rt) {
+              mergedTr.push(JSON.parse(JSON.stringify(lt)));
+            } else if (bt && !rt) {
+              if (JSON.stringify(lt) !== JSON.stringify(bt)) {
+                return { ok: false, reason: `平仓记录 ${tk} 已被远端删除但本机发生了修改` };
+              }
+            } else {
+              if (bt && JSON.stringify(lt) !== JSON.stringify(bt) && JSON.stringify(rt) !== JSON.stringify(bt) && JSON.stringify(lt) !== JSON.stringify(rt)) {
+                return { ok: false, reason: `平仓记录 ${tk} 在两端被并发修改` };
+              }
+              const chosenTr = (bt && JSON.stringify(rt) !== JSON.stringify(bt) && JSON.stringify(lt) === JSON.stringify(bt)) ? rt : lt;
+              mergedTr.push(JSON.parse(JSON.stringify(chosenTr)));
             }
-          });
+          }
+          for (const rt of remTr) {
+            const tk = trKeyOf(rt);
+            if (!tk || handledTr.has(tk)) continue;
+            handledTr.add(tk);
+            const bt = bTrMap.get(tk);
+            if (!bt) {
+              mergedTr.push(JSON.parse(JSON.stringify(rt)));
+            } else if (JSON.stringify(rt) !== JSON.stringify(bt)) {
+              return { ok: false, reason: `本机删除的平仓记录 ${tk} 在远端发生了修改` };
+            }
+          }
 
           state.positions = mergedPos;
           state.equityHistory = mergedEq;
@@ -808,6 +843,21 @@
         );
         if (!remoteEmpty && !hadKnownSha) {
           return { ok: false, reason: "缺少云端基准版本(SHA)，拒绝盲目覆盖云端已有账本" };
+        }
+        if (!remoteEmpty) {
+          const extraLocPos = locPos.filter(lp => !remPos.some(rp => matchSamePos(lp, rp)));
+          const remHasServerRiskMeta = remPos.some(rp => (
+            rp && (
+              rp.exitAlertSince !== undefined ||
+              rp.exitReason !== undefined ||
+              typeof rp.isTrendRightSide === "boolean" ||
+              Boolean(rp.asOfDate) ||
+              (rp.signals && typeof rp.signals === "object")
+            )
+          ));
+          if (extraLocPos.length > 0 && (remPos.length === 0 || extraLocPos.length > 1 || !remHasServerRiskMeta)) {
+            return { ok: false, reason: "缺少三方基准快照且远端仓位已变更，拒绝盲目覆盖以防已删持仓复活" };
+          }
         }
 
         for (const rp of remPos) {
@@ -858,7 +908,7 @@
             if (!remoteDoc && typeof cur.text === "string" && cur.text.trim()) {
               try { remoteDoc = JSON.parse(cur.text); } catch (_) { remoteDoc = null; }
             }
-            const mergeRes = mergeWithRemoteDoc(remoteDoc);
+            const mergeRes = mergeWithRemoteDoc(remoteDoc, true);
             if (!mergeRes.ok) {
               state.saving = false;
               state.dirty = true;
