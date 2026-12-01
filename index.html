@@ -559,7 +559,10 @@
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      return { sha: data.sha, text: b64ToUtf8(data.content) };
+      const text = b64ToUtf8(data.content);
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (_) {}
+      return { sha: data.sha, text, data: parsed };
     }
 
     async function pullFromGitHub() {
@@ -623,7 +626,65 @@
         let sha = state.positionsSha;
         if (!sha || isRetry) {
           const cur = await ghFetchFile("positions.json").catch(() => null);
-          if (cur) sha = cur.sha;
+          if (cur) {
+            sha = cur.sha;
+            if (isRetry) {
+              let remoteDoc = cur.data || null;
+              if (!remoteDoc && typeof cur.text === "string" && cur.text.trim()) {
+                try { remoteDoc = JSON.parse(cur.text); } catch (_) { remoteDoc = null; }
+              }
+              if (remoteDoc && typeof remoteDoc === "object" && !Array.isArray(remoteDoc)) {
+                if (remoteDoc.circuitBreaker) {
+                  state.circuitBreaker = remoteDoc.circuitBreaker;
+                }
+                if (Array.isArray(remoteDoc.equityHistory) && remoteDoc.equityHistory.length > 0) {
+                  const eqByDate = new Map();
+                  remoteDoc.equityHistory.forEach(pt => { if (pt && pt.date) eqByDate.set(pt.date, pt); });
+                  (state.equityHistory || []).forEach(pt => { if (pt && pt.date) eqByDate.set(pt.date, pt); });
+                  state.equityHistory = Array.from(eqByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+                }
+                if (Array.isArray(remoteDoc.closedTrades) && remoteDoc.closedTrades.length > 0) {
+                  const seenTr = new Set((state.closedTrades || []).map(t => t.id || `${t.date}:${t.symbol}:${t.action}`));
+                  remoteDoc.closedTrades.forEach(rt => {
+                    const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
+                    if (rt && !seenTr.has(tk)) {
+                      state.closedTrades.push(rt);
+                      seenTr.add(tk);
+                    }
+                  });
+                }
+                if (Array.isArray(remoteDoc.positions) && remoteDoc.positions.length > 0) {
+                  (state.positions || []).forEach(lp => {
+                    const rp = remoteDoc.positions.find(x =>
+                      x && (
+                        (lp.id && x.id && lp.id === x.id) ||
+                        (lp.tmId && x.tmId && String(lp.tmId) === String(x.tmId)) ||
+                        (lp.symbol && x.symbol && String(lp.symbol).toUpperCase() === String(x.symbol).toUpperCase())
+                      )
+                    );
+                    if (!rp) return;
+                    if (rp.exitAlertSince && !lp.exitAlertSince) lp.exitAlertSince = rp.exitAlertSince;
+                    if (rp.exitReason && !lp.exitReason) lp.exitReason = rp.exitReason;
+                    if (rp.isTrendRightSide === false) lp.isTrendRightSide = false;
+                    if (rp.signals && typeof rp.signals === "object") {
+                      const lSig = lp.signals || {};
+                      lp.signals = {
+                        ...lSig,
+                        ...rp.signals,
+                        danger: Boolean(lSig.danger || rp.signals.danger)
+                      };
+                    }
+                    if (rp.asOfDate && (!lp.asOfDate || String(rp.asOfDate) > String(lp.asOfDate))) {
+                      lp.asOfDate = rp.asOfDate;
+                    }
+                    if (Array.isArray(rp.missedExitLogs) && !lp.missedExitLogs) {
+                      lp.missedExitLogs = rp.missedExitLogs;
+                    }
+                  });
+                }
+              }
+            }
+          }
         }
         const payload = {
           schemaVersion: "3.0",
