@@ -383,11 +383,14 @@
       connected: false,
       dirty: false,
       saving: false,
+      syncConflict: false,
+      conflictReason: "",
       daily: null,
       positions: [],
       closedTrades: [],
       equityHistory: [],
       circuitBreaker: null,
+      baseSnapshot: null,
       positionsSha: null,
       disciplineMd: "",
       totalAsset: 1800000,
@@ -440,6 +443,8 @@
           if (Array.isArray(d.positions)) state.positions = d.positions;
           if (Array.isArray(d.closedTrades)) state.closedTrades = d.closedTrades;
           if (Array.isArray(d.equityHistory)) state.equityHistory = d.equityHistory;
+          if (d.baseSnapshot && typeof d.baseSnapshot === "object") state.baseSnapshot = d.baseSnapshot;
+          if (typeof d.positionsSha === "string" && d.positionsSha) state.positionsSha = d.positionsSha;
           if (d.dirty) state.dirty = true;
         }
       } catch (e) {}
@@ -463,6 +468,8 @@
           positions: state.positions,
           closedTrades: state.closedTrades,
           equityHistory: state.equityHistory,
+          baseSnapshot: state.baseSnapshot || null,
+          positionsSha: state.positionsSha || null,
           dirty: state.dirty
         }));
       } catch (e) {}
@@ -584,8 +591,17 @@
           state.closedTrades = Array.isArray(posObj.closedTrades) ? posObj.closedTrades : [];
           state.equityHistory = Array.isArray(posObj.equityHistory) ? posObj.equityHistory : [];
           state.circuitBreaker = posObj.circuitBreaker || null;
+          state.positionsSha = posRes.sha;
+          state.baseSnapshot = JSON.parse(JSON.stringify({
+            positions: state.positions,
+            closedTrades: state.closedTrades,
+            equityHistory: state.equityHistory
+          }));
+          state.syncConflict = false;
+          state.conflictReason = "";
+        } else if (posObj && posObj.circuitBreaker) {
+          state.circuitBreaker = posObj.circuitBreaker;
         }
-        state.positionsSha = posRes.sha;
         state.disciplineMd = discRes.text || "";
         state.connected = true;
         saveDraftLocal();
@@ -620,69 +636,238 @@
         renderSyncBadges();
         return;
       }
+      const hadKnownSha = Boolean(isRetry) || Boolean(state.positionsSha);
       state.saving = true;
       renderSyncBadges();
+
+      function matchSamePos(a, b) {
+        if (!a || !b) return false;
+        if (a.id && b.id && a.id === b.id) return true;
+        if (a.tmId && b.tmId && String(a.tmId) === String(b.tmId)) return true;
+        if (a.symbol && b.symbol && String(a.symbol).trim().toUpperCase() === String(b.symbol).trim().toUpperCase()) return true;
+        return false;
+      }
+
+      function userPosFieldsEqual(a, b) {
+        if (!a || !b) return false;
+        return (
+          Number(a.weight || 0) === Number(b.weight || 0) &&
+          Boolean(a.done) === Boolean(b.done) &&
+          JSON.stringify(a.triggeredHistory || []) === JSON.stringify(b.triggeredHistory || []) &&
+          String(a.industry || "") === String(b.industry || "") &&
+          Number(a.unrealizedGainPct ?? -999999) === Number(b.unrealizedGainPct ?? -999999)
+        );
+      }
+
+      function applyServerRiskFields(targetPos, remotePos, basePos) {
+        if (!targetPos || !remotePos) return;
+        if (remotePos.exitAlertSince) {
+          targetPos.exitAlertSince = remotePos.exitAlertSince;
+        } else if (basePos && basePos.exitAlertSince && !remotePos.exitAlertSince) {
+          targetPos.exitAlertSince = null;
+        }
+        if (remotePos.exitReason) {
+          targetPos.exitReason = remotePos.exitReason;
+        } else if (basePos && basePos.exitReason && !remotePos.exitReason) {
+          targetPos.exitReason = null;
+        }
+        if (typeof remotePos.isTrendRightSide === "boolean") {
+          if (remotePos.isTrendRightSide === false || basePos) {
+            targetPos.isTrendRightSide = remotePos.isTrendRightSide;
+          }
+        }
+        if (remotePos.signals && typeof remotePos.signals === "object") {
+          const lSig = targetPos.signals || {};
+          targetPos.signals = {
+            ...lSig,
+            ...remotePos.signals,
+            danger: basePos ? Boolean(remotePos.signals.danger) : Boolean(lSig.danger || remotePos.signals.danger)
+          };
+        }
+        if (remotePos.asOfDate && (!targetPos.asOfDate || String(remotePos.asOfDate) >= String(targetPos.asOfDate))) {
+          targetPos.asOfDate = remotePos.asOfDate;
+        }
+        if (Array.isArray(remotePos.missedExitLogs) && (basePos || !targetPos.missedExitLogs)) {
+          targetPos.missedExitLogs = remotePos.missedExitLogs;
+        }
+      }
+
+      function mergeWithRemoteDoc(remoteDoc) {
+        if (!remoteDoc || typeof remoteDoc !== "object" || Array.isArray(remoteDoc)) {
+          return { ok: true };
+        }
+        if (remoteDoc.circuitBreaker) {
+          state.circuitBreaker = remoteDoc.circuitBreaker;
+        }
+        const remPos = Array.isArray(remoteDoc.positions) ? remoteDoc.positions : [];
+        const remEq = Array.isArray(remoteDoc.equityHistory) ? remoteDoc.equityHistory : [];
+        const remTr = Array.isArray(remoteDoc.closedTrades) ? remoteDoc.closedTrades : [];
+        const locPos = Array.isArray(state.positions) ? state.positions : [];
+        const locEq = Array.isArray(state.equityHistory) ? state.equityHistory : [];
+        const locTr = Array.isArray(state.closedTrades) ? state.closedTrades : [];
+
+        // 1) 具备 pull 基准快照时执行严格三方合并 (base / local / remote)
+        if (state.baseSnapshot && typeof state.baseSnapshot === "object") {
+          const basePos = Array.isArray(state.baseSnapshot.positions) ? state.baseSnapshot.positions : [];
+          const baseEq = Array.isArray(state.baseSnapshot.equityHistory) ? state.baseSnapshot.equityHistory : [];
+          const mergedPos = [];
+          const matchedRemIdx = new Set();
+
+          for (const lp of locPos) {
+            const bp = basePos.find(x => matchSamePos(lp, x));
+            const rIdx = remPos.findIndex((x, idx) => !matchedRemIdx.has(idx) && matchSamePos(lp, x));
+            const rp = rIdx >= 0 ? remPos[rIdx] : null;
+            if (rIdx >= 0) matchedRemIdx.add(rIdx);
+
+            if (!bp && !rp) {
+              mergedPos.push(JSON.parse(JSON.stringify(lp)));
+            } else if (bp && !rp) {
+              if (!userPosFieldsEqual(lp, bp)) {
+                return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 已被远端删除但本机修改了仓位` };
+              }
+              // 远端已删除且本机未编辑：尊重远端删除，不复活已删持仓
+            } else if (!bp && rp) {
+              if (!userPosFieldsEqual(lp, rp)) {
+                return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发新增且参数不同` };
+              }
+              const copyP = JSON.parse(JSON.stringify(lp));
+              applyServerRiskFields(copyP, rp, null);
+              mergedPos.push(copyP);
+            } else {
+              const locChanged = !userPosFieldsEqual(lp, bp);
+              const remChanged = !userPosFieldsEqual(rp, bp);
+              if (locChanged && remChanged && !userPosFieldsEqual(lp, rp)) {
+                return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发修改` };
+              }
+              const chosen = (remChanged && !locChanged)
+                ? JSON.parse(JSON.stringify(rp))
+                : JSON.parse(JSON.stringify(lp));
+              applyServerRiskFields(chosen, rp, bp);
+              mergedPos.push(chosen);
+            }
+          }
+
+          for (let i = 0; i < remPos.length; i++) {
+            if (matchedRemIdx.has(i)) continue;
+            const rp = remPos[i];
+            const bp = basePos.find(x => matchSamePos(rp, x));
+            if (!bp) {
+              // 远端新增持仓：完整保留
+              mergedPos.push(JSON.parse(JSON.stringify(rp)));
+            } else if (!userPosFieldsEqual(rp, bp)) {
+              return { ok: false, reason: `本机删除的持仓 ${rp.symbol || rp.name || ""} 在远端发生了仓位变更` };
+            }
+          }
+
+          const bEqMap = new Map();
+          const lEqMap = new Map();
+          const rEqMap = new Map();
+          baseEq.forEach(pt => { if (pt && pt.date) bEqMap.set(String(pt.date), Number(pt.equity)); });
+          locEq.forEach(pt => { if (pt && pt.date) lEqMap.set(String(pt.date), Number(pt.equity)); });
+          remEq.forEach(pt => { if (pt && pt.date) rEqMap.set(String(pt.date), Number(pt.equity)); });
+          const allDates = new Set([...bEqMap.keys(), ...lEqMap.keys(), ...rEqMap.keys()]);
+          const mergedEq = [];
+          for (const dt of allDates) {
+            const bV = bEqMap.get(dt);
+            const lV = lEqMap.get(dt);
+            const rV = rEqMap.get(dt);
+            const lChg = lV !== bV;
+            const rChg = rV !== bV;
+            if (lChg && rChg && lV !== rV) {
+              return { ok: false, reason: `日期 ${dt} 的净值在两端被并发修改 (${lV} vs ${rV})` };
+            }
+            const finalV = rChg ? rV : lV;
+            if (finalV !== undefined && Number.isFinite(finalV) && finalV > 0) {
+              mergedEq.push({ date: dt, equity: finalV });
+            }
+          }
+          mergedEq.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+          const mergedTr = [...locTr];
+          const seenTr = new Set(mergedTr.map(t => t && (t.id || `${t.date}:${t.symbol}:${t.action}`)));
+          remTr.forEach(rt => {
+            const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
+            if (rt && !seenTr.has(tk)) {
+              mergedTr.push(rt);
+              seenTr.add(tk);
+            }
+          });
+
+          state.positions = mergedPos;
+          state.equityHistory = mergedEq;
+          state.closedTrades = mergedTr;
+          return { ok: true };
+        }
+
+        // 2) 无基准快照时：若缺少初始 SHA 而远端已有数据，或存在远端持仓缺失/同日净值冲突，一律拒绝盲目覆盖！
+        const remoteEmpty = (
+          remPos.length === 0 &&
+          remEq.length === 0 &&
+          remTr.length === 0 &&
+          !(remoteDoc.circuitBreaker && remoteDoc.circuitBreaker.paused)
+        );
+        if (!remoteEmpty && !hadKnownSha) {
+          return { ok: false, reason: "缺少云端基准版本(SHA)，拒绝盲目覆盖云端已有账本" };
+        }
+
+        for (const rp of remPos) {
+          const lp = locPos.find(x => matchSamePos(x, rp));
+          if (!lp) {
+            return { ok: false, reason: `远端持仓 ${rp.symbol || rp.name || ""} 不在本机列表中且缺少基准版本，拒绝覆盖丢失` };
+          }
+          if (rp.weight !== undefined && lp.weight !== undefined && Number(rp.weight) !== Number(lp.weight)) {
+            return { ok: false, reason: `持仓 ${rp.symbol || rp.name || ""} 仓位与远端不一致且缺少基准版本` };
+          }
+        }
+        for (const rPt of remEq) {
+          if (!rPt || !rPt.date) continue;
+          const lPt = locEq.find(x => x && String(x.date) === String(rPt.date));
+          if (lPt && Number(lPt.equity) !== Number(rPt.equity)) {
+            return { ok: false, reason: `同日净值(${rPt.date})与远端不一致(${lPt.equity} vs ${rPt.equity})且缺少基准版本` };
+          }
+        }
+
+        const eqByDate = new Map();
+        remEq.forEach(pt => { if (pt && pt.date) eqByDate.set(String(pt.date), pt); });
+        locEq.forEach(pt => { if (pt && pt.date) eqByDate.set(String(pt.date), pt); });
+        state.equityHistory = Array.from(eqByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+        const seenTr = new Set(locTr.map(t => t && (t.id || `${t.date}:${t.symbol}:${t.action}`)));
+        remTr.forEach(rt => {
+          const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
+          if (rt && !seenTr.has(tk)) {
+            state.closedTrades.push(rt);
+            seenTr.add(tk);
+          }
+        });
+
+        locPos.forEach(lp => {
+          const rp = remPos.find(x => matchSamePos(lp, x));
+          if (rp) applyServerRiskFields(lp, rp, null);
+        });
+        return { ok: true };
+      }
+
       try {
         let sha = state.positionsSha;
         if (!sha || isRetry) {
           const cur = await ghFetchFile("positions.json").catch(() => null);
           if (cur) {
             sha = cur.sha;
-            if (isRetry) {
-              let remoteDoc = cur.data || null;
-              if (!remoteDoc && typeof cur.text === "string" && cur.text.trim()) {
-                try { remoteDoc = JSON.parse(cur.text); } catch (_) { remoteDoc = null; }
-              }
-              if (remoteDoc && typeof remoteDoc === "object" && !Array.isArray(remoteDoc)) {
-                if (remoteDoc.circuitBreaker) {
-                  state.circuitBreaker = remoteDoc.circuitBreaker;
-                }
-                if (Array.isArray(remoteDoc.equityHistory) && remoteDoc.equityHistory.length > 0) {
-                  const eqByDate = new Map();
-                  remoteDoc.equityHistory.forEach(pt => { if (pt && pt.date) eqByDate.set(pt.date, pt); });
-                  (state.equityHistory || []).forEach(pt => { if (pt && pt.date) eqByDate.set(pt.date, pt); });
-                  state.equityHistory = Array.from(eqByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-                }
-                if (Array.isArray(remoteDoc.closedTrades) && remoteDoc.closedTrades.length > 0) {
-                  const seenTr = new Set((state.closedTrades || []).map(t => t.id || `${t.date}:${t.symbol}:${t.action}`));
-                  remoteDoc.closedTrades.forEach(rt => {
-                    const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
-                    if (rt && !seenTr.has(tk)) {
-                      state.closedTrades.push(rt);
-                      seenTr.add(tk);
-                    }
-                  });
-                }
-                if (Array.isArray(remoteDoc.positions) && remoteDoc.positions.length > 0) {
-                  (state.positions || []).forEach(lp => {
-                    const rp = remoteDoc.positions.find(x =>
-                      x && (
-                        (lp.id && x.id && lp.id === x.id) ||
-                        (lp.tmId && x.tmId && String(lp.tmId) === String(x.tmId)) ||
-                        (lp.symbol && x.symbol && String(lp.symbol).toUpperCase() === String(x.symbol).toUpperCase())
-                      )
-                    );
-                    if (!rp) return;
-                    if (rp.exitAlertSince && !lp.exitAlertSince) lp.exitAlertSince = rp.exitAlertSince;
-                    if (rp.exitReason && !lp.exitReason) lp.exitReason = rp.exitReason;
-                    if (rp.isTrendRightSide === false) lp.isTrendRightSide = false;
-                    if (rp.signals && typeof rp.signals === "object") {
-                      const lSig = lp.signals || {};
-                      lp.signals = {
-                        ...lSig,
-                        ...rp.signals,
-                        danger: Boolean(lSig.danger || rp.signals.danger)
-                      };
-                    }
-                    if (rp.asOfDate && (!lp.asOfDate || String(rp.asOfDate) > String(lp.asOfDate))) {
-                      lp.asOfDate = rp.asOfDate;
-                    }
-                    if (Array.isArray(rp.missedExitLogs) && !lp.missedExitLogs) {
-                      lp.missedExitLogs = rp.missedExitLogs;
-                    }
-                  });
-                }
-              }
+            let remoteDoc = cur.data || null;
+            if (!remoteDoc && typeof cur.text === "string" && cur.text.trim()) {
+              try { remoteDoc = JSON.parse(cur.text); } catch (_) { remoteDoc = null; }
+            }
+            const mergeRes = mergeWithRemoteDoc(remoteDoc);
+            if (!mergeRes.ok) {
+              state.saving = false;
+              state.dirty = true;
+              state.syncConflict = true;
+              state.conflictReason = mergeRes.reason || "并发冲突";
+              saveDraftLocal();
+              renderSyncBadges();
+              showToast(`⚠️ 云端并发冲突已拦截：${state.conflictReason}（请先点“同步最新数据”核对）`);
+              return;
             }
           }
         }
@@ -718,7 +903,14 @@
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const res = await resp.json();
         state.positionsSha = res.content && res.content.sha ? res.content.sha : sha;
+        state.baseSnapshot = JSON.parse(JSON.stringify({
+          positions: state.positions,
+          closedTrades: state.closedTrades,
+          equityHistory: state.equityHistory
+        }));
         state.dirty = false;
+        state.syncConflict = false;
+        state.conflictReason = "";
         state.connected = true;
         state.saving = false;
         saveDraftLocal();
@@ -748,6 +940,9 @@
       if (state.saving) {
         autoBadge.textContent = "正在自动保存...";
         autoBadge.className = "rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700";
+      } else if (state.syncConflict) {
+        autoBadge.textContent = "⚠️ 并发冲突已拦截";
+        autoBadge.className = "rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800";
       } else if (state.dirty) {
         autoBadge.textContent = "有改动待同步";
         autoBadge.className = "rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800";
@@ -761,9 +956,11 @@
 
       if (state.dirty && !state.saving) {
         banner.classList.remove("hidden");
-        bannerMsg.textContent = state.token
-          ? "网络或云端同步失败，你的改动已暂存在当前浏览器中。"
-          : "你尚未连接 GitHub 云端，刚才的改动暂存在当前浏览器中，连接后将自动上传。";
+        bannerMsg.textContent = state.syncConflict
+          ? `检测到云端账本并发修改冲突（${state.conflictReason || "远端有新变动"}），已自动拦截覆盖以保护你的仓位与风控，请先点“刷新最新行情”核对！`
+          : (state.token
+              ? "网络或云端同步失败，你的改动已暂存在当前浏览器中。"
+              : "你尚未连接 GitHub 云端，刚才的改动暂存在当前浏览器中，连接后将自动上传。");
       } else {
         banner.classList.add("hidden");
       }
