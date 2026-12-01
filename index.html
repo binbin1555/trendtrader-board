@@ -803,9 +803,9 @@
       const winDays = Number(sg.windowDays) || 0;
       const targetDays = Number(sg.targetDays) || 60;
       const pct = Math.min(100, Math.max(0, Number(sg.progressPct) || 0));
-      const gatePct = sg.gateMatchPct60d !== undefined ? `${Number(sg.gateMatchPct60d).toFixed(1)}%` : "--";
-      const exitPct = sg.holdingExitMatchPct60d !== undefined ? `${Number(sg.holdingExitMatchPct60d).toFixed(1)}%` : "--";
-      const top5Pct = sg.top5CandidateOverlapPct60d !== undefined ? `${Number(sg.top5CandidateOverlapPct60d).toFixed(1)}%` : "--";
+      const gatePct = sg.gateMatchPct60d != null ? `${Number(sg.gateMatchPct60d).toFixed(1)}%` : "待验";
+      const exitPct = sg.holdingExitMatchPct60d != null ? `${Number(sg.holdingExitMatchPct60d).toFixed(1)}%` : "待验";
+      const top5Pct = sg.top5CandidateOverlapPct60d != null ? `${Number(sg.top5CandidateOverlapPct60d).toFixed(1)}%` : "待验";
       const truthCnt = Number(sg.archivedTruthRecords || 0).toLocaleString();
       const grad = Boolean(sg.graduated);
 
