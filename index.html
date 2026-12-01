@@ -392,6 +392,7 @@
       circuitBreaker: null,
       baseSnapshot: null,
       positionsSha: null,
+      localOps: [],
       disciplineMd: "",
       totalAsset: 1800000,
       hkdRate: 0.92,
@@ -412,6 +413,13 @@
     document.getElementById("f-weight").addEventListener("input", updateBuyWeightHint);
     document.getElementById("btn-close-edit-w").addEventListener("click", () => hideM("edit-weight-modal"));
     document.getElementById("btn-cancel-edit-w").addEventListener("click", () => hideM("edit-weight-modal"));
+    function recordLocalOp(opEntry) {
+      if (!opEntry || typeof opEntry !== "object") return;
+      if (!Array.isArray(state.localOps)) state.localOps = [];
+      state.localOps.push({ ...opEntry, at: new Date().toISOString(), baseSha: state.positionsSha || null });
+      if (state.localOps.length > 200) state.localOps = state.localOps.slice(-200);
+    }
+
     document.getElementById("edit-weight-form").addEventListener("submit", e => {
       e.preventDefault();
       const nw = Number(document.getElementById("edit-weight-input").value);
@@ -419,6 +427,7 @@
       const p = state.positions.find(x => x.id === pendingEditWeightId);
       if (p) {
         p.weight = Number(nw.toFixed(2));
+        recordLocalOp({ op: "edit_pos", id: p.id, tmId: p.tmId || "", symbol: p.symbol || "", weight: p.weight });
         hideM("edit-weight-modal");
         renderAll();
         markDirtyAndAutoSave();
@@ -445,6 +454,7 @@
           if (Array.isArray(d.equityHistory)) state.equityHistory = d.equityHistory;
           if (d.baseSnapshot && typeof d.baseSnapshot === "object") state.baseSnapshot = d.baseSnapshot;
           if (typeof d.positionsSha === "string" && d.positionsSha) state.positionsSha = d.positionsSha;
+          if (Array.isArray(d.localOps)) state.localOps = d.localOps;
           if (d.dirty) state.dirty = true;
         }
       } catch (e) {}
@@ -470,6 +480,7 @@
           equityHistory: state.equityHistory,
           baseSnapshot: state.baseSnapshot || null,
           positionsSha: state.positionsSha || null,
+          localOps: Array.isArray(state.localOps) ? state.localOps : [],
           dirty: state.dirty
         }));
       } catch (e) {}
@@ -597,6 +608,7 @@
             closedTrades: state.closedTrades,
             equityHistory: state.equityHistory
           }));
+          state.localOps = [];
           state.syncConflict = false;
           state.conflictReason = "";
         } else if (posObj && posObj.circuitBreaker) {
@@ -672,7 +684,7 @@
           targetPos.exitReason = null;
         }
         if (typeof remotePos.isTrendRightSide === "boolean") {
-          if (remotePos.isTrendRightSide === false || basePos) {
+          if (remotePos.isTrendRightSide === false || basePos || targetPos.isTrendRightSide === undefined) {
             targetPos.isTrendRightSide = remotePos.isTrendRightSide;
           }
         }
@@ -834,29 +846,27 @@
           return { ok: true };
         }
 
-        // 2) 无基准快照时：若缺少初始 SHA 而远端已有数据，或存在远端持仓缺失/同日净值冲突，一律拒绝盲目覆盖！
-        const remoteEmpty = (
-          remPos.length === 0 &&
-          remEq.length === 0 &&
-          remTr.length === 0 &&
-          !(remoteDoc.circuitBreaker && remoteDoc.circuitBreaker.paused)
-        );
-        if (!remoteEmpty && !hadKnownSha) {
+        // 2) 无基准快照时：禁止按远端是否带风险字段推断删除与新增！
+        // 若缺少已知云端版本(SHA)，或缺少显式本机操作日志(state.localOps)逐项证明新增，一律停止合并以防复活已删持仓或回填已清空账本！
+        if (!hadKnownSha) {
           return { ok: false, reason: "缺少云端基准版本(SHA)，拒绝盲目覆盖云端已有账本" };
         }
-        if (!remoteEmpty) {
-          const extraLocPos = locPos.filter(lp => !remPos.some(rp => matchSamePos(lp, rp)));
-          const remHasServerRiskMeta = remPos.some(rp => (
-            rp && (
-              rp.exitAlertSince !== undefined ||
-              rp.exitReason !== undefined ||
-              typeof rp.isTrendRightSide === "boolean" ||
-              Boolean(rp.asOfDate) ||
-              (rp.signals && typeof rp.signals === "object")
-            )
-          ));
-          if (extraLocPos.length > 0 && (remPos.length === 0 || extraLocPos.length > 1 || !remHasServerRiskMeta)) {
-            return { ok: false, reason: "缺少三方基准快照且远端仓位已变更，拒绝盲目覆盖以防已删持仓复活" };
+        const ops = Array.isArray(state.localOps) ? state.localOps : [];
+        if (ops.length === 0) {
+          return { ok: false, reason: "缺少三方基准快照与本机显式操作日志，拒绝在版本冲突后盲目合并以防复活已删数据" };
+        }
+        const isLoggedLocalPosAdd = lp => ops.some(op => op && op.op === "add_pos" && matchSamePos(lp, op));
+        const isLoggedLocalNavSet = pt => Boolean(pt && pt.date && ops.some(op => op && op.op === "set_nav" && String(op.date) === String(pt.date) && Number(op.equity) === Number(pt.equity)));
+        const tradeIdentity = t => t ? String(t.id || `${t.date || ""}:${t.symbol || ""}:${t.action || ""}`) : "";
+        const isLoggedLocalTradeAdd = lt => {
+          const tk = tradeIdentity(lt);
+          return Boolean(tk && ops.some(op => op && op.op === "add_trade" && String(op.key || op.id || "") === tk));
+        };
+
+        const extraLocPos = locPos.filter(lp => !remPos.some(rp => matchSamePos(lp, rp)));
+        for (const lp of extraLocPos) {
+          if (!isLoggedLocalPosAdd(lp)) {
+            return { ok: false, reason: `缺少三方基准快照且无法证明持仓 ${lp.symbol || lp.name || ""} 为本机新增，拒绝合并以防已删持仓复活` };
           }
         }
 
@@ -869,11 +879,22 @@
             return { ok: false, reason: `持仓 ${rp.symbol || rp.name || ""} 仓位与远端不一致且缺少基准版本` };
           }
         }
-        for (const rPt of remEq) {
-          if (!rPt || !rPt.date) continue;
-          const lPt = locEq.find(x => x && String(x.date) === String(rPt.date));
-          if (lPt && Number(lPt.equity) !== Number(rPt.equity)) {
-            return { ok: false, reason: `同日净值(${rPt.date})与远端不一致(${lPt.equity} vs ${rPt.equity})且缺少基准版本` };
+        for (const lPt of locEq) {
+          if (!lPt || !lPt.date) continue;
+          const rPt = remEq.find(x => x && String(x.date) === String(lPt.date));
+          if (!rPt) {
+            if (!isLoggedLocalNavSet(lPt)) {
+              return { ok: false, reason: `缺少三方基准快照且无法证明净值(${lPt.date})为本机新增，拒绝回填远端已删净值` };
+            }
+          } else if (Number(lPt.equity) !== Number(rPt.equity)) {
+            return { ok: false, reason: `同日净值(${lPt.date})与远端不一致(${lPt.equity} vs ${rPt.equity})且缺少基准版本` };
+          }
+        }
+        const remTrKeys = new Set(remTr.map(tradeIdentity).filter(Boolean));
+        for (const lt of locTr) {
+          const tk = tradeIdentity(lt);
+          if (tk && !remTrKeys.has(tk) && !isLoggedLocalTradeAdd(lt)) {
+            return { ok: false, reason: `缺少三方基准快照且无法证明平仓记录(${tk})为本机新增，拒绝回填远端已删记录` };
           }
         }
 
@@ -958,6 +979,7 @@
           closedTrades: state.closedTrades,
           equityHistory: state.equityHistory
         }));
+        state.localOps = [];
         state.dirty = false;
         state.syncConflict = false;
         state.conflictReason = "";
@@ -2207,7 +2229,7 @@
       }
       const weight = Number(document.getElementById("f-weight").value);
       if (!Number.isFinite(weight) || weight <= 0 || weight > 100) { showToast("请输入 0.1 到 100 之间的有效仓位百分比"); return; }
-      state.positions.push({
+      const newPos = {
         id: `pos-${Date.now()}`,
         tmId: document.getElementById("f-tmid").value.trim(),
         market: mkt,
@@ -2219,7 +2241,9 @@
         signals: { boiling: false, champagne: false, danger: false },
         triggeredHistory: [],
         done: false
-      });
+      };
+      state.positions.push(newPos);
+      recordLocalOp({ op: "add_pos", id: newPos.id, tmId: newPos.tmId, symbol: newPos.symbol });
       e.target.reset();
       document.getElementById("f-weight").value = String(SINGLE_STOCK_CAP_PCT);
       hideM("add-modal");
@@ -2239,7 +2263,7 @@
       const rawPnl = document.getElementById("pnl-amount-input").value.trim();
       const note = document.getElementById("pnl-note-input").value.trim();
       if (rawPnl !== "" && Number.isFinite(Number(rawPnl))) {
-        state.closedTrades.unshift({
+        const newTr = {
           id: `tr-${Date.now()}`,
           date: (state.daily && state.daily.asOfDate) || new Date().toISOString().slice(0, 10),
           name: p.name,
@@ -2247,10 +2271,13 @@
           action: mode === "EXIT" ? "清仓" : "卖一半",
           pnl: Number(rawPnl),
           note
-        });
+        };
+        state.closedTrades.unshift(newTr);
+        recordLocalOp({ op: "add_trade", id: newTr.id, key: newTr.id });
       }
       if (mode === "EXIT") {
         state.positions = state.positions.filter(x => x.id !== posId);
+        recordLocalOp({ op: "del_pos", id: p.id, tmId: p.tmId || "", symbol: p.symbol || "" });
       } else {
         const hist = p.triggeredHistory || [];
         ["boiling", "champagne"].forEach(k => {
@@ -2260,6 +2287,7 @@
         p.triggeredHistory = hist;
         p.weight = Number((Number(p.weight) * 0.5).toFixed(2));
         p.done = true;
+        recordLocalOp({ op: "edit_pos", id: p.id, tmId: p.tmId || "", symbol: p.symbol || "", weight: p.weight });
       }
       pendingSellCtx = null;
       hideM("pnl-modal");
@@ -2283,6 +2311,7 @@
       const idx = state.equityHistory.findIndex(x => x.date === dt);
       if (idx >= 0) state.equityHistory[idx].equity = eq;
       else state.equityHistory.push({ date: dt, equity: eq });
+      recordLocalOp({ op: "set_nav", date: dt, equity: eq });
       state.totalAsset = eq;
       document.getElementById("total-asset-input").value = eq;
       saveCfg();
@@ -2354,7 +2383,7 @@
             return;
           }
           const buyW = Number(item.weight) || (isGoldNew ? GOLD_CAP_PCT : SINGLE_STOCK_CAP_PCT);
-          state.positions.push({
+          const qPos = {
             id: `pos-${Date.now()}`,
             tmId: item.tmId || "",
             market: item.market,
@@ -2366,7 +2395,9 @@
             signals: { boiling: false, champagne: false, danger: false },
             triggeredHistory: [],
             done: false
-          });
+          };
+          state.positions.push(qPos);
+          recordLocalOp({ op: "add_pos", id: qPos.id, tmId: qPos.tmId, symbol: qPos.symbol });
           renderAll();
           markDirtyAndAutoSave();
           showToast(`已一键买入 ${item.name} (${buyW}%)，已自动更新总榜与行业配额`);
@@ -2392,6 +2423,7 @@
       const delTr = e.target.closest("[data-del-trade]");
       if (delTr) {
         state.closedTrades = state.closedTrades.filter(t => t.id !== delTr.dataset.delTrade);
+        recordLocalOp({ op: "del_trade", id: delTr.dataset.delTrade });
         renderHistoryModal();
         renderPortfolio();
         markDirtyAndAutoSave();
@@ -2400,6 +2432,7 @@
       const delNav = e.target.closest("[data-del-nav]");
       if (delNav) {
         state.equityHistory = state.equityHistory.filter(n => n.date !== delNav.dataset.delNav);
+        recordLocalOp({ op: "del_nav", date: delNav.dataset.delNav });
         renderHistoryModal();
         renderPortfolio();
         markDirtyAndAutoSave();
