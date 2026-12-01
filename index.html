@@ -863,6 +863,7 @@
         if (liveDays > daysElapsed) daysElapsed = liveDays;
       }
       const nextDate = tr.nextReviewDate || "";
+      const minBrPct = Number.isFinite(Number(tr.minBreadthPct)) ? Number(tr.minBreadthPct) : 8;
       const due = Boolean(tr.reviewDueToday) || (nextDate && new Date().toISOString().slice(0, 10) >= nextDate);
       const stdMetToday = Boolean(tr.standardGateMetToday);
       const stdMarkets = Array.isArray(tr.standardMetMarkets) ? tr.standardMetMarkets : [];
@@ -877,10 +878,10 @@
         banner.innerHTML = `⏰ <strong>【满 1 个月大盘未升至温·请决定】</strong> 大盘门控临时放宽自 ${esc(since)} 起已满 <strong>${daysElapsed} 天</strong>，期间大盘始终未能升至「温」。请决定：<strong>是否改回原版 B-15 严格规则？</strong>`;
       } else if (due) {
         banner.className = "border-b border-amber-400 bg-amber-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-amber-950 shadow-sm";
-        banner.innerHTML = `📅 <strong>【半月规则复核到期】</strong> 大盘门控临时放宽（平/温/热/沸即开启、暂免#右侧占≥10%）自 ${esc(since)} 起已执行 <strong>${daysElapsed} 天</strong>。请决定：<strong>是否改回原版 B-15 严格规则（温/热/沸 + #右侧占≥10%）？</strong>`;
+        banner.innerHTML = `📅 <strong>【半月规则复核到期】</strong> 大盘门控临时放宽（平/温/热/沸且#右侧占≥${minBrPct}%开启）自 ${esc(since)} 起已执行 <strong>${daysElapsed} 天</strong>。请决定：<strong>是否改回原版 B-15 严格规则（温/热/沸 + #右侧占≥10%）？</strong>`;
       } else {
         banner.className = "border-b border-amber-200 bg-amber-50/90 px-4 py-2 text-center text-xs font-medium text-amber-900";
-        banner.innerHTML = `⏳ <strong>【大盘门控临时放宽中】</strong> 自 ${esc(since)} 起第 ${daysElapsed} 天（平/温/热/沸开启、暂免#右侧占≥10%）· 自动盯盘提醒：大盘升至「温且#右侧占≥10%」或满 ${maxNoWarmDays} 天未升至「温」即主动提醒您决策（下次例行复核：${esc(nextDate || "15天后")}）`;
+        banner.innerHTML = `⏳ <strong>【大盘门控临时放宽中】</strong> 自 ${esc(since)} 起第 ${daysElapsed} 天（平/温/热/沸且#右侧占≥${minBrPct}%开启）· 自动盯盘提醒：大盘升至「温且#右侧占≥10%」或满 ${maxNoWarmDays} 天未升至「温」即主动提醒您决策（下次例行复核：${esc(nextDate || "15天后")}）`;
       }
       banner.classList.remove("hidden");
     }
@@ -1012,12 +1013,14 @@
       renderSyncBadges();
       document.getElementById("meta-date").textContent = state.daily ? state.daily.asOfDate : "待同步";
 
-      const isRelaxed = Boolean(state.daily && state.daily.tempGateRelaxation && state.daily.tempGateRelaxation.active);
+      const trObj = state.daily && state.daily.tempGateRelaxation;
+      const isRelaxed = Boolean(trObj && trObj.active);
+      const relaxMinBrPct = (trObj && Number.isFinite(Number(trObj.minBreadthPct))) ? Number(trObj.minBreadthPct) : 8;
       const z3Sub = document.getElementById("zone3-rule-subtitle");
       if (z3Sub) {
         z3Sub.textContent = isRelaxed
-          ? "第 1 顺位：黄金 518880（20%） · 第 2 顺位：[临时放宽] 大盘平/温/热/沸即开启（暂免#右侧占≥10%） → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元"
-          : "第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元";
+          ? `第 1 顺位：黄金 518880（20%） · 第 2 顺位：[临时放宽] 大盘平/温/热/沸且#右侧占≥${relaxMinBrPct}% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → 早盘高开>+3.5%放弃追高顺延下一顺位`
+          : "第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → 早盘高开>+3.5%放弃追高顺延下一顺位";
       }
 
       const grid = document.getElementById("market-gates-grid");
@@ -1037,9 +1040,9 @@
         const pill = ok ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
         const pillTxt = ok ? "绿灯 · 可以选股" : (c.key === "gold" ? "观望 · 暂不买" : "红灯 · 暂停买新股");
         const rsBreadthTag = (c.key !== "gold" && c.obj.rightSideTag)
-          ? `<span class="rounded-md border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600" title="${isRelaxed ? "全市场处于上升右侧的股票占比（当前临时取消 ≥10% 限制，仅供参考）" : "全市场处于上升右侧的股票占比（B-15 要求 ≥10%）"}">${esc(c.obj.rightSideTag)}</span>`
+          ? `<span class="rounded-md border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600" title="${isRelaxed ? `全市场处于上升右侧的股票占比（当前临时放宽要求 ≥${relaxMinBrPct}%，常态要求 ≥10%）` : "全市场处于上升右侧的股票占比（B-15 要求 ≥10%）"}">${esc(c.obj.rightSideTag)}</span>`
           : "";
-        const gateHint = isRelaxed ? "临时放宽：平/温/热/沸即开启，暂免右侧占≥10%" : "需“温/热/沸”且右侧占≥10%";
+        const gateHint = isRelaxed ? `临时放宽：需“平/温/热/沸”且右侧占≥${relaxMinBrPct}%` : "需“温/热/沸”且右侧占≥10%";
         const extra = c.key === "gold"
           ? `温度：${esc(c.obj.temperature)} · 趋势：${c.obj.isTrendRightSide ? "上升趋势中" : "下跌/震荡中"}`
           : `当前大盘温度：${esc(c.obj.temperature)}（${gateHint}）`;
@@ -1608,33 +1611,49 @@
         </div>
       `;
 
+      const trGate = state.daily && state.daily.tempGateRelaxation;
+      const isRelaxGate = Boolean(trGate && trGate.active);
+      const minBrGatePct = (trGate && Number.isFinite(Number(trGate.minBreadthPct))) ? Number(trGate.minBreadthPct) : 8;
+      const maxOpenGapPct = (state.daily && state.daily.entryExecutionRule && Number(state.daily.entryExecutionRule.maxOpenGapPct)) || 3.5;
+      const gapRuleBanner = `
+        <div class="mb-2.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-[11px] font-medium text-indigo-950">
+          ⚡ <strong>次日早盘防大幅高开顺延纪律</strong>：早盘挂单时若候选股开盘涨幅 <strong>&gt; +${maxOpenGapPct.toFixed(1)}%</strong>（高于下方标注的「早盘上限价」）或一字涨停，<strong>放弃追高并顺延买入下一顺位候选股</strong>（严守同行业合计持仓 ≤ ${MAX_PER_INDUSTRY} 只；若备选池全部超阈值则当日不买）。
+        </div>
+      `;
+
       let mergedBody = "";
       if (state.daily.candidatePoolPaused) {
         mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">当前处于满仓或回撤熔断暂停期，暂不展开股票备选池。</div>`;
       } else if (!aGate.allowed && !hkGate.allowed) {
-        mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日 A 股与港股均未同时满足「大盘温/热/沸 + #右侧占≥10%」双重战场条件，按 B-15 纪律管住手暂停买新股。</div>`;
+        const blockReqTxt = isRelaxGate ? `「大盘平/温/热/沸 + #右侧占≥${minBrGatePct}%」（临时放宽）` : "「大盘温/热/沸 + #右侧占≥10%」";
+        mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日 A 股与港股均未同时满足${blockReqTxt}双重战场条件，按 B-15 纪律管住手暂停买新股。</div>`;
       } else if (allUnheldPool.length === 0) {
         mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">当前前 3 强行业内暂无满足「温/热（不追沸） + 全局强度≥90 + 市值/成交额达标」的新标的。</div>`;
       } else if (state.candView === "flat") {
         const capHideBanner = hiddenByCapList.length > 0
-          ? `<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">💡 已按「每行业最多持有 ${MAX_PER_INDUSTRY} 只」自动从总榜隐藏 <strong>${hiddenByCapList.length} 只</strong>同行业超额候选股（可点右上角「按行业分组」查看完整名单）。</div>`
+          ? `<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">💡 已按「每行业最多持有 ${MAX_PER_INDUSTRY} 只」自动从总榜隐藏 <strong>${hiddenByCapList.length} 只</strong>同行业超额候选股（若前排同行业个股早盘高开 &gt; +${maxOpenGapPct.toFixed(1)}% 放弃买入，可点右上角「按行业分组」顺延查看同行业第 5 顺位备选）。</div>`
           : "";
         if (eligibleFlat.length === 0) {
           mergedBody = `${capHideBanner}<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日达标候选股所在行业均已持满 ${MAX_PER_INDUSTRY} 只上限，无需重复加仓同行业。</div>`;
         } else {
-          mergedBody = `${capHideBanner}<div class="space-y-2">` + eligibleFlat.map(st => {
+          mergedBody = `${gapRuleBanner}${capHideBanner}<div class="space-y-2">` + eligibleFlat.map(st => {
             const isHK = st.market === "港股" || st.marketKey === "hkShare";
+            const pxPre = isHK ? "HK$" : "¥";
             const mktBadge = isHK ? "bg-purple-100 text-purple-900" : "bg-blue-100 text-blue-900";
             const inTopSlotWindow = remSlots > 0 && st.livePriorityRank <= remSlots;
             const rowCls = inTopSlotWindow ? "border-emerald-200 bg-white shadow-sm" : "border-slate-200/80 bg-white/80";
             const rankCls = st.livePriorityRank <= 3 ? "bg-amber-500 text-white" : (inTopSlotWindow ? "bg-slate-900 text-white" : "bg-slate-200 text-slate-700");
             const tempTag = st.temperature ? `<span class="rounded bg-orange-50 border border-orange-200 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700">${esc(st.temperature)}</span>` : "";
+            const gapCeilTag = (st.maxOpenBuyPrice !== undefined && st.maxOpenBuyPrice !== null)
+              ? `<span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800" title="昨收 ${pxPre}${st.closePrice}，次日早盘开盘高于 ${pxPre}${st.maxOpenBuyPrice}（即高开 > +${maxOpenGapPct.toFixed(1)}%）则放弃追高、顺延下一顺位">早盘上限 ≤ ${pxPre}${st.maxOpenBuyPrice}</span>`
+              : `<span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">高开&gt;+${maxOpenGapPct.toFixed(1)}%顺延</span>`;
             const steadyTxt = st.steadyStrength !== undefined && st.steadyStrength !== null
               ? `平稳 ${Math.round(Number(st.steadyStrength))}`
               : `全局 ${Number(st.strength).toFixed(1)}`;
             const subScoreTxt = (st.steadyStrength !== undefined && st.vol20Pct !== undefined)
               ? `全局 ${Number(st.strength).toFixed(1)} · 波动 ${Number(st.vol20Pct).toFixed(2)}%`
               : `全局强度 ${Number(st.strength).toFixed(1)}`;
+            const closeInfoTxt = (st.closePrice !== undefined && st.closePrice !== null) ? `昨收 ${pxPre}${st.closePrice} · ` : "";
             const payload = esc(JSON.stringify({ tmId: st.tmId || "", market: st.market, name: st.name, symbol: st.symbol, industry: st.industry, weight: SINGLE_STOCK_CAP_PCT }));
             return `
               <div class="flex flex-col gap-2 rounded-xl border ${rowCls} px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
@@ -1647,9 +1666,10 @@
                       <span class="text-slate-500">${esc(st.symbol)}</span>
                       ${tempTag}
                       <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">${esc(st.industry)}（已持 ${st.heldNow}/${MAX_PER_INDUSTRY}）</span>
-                      ${inTopSlotWindow ? `<span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">顺位可买</span>` : ""}
+                      ${gapCeilTag}
+                      ${inTopSlotWindow ? `<span class="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">顺位可买</span>` : ""}
                     </div>
-                    <div class="mt-0.5 text-[11px] text-slate-500">市值 ${st.marketCap}亿 · 月成交 ${st.amount1m}亿 · ${subScoreTxt}</div>
+                    <div class="mt-0.5 text-[11px] text-slate-500">${closeInfoTxt}市值 ${st.marketCap}亿 · 月成交 ${st.amount1m}亿 · ${subScoreTxt}</div>
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center justify-end gap-2">
@@ -1661,8 +1681,9 @@
           }).join("") + `</div>`;
         }
       } else {
-        mergedBody = `<div class="grid grid-cols-1 gap-3 md:grid-cols-2">` + filteredMerged.map((grp, gIdx) => {
+        mergedBody = `${gapRuleBanner}<div class="grid grid-cols-1 gap-3 md:grid-cols-2">` + filteredMerged.map((grp, gIdx) => {
           const isHK = grp.market === "港股" || grp.marketKey === "hkShare";
+          const pxPre = isHK ? "HK$" : "¥";
           const mktBadge = isHK ? "bg-purple-100 text-purple-900" : "bg-blue-100 text-blue-900";
           const indStrengthTxt = grp.industryStrength !== undefined ? ` · 行业强度 ${Number(grp.industryStrength).toFixed(1)}` : "";
           const heldInInd = countIndustryHoldings(grp.market, grp.industryName, false);
@@ -1687,6 +1708,7 @@
                   ? `平稳 ${Math.round(Number(st.steadyStrength))}`
                   : `全局 ${Number(st.strength).toFixed(1)}`;
                 const tempTxt = st.temperature ? ` · ${esc(st.temperature)}` : "";
+                const ceilSub = (st.maxOpenBuyPrice !== undefined && st.maxOpenBuyPrice !== null) ? ` · 早盘≤${pxPre}${st.maxOpenBuyPrice}` : "";
                 const blocked = remSlots <= 0 || indFull;
                 const btnLbl = remSlots <= 0 ? "已满15只" : (indFull ? "满4只上限" : "+ 买入(5%)");
                 return `
@@ -1695,7 +1717,7 @@
                     <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${idx === 0 ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"} text-[11px] font-bold">${idx + 1}</span>
                     <div>
                       <div class="font-bold text-slate-900">${esc(st.name)} <span class="font-normal text-slate-500">${esc(st.symbol)}${tempTxt}</span></div>
-                      <div class="text-[11px] text-slate-500">市值 ${st.marketCap}亿 · 月成交 ${st.amount1m}亿 · 全局 ${Number(st.strength).toFixed(1)}</div>
+                      <div class="text-[11px] text-slate-500">市值 ${st.marketCap}亿 · 月成交 ${st.amount1m}亿 · 全局 ${Number(st.strength).toFixed(1)}${ceilSub}</div>
                     </div>
                   </div>
                   <div class="flex shrink-0 items-center gap-1.5">
