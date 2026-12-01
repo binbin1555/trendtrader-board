@@ -66,6 +66,9 @@
 
       <!-- Three-Market Weather Cards -->
       <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3" id="market-gates-grid"></div>
+
+      <!-- 60-Trading-Day Shadow Graduation & Truth Archive Progress Strip -->
+      <div id="shadow-graduation-strip" class="hidden mt-4 rounded-xl border px-3.5 py-2.5 text-xs"></div>
     </header>
 
     <!-- Style Switch Reminder Banner (Read-Only, Zero Interference With Trend Data) -->
@@ -771,7 +774,11 @@
       if (!banner) return;
       const es = state.daily && state.daily.engineStatus;
       if (!es) { banner.classList.add("hidden"); return; }
-      if (es.mode === "fallback") {
+      if (es.mode === "autonomous_local") {
+        banner.className = "border-b border-indigo-300 bg-indigo-50 px-4 py-2.5 text-center text-xs sm:text-sm font-semibold text-indigo-950 shadow-sm";
+        banner.innerHTML = `🚀 <strong>【纯本地自主引擎独立运行中】</strong> ${esc(es.message || "已正式退役付费 API，当前由三源交叉复权本地引擎零成本驱动。")}${es.autonomousSince ? `（自 ${esc(es.autonomousSince)} 起独立运行）` : ""}`;
+        banner.classList.remove("hidden");
+      } else if (es.mode === "fallback") {
         banner.className = "border-b border-orange-300 bg-orange-100 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-orange-950 shadow-sm";
         banner.innerHTML = `⚠️ <strong>【备用引擎运行中】</strong> ${esc(es.message || "官方 API 异常，当前由本地备用引擎兜底。")}（自 ${esc(es.fallbackSince || "-")} 起第 ${esc(es.fallbackDays || 1)} 天）`;
         banner.classList.remove("hidden");
@@ -782,6 +789,50 @@
       } else {
         banner.classList.add("hidden");
       }
+    }
+
+    function renderShadowGraduation() {
+      const strip = document.getElementById("shadow-graduation-strip");
+      if (!strip) return;
+      const sg = state.daily && state.daily.shadowGraduation;
+      const es = state.daily && state.daily.engineStatus;
+      if (!sg || (es && es.mode === "autonomous_local")) {
+        strip.classList.add("hidden");
+        return;
+      }
+      const winDays = Number(sg.windowDays) || 0;
+      const targetDays = Number(sg.targetDays) || 60;
+      const pct = Math.min(100, Math.max(0, Number(sg.progressPct) || 0));
+      const gatePct = sg.gateMatchPct60d !== undefined ? `${Number(sg.gateMatchPct60d).toFixed(1)}%` : "--";
+      const exitPct = sg.holdingExitMatchPct60d !== undefined ? `${Number(sg.holdingExitMatchPct60d).toFixed(1)}%` : "--";
+      const top5Pct = sg.top5CandidateOverlapPct60d !== undefined ? `${Number(sg.top5CandidateOverlapPct60d).toFixed(1)}%` : "--";
+      const truthCnt = Number(sg.archivedTruthRecords || 0).toLocaleString();
+      const grad = Boolean(sg.graduated);
+
+      strip.className = grad
+        ? "mt-4 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3.5 py-2.5 text-xs text-emerald-950"
+        : "mt-4 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs text-slate-700";
+
+      strip.innerHTML = `
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span class="font-bold ${grad ? "text-emerald-800" : "text-slate-800"}">${grad ? "🎓 逆向引擎已毕业" : "🎯 本地逆向引擎毕业考核"}</span>
+            <span class="rounded-full ${grad ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800"} px-2 py-0.5 text-[11px] font-semibold">${winDays}/${targetDays} 交易日</span>
+            <span>门控一致 <strong>${esc(gatePct)}</strong> <span class="text-slate-400">(≥98%)</span></span>
+            <span>·</span>
+            <span>清仓一致 <strong>${esc(exitPct)}</strong> <span class="text-slate-400">(≥98%)</span></span>
+            <span>·</span>
+            <span>Top5重合 <strong>${esc(top5Pct)}</strong> <span class="text-slate-400">(≥85%)</span></span>
+          </div>
+          <div class="text-[11px] text-slate-500">
+            云端真值库已自动归档 <strong class="text-slate-700">${esc(truthCnt)}</strong> 条${grad ? " · 可一键开启零成本纯本地模式" : ""}
+          </div>
+        </div>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+          <div class="h-full rounded-full ${grad ? "bg-emerald-600" : "bg-indigo-600"} transition-all" style="width: ${pct}%"></div>
+        </div>
+      `;
+      strip.classList.remove("hidden");
     }
 
     function renderStyleSwitch() {
@@ -1010,6 +1061,7 @@
       renderBalanceStatus();
       renderTempRelaxBanner();
       renderStyleSwitch();
+      renderShadowGraduation();
       renderSyncBadges();
       document.getElementById("meta-date").textContent = state.daily ? state.daily.asOfDate : "待同步";
 
