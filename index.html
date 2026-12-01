@@ -847,26 +847,49 @@
         }
 
         // 2) 无基准快照时：禁止按远端是否带风险字段推断删除与新增！
-        // 若缺少已知云端版本(SHA)，或缺少显式本机操作日志(state.localOps)逐项证明新增，一律停止合并以防复活已删持仓或回填已清空账本！
-        if (!hadKnownSha) {
+        // 仅当具备已知云端版本(state.positionsSha)，且显式本机操作日志(state.localOps)中每一条操作均同该基准版本绑定时，
+        // 以远端最新账本为底本按序重放已验证的本机新增操作；未触及的远端持仓完整保留(含 done / triggeredHistory 等状态)。
+        const expectedBaseSha = state.positionsSha ? String(state.positionsSha) : "";
+        if (!hadKnownSha || !expectedBaseSha) {
           return { ok: false, reason: "缺少云端基准版本(SHA)，拒绝盲目覆盖云端已有账本" };
         }
         const ops = Array.isArray(state.localOps) ? state.localOps : [];
         if (ops.length === 0) {
           return { ok: false, reason: "缺少三方基准快照与本机显式操作日志，拒绝在版本冲突后盲目合并以防复活已删数据" };
         }
-        const isLoggedLocalPosAdd = lp => ops.some(op => op && op.op === "add_pos" && matchSamePos(lp, op));
-        const isLoggedLocalNavSet = pt => Boolean(pt && pt.date && ops.some(op => op && op.op === "set_nav" && String(op.date) === String(pt.date) && Number(op.equity) === Number(pt.equity)));
+        const allowedNoBaseOps = new Set(["add_pos", "set_nav", "add_trade"]);
+        for (const op of ops) {
+          if (!op || !allowedNoBaseOps.has(op.op)) {
+            return { ok: false, reason: "缺少三方基准快照时包含删除或改仓操作，请先点同步最新数据后再操作" };
+          }
+          if (!op.baseSha || String(op.baseSha) !== expectedBaseSha) {
+            return { ok: false, reason: "本机操作日志基线版本与当前草稿不一致，拒绝跨版本盲目回放" };
+          }
+        }
+        const isLoggedLocalPosAdd = lp => ops.some(op => op.op === "add_pos" && matchSamePos(lp, op));
+        const isLoggedLocalNavSet = pt => Boolean(pt && pt.date && ops.some(op => op.op === "set_nav" && String(op.date) === String(pt.date) && Number(op.equity) === Number(pt.equity)));
         const tradeIdentity = t => t ? String(t.id || `${t.date || ""}:${t.symbol || ""}:${t.action || ""}`) : "";
         const isLoggedLocalTradeAdd = lt => {
           const tk = tradeIdentity(lt);
-          return Boolean(tk && ops.some(op => op && op.op === "add_trade" && String(op.key || op.id || "") === tk));
+          return Boolean(tk && ops.some(op => op.op === "add_trade" && String(op.key || op.id || "") === tk));
         };
 
         const extraLocPos = locPos.filter(lp => !remPos.some(rp => matchSamePos(lp, rp)));
         for (const lp of extraLocPos) {
           if (!isLoggedLocalPosAdd(lp)) {
             return { ok: false, reason: `缺少三方基准快照且无法证明持仓 ${lp.symbol || lp.name || ""} 为本机新增，拒绝合并以防已删持仓复活` };
+          }
+        }
+        for (const op of ops) {
+          if (op.op === "add_pos") {
+            const lpMatch = locPos.find(lp => matchSamePos(lp, op));
+            if (!lpMatch) {
+              return { ok: false, reason: `操作日志中的新增持仓 ${op.symbol || op.id || ""} 与当前本机列表不一致，拒绝合并` };
+            }
+            const rpConflict = remPos.find(rp => matchSamePos(rp, op));
+            if (rpConflict && rpConflict.weight !== undefined && lpMatch.weight !== undefined && Number(rpConflict.weight) !== Number(lpMatch.weight)) {
+              return { ok: false, reason: `新增持仓 ${op.symbol || ""} 在远端已存在且仓位不同，拒绝覆盖` };
+            }
           }
         }
 
@@ -891,31 +914,31 @@
           }
         }
         const remTrKeys = new Set(remTr.map(tradeIdentity).filter(Boolean));
+        const extraLocTr = [];
         for (const lt of locTr) {
           const tk = tradeIdentity(lt);
-          if (tk && !remTrKeys.has(tk) && !isLoggedLocalTradeAdd(lt)) {
-            return { ok: false, reason: `缺少三方基准快照且无法证明平仓记录(${tk})为本机新增，拒绝回填远端已删记录` };
+          if (tk && !remTrKeys.has(tk)) {
+            if (!isLoggedLocalTradeAdd(lt)) {
+              return { ok: false, reason: `缺少三方基准快照且无法证明平仓记录(${tk})为本机新增，拒绝回填远端已删记录` };
+            }
+            extraLocTr.push(JSON.parse(JSON.stringify(lt)));
           }
         }
 
+        const replayedPos = remPos.map(rp => JSON.parse(JSON.stringify(rp)));
+        for (const lp of extraLocPos) {
+          replayedPos.push(JSON.parse(JSON.stringify(lp)));
+        }
         const eqByDate = new Map();
-        remEq.forEach(pt => { if (pt && pt.date) eqByDate.set(String(pt.date), pt); });
-        locEq.forEach(pt => { if (pt && pt.date) eqByDate.set(String(pt.date), pt); });
-        state.equityHistory = Array.from(eqByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-
-        const seenTr = new Set(locTr.map(t => t && (t.id || `${t.date}:${t.symbol}:${t.action}`)));
-        remTr.forEach(rt => {
-          const tk = rt && (rt.id || `${rt.date}:${rt.symbol}:${rt.action}`);
-          if (rt && !seenTr.has(tk)) {
-            state.closedTrades.push(rt);
-            seenTr.add(tk);
+        remEq.forEach(pt => { if (pt && pt.date) eqByDate.set(String(pt.date), JSON.parse(JSON.stringify(pt))); });
+        locEq.forEach(pt => {
+          if (pt && pt.date && !eqByDate.has(String(pt.date)) && isLoggedLocalNavSet(pt)) {
+            eqByDate.set(String(pt.date), JSON.parse(JSON.stringify(pt)));
           }
         });
-
-        locPos.forEach(lp => {
-          const rp = remPos.find(x => matchSamePos(lp, x));
-          if (rp) applyServerRiskFields(lp, rp, null);
-        });
+        state.positions = replayedPos;
+        state.equityHistory = Array.from(eqByDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        state.closedTrades = [...remTr.map(rt => JSON.parse(JSON.stringify(rt))), ...extraLocTr];
         return { ok: true };
       }
 
