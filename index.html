@@ -595,19 +595,26 @@
           ghFetchFile("positions.json"),
           ghFetchFile("纪律.md").catch(() => ({ text: "" }))
         ]);
-        state.daily = JSON.parse(dailyRes.text);
+        const nextDaily = JSON.parse(dailyRes.text);
         const posObj = JSON.parse(posRes.text);
         const isLegacyArr = Array.isArray(posObj);
+        const okClosed = Array.isArray(posObj && posObj.closedTrades) || (
+          posObj && posObj.closedTrades === undefined && !(Array.isArray(state.closedTrades) && state.closedTrades.length > 0)
+        );
+        const okEq = Array.isArray(posObj && posObj.equityHistory) || (
+          posObj && posObj.equityHistory === undefined && !(Array.isArray(state.equityHistory) && state.equityHistory.length > 0)
+        );
         const validTopLedger = isLegacyArr || (
           posObj && typeof posObj === "object" &&
           Array.isArray(posObj.positions) &&
-          Array.isArray(posObj.closedTrades) &&
-          Array.isArray(posObj.equityHistory) &&
+          okClosed &&
+          okEq &&
           posObj.positions.every(r => r && typeof r === "object" && !Array.isArray(r) && (r.id || r.symbol || r.tmId !== undefined))
         );
         if (!validTopLedger) {
-          throw new Error("云端 positions.json 结构非法（缺少完备数组或持仓行损坏）");
+          throw new Error("云端 positions.json 结构不完整或已损坏");
         }
+        state.daily = nextDaily;
         if (!state.dirty) {
           state.positions = Array.isArray(posObj) ? posObj : (posObj.positions || []);
           state.closedTrades = Array.isArray(posObj.closedTrades) ? posObj.closedTrades : [];
@@ -634,7 +641,12 @@
       } catch (e) {
         state.connected = false;
         renderAll();
-        showToast("连接失败：请检查仓库名和专属口令是否正确（本机数据未丢失）");
+        const errMsg = String((e && e.message) || e || "");
+        if (/HTTP (401|403|404)\b/.test(errMsg)) {
+          showToast("连接失败：请检查仓库名和专属口令是否正确（本机数据未丢失）");
+        } else {
+          showToast(`云端同步异常：${errMsg || "网络波动"}（本机数据未丢失）`);
+        }
       }
     }
 
