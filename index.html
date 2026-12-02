@@ -597,8 +597,16 @@
         ]);
         state.daily = JSON.parse(dailyRes.text);
         const posObj = JSON.parse(posRes.text);
-        if (!Array.isArray(posObj) && (!posObj || typeof posObj !== "object" || !Array.isArray(posObj.positions))) {
-          throw new Error("云端 positions.json 结构非法（缺少有效 positions 数组）");
+        const isLegacyArr = Array.isArray(posObj);
+        const validTopLedger = isLegacyArr || (
+          posObj && typeof posObj === "object" &&
+          Array.isArray(posObj.positions) &&
+          Array.isArray(posObj.closedTrades) &&
+          Array.isArray(posObj.equityHistory) &&
+          posObj.positions.every(r => r && typeof r === "object" && !Array.isArray(r) && (r.id || r.symbol || r.tmId !== undefined))
+        );
+        if (!validTopLedger) {
+          throw new Error("云端 positions.json 结构非法（缺少完备数组或持仓行损坏）");
         }
         if (!state.dirty) {
           state.positions = Array.isArray(posObj) ? posObj : (posObj.positions || []);
@@ -656,22 +664,11 @@
       renderSyncBadges();
 
       function matchSamePos(a, b) {
-        if (!a || !b) return false;
-        if (a.id && b.id && a.id === b.id) return true;
+        if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+        if (a.id && b.id) return String(a.id) === String(b.id);
         if (a.tmId && b.tmId && String(a.tmId) === String(b.tmId)) return true;
         if (a.symbol && b.symbol && String(a.symbol).trim().toUpperCase() === String(b.symbol).trim().toUpperCase()) return true;
         return false;
-      }
-
-      function userPosFieldsEqual(a, b) {
-        if (!a || !b) return false;
-        return (
-          Number(a.weight || 0) === Number(b.weight || 0) &&
-          Boolean(a.done) === Boolean(b.done) &&
-          JSON.stringify(a.triggeredHistory || []) === JSON.stringify(b.triggeredHistory || []) &&
-          String(a.industry || "") === String(b.industry || "") &&
-          Number(a.unrealizedGainPct ?? -999999) === Number(b.unrealizedGainPct ?? -999999)
-        );
       }
 
       const USER_EDITABLE_POS_KEYS = [
@@ -680,42 +677,111 @@
         "unrealizedGainPct", "notes", "done", "triggeredHistory"
       ];
 
-      function overlayUserPosFields(baseTarget, userSource, remotePos, basePos) {
-        if (!baseTarget || !userSource) return baseTarget;
+      const NUMERIC_USER_POS_KEYS = new Set(["weight", "costPrice", "entryPrice", "unrealizedGainPct"]);
+
+      function posFieldEqual(k, v1, v2) {
+        if (k === "done") return Boolean(v1) === Boolean(v2);
+        if (k === "triggeredHistory") return JSON.stringify(v1 || []) === JSON.stringify(v2 || []);
+        if (NUMERIC_USER_POS_KEYS.has(k)) {
+          const e1 = (v1 === undefined || v1 === null || v1 === "");
+          const e2 = (v2 === undefined || v2 === null || v2 === "");
+          if (e1 && e2) return true;
+          if (e1 !== e2) return false;
+          return Number(v1) === Number(v2);
+        }
+        return String(v1 ?? "") === String(v2 ?? "");
+      }
+
+      function userPosFieldsEqual(a, b) {
+        if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
         for (const k of USER_EDITABLE_POS_KEYS) {
-          if (userSource[k] !== undefined) {
-            baseTarget[k] = JSON.parse(JSON.stringify(userSource[k]));
+          if (!posFieldEqual(k, a[k], b[k])) return false;
+        }
+        return true;
+      }
+
+      function applyChangedUserPosFields(chosen, lp, rp, bp) {
+        if (!chosen || !lp) return { ok: true };
+        if (!bp) {
+          for (const k of USER_EDITABLE_POS_KEYS) {
+            if (lp[k] !== undefined) {
+              chosen[k] = JSON.parse(JSON.stringify(lp[k]));
+            }
+          }
+          return { ok: true };
+        }
+        for (const k of USER_EDITABLE_POS_KEYS) {
+          const locChg = !posFieldEqual(k, lp[k], bp[k]);
+          const remChg = rp ? !posFieldEqual(k, rp[k], bp[k]) : false;
+          if (locChg && remChg && !posFieldEqual(k, lp[k], rp[k])) {
+            return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 的字段 ${k} 在两端被并发修改` };
+          }
+          if (locChg && !remChg) {
+            if (lp[k] === undefined) {
+              delete chosen[k];
+            } else {
+              chosen[k] = JSON.parse(JSON.stringify(lp[k]));
+            }
           }
         }
-        // 若远端本次刚新触发清仓警报，且用户本机并未主动改写 done，保持远端新警报未完成态(done=false)
-        if (remotePos && remotePos.done === false && basePos && Boolean(userSource.done) === Boolean(basePos.done)) {
+        if (rp && rp.done === false && bp && Boolean(lp.done) === Boolean(bp.done)) {
           const remoteNewlyTriggered = (
-            (!basePos.exitAlertSince && Boolean(remotePos.exitAlertSince)) ||
-            (basePos.isTrendRightSide !== false && remotePos.isTrendRightSide === false) ||
-            (!Boolean(basePos.signals && basePos.signals.danger) && Boolean(remotePos.signals && remotePos.signals.danger))
+            (!bp.exitAlertSince && Boolean(rp.exitAlertSince)) ||
+            (bp.isTrendRightSide !== false && rp.isTrendRightSide === false) ||
+            (!Boolean(bp.signals && bp.signals.danger) && Boolean(rp.signals && rp.signals.danger))
           );
           if (remoteNewlyTriggered) {
-            baseTarget.done = false;
+            chosen.done = false;
           }
         }
-        return baseTarget;
+        return { ok: true };
       }
 
       function isValidRemoteLedgerDoc(doc) {
         if (!doc || typeof doc !== "object" || Array.isArray(doc)) return false;
-        if (!Array.isArray(doc.positions)) return false;
-        if (doc.closedTrades !== undefined && !Array.isArray(doc.closedTrades)) return false;
-        if (doc.equityHistory !== undefined && !Array.isArray(doc.equityHistory)) return false;
+        if (!Array.isArray(doc.positions) || !Array.isArray(doc.closedTrades) || !Array.isArray(doc.equityHistory)) return false;
+        const seenIds = new Set();
+        for (const r of doc.positions) {
+          if (!r || typeof r !== "object" || Array.isArray(r)) return false;
+          const hasId = r.id !== undefined && r.id !== null && String(r.id).trim() !== "";
+          const hasSym = r.symbol !== undefined && r.symbol !== null && String(r.symbol).trim() !== "";
+          const hasTid = r.tmId !== undefined && r.tmId !== null && String(r.tmId).trim() !== "";
+          if (!hasId && !hasSym && !hasTid) return false;
+          if (hasId) {
+            const idKey = String(r.id).trim();
+            if (seenIds.has(idKey)) return false;
+            seenIds.add(idKey);
+          }
+        }
+        for (const eq of doc.equityHistory) {
+          if (!eq || typeof eq !== "object" || Array.isArray(eq) || !eq.date || !Number.isFinite(Number(eq.equity))) return false;
+        }
+        for (const tr of doc.closedTrades) {
+          if (!tr || typeof tr !== "object" || Array.isArray(tr)) return false;
+        }
         return true;
       }
+
+      const KNOWN_TOP_LEDGER_KEYS = new Set([
+        "schemaVersion", "updatedAt", "asOfDate", "note",
+        "positions", "closedTrades", "equityHistory", "circuitBreaker"
+      ]);
+      let preservedTopExtras = {};
 
       function mergeWithRemoteDoc(remoteDoc, remoteFetched) {
         if (!isValidRemoteLedgerDoc(remoteDoc)) {
           if (remoteFetched) {
-            return { ok: false, reason: "云端账本 JSON 损坏或结构非法（缺少有效 positions 数组），拒绝盲目覆盖" };
+            return { ok: false, reason: "云端账本 JSON 损坏或结构非法（缺少完备数组或持仓行损坏），拒绝盲目覆盖" };
           }
           return { ok: true };
         }
+        const nextTopExtras = {};
+        for (const tk of Object.keys(remoteDoc)) {
+          if (!KNOWN_TOP_LEDGER_KEYS.has(tk)) {
+            nextTopExtras[tk] = JSON.parse(JSON.stringify(remoteDoc[tk]));
+          }
+        }
+        preservedTopExtras = nextTopExtras;
         if (remoteDoc.circuitBreaker) {
           state.circuitBreaker = remoteDoc.circuitBreaker;
         }
@@ -751,18 +817,14 @@
                 return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发新增且参数不同` };
               }
               const copyP = JSON.parse(JSON.stringify(rp));
-              overlayUserPosFields(copyP, lp, rp, null);
+              applyChangedUserPosFields(copyP, lp, rp, null);
               mergedPos.push(copyP);
             } else {
-              const locChanged = !userPosFieldsEqual(lp, bp);
-              const remChanged = !userPosFieldsEqual(rp, bp);
-              if (locChanged && remChanged && !userPosFieldsEqual(lp, rp)) {
-                return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发修改` };
-              }
-              // 始终以远端最新记录为底本（完整保留 trendCheckpoint / asOfDate / isTrendRightSide / signals 等全部服务端风控字段）
+              // 始终以远端最新记录为底本（完整保留服务端风控字段及远端修改的其他用户字段），仅逐字段叠加本机确实改动的字段
               const chosen = JSON.parse(JSON.stringify(rp));
-              if (!(remChanged && !locChanged)) {
-                overlayUserPosFields(chosen, lp, rp, bp);
+              const fieldMerge = applyChangedUserPosFields(chosen, lp, rp, bp);
+              if (!fieldMerge.ok) {
+                return fieldMerge;
               }
               mergedPos.push(chosen);
             }
@@ -976,6 +1038,7 @@
         const sentEquityHistory = JSON.parse(JSON.stringify(state.equityHistory || []));
         const sentOpsCount = Array.isArray(state.localOps) ? state.localOps.length : 0;
         const payload = {
+          ...preservedTopExtras,
           schemaVersion: "3.0",
           updatedAt: new Date().toISOString(),
           asOfDate: state.daily ? state.daily.asOfDate : "",
@@ -1090,7 +1153,8 @@
 
     function isGoldPos(p) {
       if (!p) return false;
-      return String(p.tmId || "") === "329018" || String(p.symbol || "").toUpperCase().includes("518880") || p.market === "黄金ETF";
+      const sym = String(p.symbol || "").trim().toUpperCase();
+      return String(p.tmId || "").trim() === "329018" || ["518880", "518880.SH", "SH518880"].includes(sym) || p.market === "黄金ETF";
     }
 
     function countIndustryHoldings(market, industry, excludeExiting = false) {
@@ -1108,7 +1172,7 @@
       if (!p || !state.daily || !Array.isArray(state.daily.holdingEvaluations)) return null;
       return state.daily.holdingEvaluations.find(ev => {
         if (!ev) return false;
-        if (ev.id && p.id && String(ev.id) === String(p.id)) return true;
+        if (ev.id && p.id) return String(ev.id) === String(p.id);
         if (ev.tmId && p.tmId && String(ev.tmId) === String(p.tmId)) return true;
         if (ev.symbol && p.symbol && String(ev.symbol).trim().toUpperCase() === String(p.symbol).trim().toUpperCase()) return true;
         return false;
@@ -1122,7 +1186,8 @@
       if (disp && unkList.includes(disp)) return true;
       const dailyDt = state.daily && state.daily.asOfDate ? String(state.daily.asOfDate).slice(0, 10) : "";
       const posDt = p && p.asOfDate ? String(p.asOfDate).slice(0, 10) : "";
-      if (!ev && dailyDt && posDt && posDt < dailyDt) return true;
+      if (!ev && state.daily && Array.isArray(state.daily.holdingEvaluations)) return true;
+      if (!ev && dailyDt && (!posDt || posDt < dailyDt)) return true;
       return false;
     }
 
@@ -1133,7 +1198,7 @@
         : [];
       return details.some(u => {
         if (!u) return false;
-        if (u.id && p.id && String(u.id) === String(p.id)) return true;
+        if (u.id && p.id) return String(u.id) === String(p.id);
         if (u.tmId && p.tmId && String(u.tmId) === String(p.tmId)) return true;
         if (u.symbol && p.symbol && String(u.symbol).trim().toUpperCase() === String(p.symbol).trim().toUpperCase()) return true;
         return false;
@@ -1143,8 +1208,11 @@
     function getPendingActions() {
       const actions = [];
       const sigLabels = { boiling: "过热（沸）", champagne: "急涨止盈（开香槟）" };
+      const dailyDt = state.daily && state.daily.asOfDate ? String(state.daily.asOfDate).slice(0, 10) : "";
       state.positions.forEach(p => {
         const ev = findDailyHoldingEval(p);
+        const evDt = ev && ev.asOfDate ? String(ev.asOfDate).slice(0, 10) : "";
+        const hasSameDayEval = Boolean(ev && (!dailyDt || !evDt || evDt === dailyDt));
         const b1Unknown = isHoldingBatch1UnverifiedToday(p, ev);
         const b2Unknown = isHoldingBatch2UnverifiedToday(p, ev);
 
@@ -1163,20 +1231,24 @@
               posId: p.id, priority: 3, type: "REVIEW", badge: "今日未核验·人工复核",
               badgeClass: "bg-slate-100 text-slate-800 border-slate-300",
               title: `${p.name} (${p.symbol})`,
-              detail: `今日首批右侧/危险信号缺失或非当日最新快照${rsn}，已冻结旧状态清仓/减半指令，请人工核对行情。`,
+              detail: `今日首批右侧/危险信号缺失或非当前持仓批次评估${rsn}，已冻结旧状态清仓/减半指令，请人工核对行情。`,
               done: false
             });
           }
           return;
         }
 
-        const rightEnd = p.isTrendRightSide === false;
-        const dangerHit = Boolean(p.signals && p.signals.danger);
-        if (rightEnd || dangerHit) {
-          const overdue = p.exitAlertSince ? `（首次提醒于 ${p.exitAlertSince}）` : "";
+        const structuredHold = Boolean(hasSameDayEval && (ev.batch1Status === "CONFIRMED_HOLD" || ev.decision === "HOLD" || ev.decision === "HALF"));
+        const structuredExit = Boolean(hasSameDayEval && (ev.batch1Status === "CONFIRMED_EXIT" || ev.decision === "EXIT"));
+        const rightEnd = structuredHold ? false : (structuredExit ? (!ev.reason || String(ev.reason).includes("右侧")) : p.isTrendRightSide === false);
+        const dangerHit = structuredHold ? false : (structuredExit ? Boolean(ev.reason && String(ev.reason).includes("危险")) : Boolean(p.signals && p.signals.danger));
+        if (structuredExit || rightEnd || dangerHit) {
+          const overdueSrc = (hasSameDayEval && ev.overdueExitSince) ? ev.overdueExitSince : p.exitAlertSince;
+          const overdue = overdueSrc ? `（首次提醒于 ${overdueSrc}）` : "";
           const reasons = [];
           if (rightEnd) reasons.push("右侧趋势已结束");
           if (dangerHit) reasons.push("触发危险信号");
+          if (reasons.length === 0 && ev && ev.reason) reasons.push(String(ev.reason));
           actions.push({
             posId: p.id, priority: 1, type: "EXIT", badge: "全部卖出",
             badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
@@ -1201,10 +1273,17 @@
           });
           return;
         }
+        if (hasSameDayEval && ev.batch2Status === "CLEAR" && ev.decision === "HOLD") {
+          return;
+        }
         const newSigs = [];
-        ["boiling", "champagne"].forEach(k => {
-          if (p.signals && p.signals[k]) newSigs.push(k);
-        });
+        if (hasSameDayEval && (ev.batch2Status === "CONFIRMED_HALF" || ev.decision === "HALF") && Array.isArray(ev.halfSignals) && ev.halfSignals.length > 0) {
+          ev.halfSignals.forEach(k => { if (!newSigs.includes(k)) newSigs.push(k); });
+        } else {
+          ["boiling", "champagne"].forEach(k => {
+            if (p.signals && p.signals[k]) newSigs.push(k);
+          });
+        }
         if (newSigs.length > 0) {
           const afterW = (Number(p.weight) * 0.5).toFixed(2);
           const gainTxt = (p.unrealizedGainPct !== undefined && p.unrealizedGainPct !== null)
@@ -2053,18 +2132,60 @@
         return { ...grp, market: mktLabel, stocks: unheld };
       }).filter(grp => grp.stocks.length > 0);
 
-      // 构建跨市场平稳强度实时总榜（实时扣除已持满 4 只的行业及前排占满 4 只的候选）
-      const allUnheldPool = [];
+      // 构建跨市场平稳强度实时去重总榜（对证券所属全部行业施加联合 4 只上限，严格区分优先计划、顺延备选与实持满额隐藏）
+      const candKeyOf = (mkt, st) => {
+        const sym = String((st && st.symbol) || "").trim().toUpperCase();
+        if (sym) return `${String(mkt || "").trim()}||SYM:${sym}`;
+        return `${String(mkt || "").trim()}||TMID:${String((st && st.tmId) || "")}`;
+      };
+      const backendAffMap = new Map();
+      if (Array.isArray(candsObj.flatRanked)) {
+        candsObj.flatRanked.forEach(fr => {
+          if (!fr) return;
+          const mktFr = fr.market || (fr.marketKey === "hkShare" ? "港股" : "A股");
+          const ck = candKeyOf(mktFr, fr);
+          const indsFr = Array.isArray(fr.industries) ? fr.industries.filter(Boolean).map(String) : (fr.industry ? [String(fr.industry)] : []);
+          if (!backendAffMap.has(ck)) backendAffMap.set(ck, new Set());
+          const s = backendAffMap.get(ck);
+          indsFr.forEach(indN => s.add(indN));
+        });
+      }
+
+      const dedupBySec = new Map();
       filteredMerged.forEach(grp => {
         grp.stocks.forEach(st => {
-          allUnheldPool.push({
-            ...st,
-            market: grp.market,
-            industry: grp.industryName,
-            industryStrength: grp.industryStrength
-          });
+          const ck = candKeyOf(grp.market, st);
+          const affSet = new Set(backendAffMap.get(ck) || []);
+          if (grp.industryName) affSet.add(String(grp.industryName));
+          if (Array.isArray(st.industries)) st.industries.filter(Boolean).forEach(x => affSet.add(String(x)));
+          if (!dedupBySec.has(ck)) {
+            dedupBySec.set(ck, {
+              ...st,
+              market: grp.market,
+              industry: grp.industryName || st.industry || "",
+              industries: Array.from(affSet),
+              industryStrength: grp.industryStrength
+            });
+          } else {
+            const prev = dedupBySec.get(ck);
+            const unionInds = Array.from(new Set([...(prev.industries || []), ...affSet]));
+            if (steadyScoreOf(st) > steadyScoreOf(prev) || (steadyScoreOf(st) === steadyScoreOf(prev) && Number(grp.industryStrength || 0) > Number(prev.industryStrength || 0))) {
+              dedupBySec.set(ck, {
+                ...prev,
+                ...st,
+                market: grp.market,
+                industry: grp.industryName || prev.industry,
+                industries: unionInds,
+                industryStrength: grp.industryStrength
+              });
+            } else {
+              prev.industries = unionInds;
+            }
+          }
         });
       });
+
+      const allUnheldPool = Array.from(dedupBySec.values());
       allUnheldPool.sort((a, b) => (steadyScoreOf(b) - steadyScoreOf(a)) || (Number(b.strength || 0) - Number(a.strength || 0)));
 
       const liveIndCounter = {};
@@ -2075,18 +2196,27 @@
       });
       const projIndCounter = { ...liveIndCounter };
       const eligibleFlat = [];
+      const cascadeBackupList = [];
       const hiddenByCapList = [];
 
       allUnheldPool.forEach(st => {
-        const k = `${String(st.market || "").trim()}||${String(st.industry || "").trim()}`;
-        const heldNow = liveIndCounter[k] || 0;
-        const projNow = projIndCounter[k] || 0;
-        if (projNow >= MAX_PER_INDUSTRY) {
-          hiddenByCapList.push({ ...st, heldNow, projNow });
+        const mktTrim = String(st.market || "").trim();
+        const affInds = Array.isArray(st.industries) && st.industries.length > 0
+          ? st.industries.map(x => String(x || "").trim()).filter(Boolean)
+          : [String(st.industry || "").trim()].filter(Boolean);
+        const indKeys = affInds.length > 0 ? affInds.map(indN => `${mktTrim}||${indN}`) : [`${mktTrim}||`];
+        const heldNow = Math.max(0, ...indKeys.map(k => liveIndCounter[k] || 0));
+        const projNow = Math.max(0, ...indKeys.map(k => projIndCounter[k] || 0));
+        const displayIndustry = affInds.length > 1 ? affInds.join(" / ") : (affInds[0] || st.industry || "");
+        if (heldNow >= MAX_PER_INDUSTRY) {
+          hiddenByCapList.push({ ...st, industry: displayIndustry, heldNow, projNow });
+        } else if (projNow >= MAX_PER_INDUSTRY) {
+          cascadeBackupList.push({ ...st, industry: displayIndustry, heldNow, projNow });
         } else {
-          projIndCounter[k] = projNow + 1;
+          indKeys.forEach(k => { projIndCounter[k] = (projIndCounter[k] || 0) + 1; });
           eligibleFlat.push({
             ...st,
+            industry: displayIndustry,
             livePriorityRank: eligibleFlat.length + 1,
             heldNow,
             slotAfterBuy: projNow + 1
@@ -2136,12 +2266,15 @@
         mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">当前前 3 强行业内暂无满足「温/热（不追沸） + 全局强度≥90 + 市值/成交额达标」的新标的。</div>`;
       } else if (state.candView === "flat") {
         const capHideBanner = hiddenByCapList.length > 0
-          ? `<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">💡 已按「每行业最多持有 ${MAX_PER_INDUSTRY} 只」自动从总榜隐藏 <strong>${hiddenByCapList.length} 只</strong>同行业超额候选股（若前排同行业个股早盘高开 &gt; +${maxOpenGapPct.toFixed(1)}% 放弃买入，可点右上角「按行业分组」顺延查看同行业第 5 顺位备选）。</div>`
+          ? `<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">💡 已按「每行业实持最多 ${MAX_PER_INDUSTRY} 只（含跨行业联合约束）」自动隐藏 <strong>${hiddenByCapList.length} 只</strong>实持已满行业候选股。</div>`
+          : "";
+        const cascadeBanner = cascadeBackupList.length > 0
+          ? `<div class="mb-2.5 rounded-lg border border-sky-200 bg-sky-50/80 px-3 py-2 text-[11px] font-medium text-sky-900">🔄 另有 <strong>${cascadeBackupList.length} 只</strong>同行业顺延备选股（${cascadeBackupList.map(x => esc(`${x.name || x.symbol}`)).slice(0, 6).join("、")}）：仅当前排同行业计划股早盘高开 &gt; +${maxOpenGapPct.toFixed(1)}% 放弃买入时顺延可买。</div>`
           : "";
         if (eligibleFlat.length === 0) {
-          mergedBody = `${capHideBanner}<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日达标候选股所在行业均已持满 ${MAX_PER_INDUSTRY} 只上限，无需重复加仓同行业。</div>`;
+          mergedBody = `${capHideBanner}${cascadeBanner}<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日达标候选股所在行业均已持满 ${MAX_PER_INDUSTRY} 只上限，无需重复加仓同行业。</div>`;
         } else {
-          mergedBody = `${gapRuleBanner}${capHideBanner}<div class="space-y-2">` + eligibleFlat.map(st => {
+          mergedBody = `${gapRuleBanner}${capHideBanner}${cascadeBanner}<div class="space-y-2">` + eligibleFlat.map(st => {
             const isHK = st.market === "港股" || st.marketKey === "hkShare";
             const pxPre = isHK ? "HK$" : "¥";
             const mktBadge = isHK ? "bg-purple-100 text-purple-900" : "bg-blue-100 text-blue-900";
