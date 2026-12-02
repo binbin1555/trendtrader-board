@@ -597,6 +597,9 @@
         ]);
         state.daily = JSON.parse(dailyRes.text);
         const posObj = JSON.parse(posRes.text);
+        if (!Array.isArray(posObj) && (!posObj || typeof posObj !== "object" || !Array.isArray(posObj.positions))) {
+          throw new Error("云端 positions.json 结构非法（缺少有效 positions 数组）");
+        }
         if (!state.dirty) {
           state.positions = Array.isArray(posObj) ? posObj : (posObj.positions || []);
           state.closedTrades = Array.isArray(posObj.closedTrades) ? posObj.closedTrades : [];
@@ -671,50 +674,52 @@
         );
       }
 
-      function applyServerRiskFields(targetPos, remotePos, basePos) {
-        if (!targetPos || !remotePos) return;
-        if (remotePos.exitAlertSince) {
-          targetPos.exitAlertSince = remotePos.exitAlertSince;
-        } else if (basePos && basePos.exitAlertSince && !remotePos.exitAlertSince) {
-          targetPos.exitAlertSince = null;
-        }
-        if (remotePos.exitReason) {
-          targetPos.exitReason = remotePos.exitReason;
-        } else if (basePos && basePos.exitReason && !remotePos.exitReason) {
-          targetPos.exitReason = null;
-        }
-        if (typeof remotePos.isTrendRightSide === "boolean") {
-          if (remotePos.isTrendRightSide === false || basePos || targetPos.isTrendRightSide === undefined) {
-            targetPos.isTrendRightSide = remotePos.isTrendRightSide;
+      const USER_EDITABLE_POS_KEYS = [
+        "id", "tmId", "symbol", "name", "market", "industry",
+        "weight", "costPrice", "entryPrice", "entryDate",
+        "unrealizedGainPct", "notes", "done", "triggeredHistory"
+      ];
+
+      function overlayUserPosFields(baseTarget, userSource, remotePos, basePos) {
+        if (!baseTarget || !userSource) return baseTarget;
+        for (const k of USER_EDITABLE_POS_KEYS) {
+          if (userSource[k] !== undefined) {
+            baseTarget[k] = JSON.parse(JSON.stringify(userSource[k]));
           }
         }
-        if (remotePos.signals && typeof remotePos.signals === "object") {
-          const lSig = targetPos.signals || {};
-          targetPos.signals = {
-            ...lSig,
-            ...remotePos.signals,
-            danger: basePos ? Boolean(remotePos.signals.danger) : Boolean(lSig.danger || remotePos.signals.danger)
-          };
+        // 若远端本次刚新触发清仓警报，且用户本机并未主动改写 done，保持远端新警报未完成态(done=false)
+        if (remotePos && remotePos.done === false && basePos && Boolean(userSource.done) === Boolean(basePos.done)) {
+          const remoteNewlyTriggered = (
+            (!basePos.exitAlertSince && Boolean(remotePos.exitAlertSince)) ||
+            (basePos.isTrendRightSide !== false && remotePos.isTrendRightSide === false) ||
+            (!Boolean(basePos.signals && basePos.signals.danger) && Boolean(remotePos.signals && remotePos.signals.danger))
+          );
+          if (remoteNewlyTriggered) {
+            baseTarget.done = false;
+          }
         }
-        if (remotePos.asOfDate && (!targetPos.asOfDate || String(remotePos.asOfDate) >= String(targetPos.asOfDate))) {
-          targetPos.asOfDate = remotePos.asOfDate;
-        }
-        if (Array.isArray(remotePos.missedExitLogs) && (basePos || !targetPos.missedExitLogs)) {
-          targetPos.missedExitLogs = remotePos.missedExitLogs;
-        }
+        return baseTarget;
+      }
+
+      function isValidRemoteLedgerDoc(doc) {
+        if (!doc || typeof doc !== "object" || Array.isArray(doc)) return false;
+        if (!Array.isArray(doc.positions)) return false;
+        if (doc.closedTrades !== undefined && !Array.isArray(doc.closedTrades)) return false;
+        if (doc.equityHistory !== undefined && !Array.isArray(doc.equityHistory)) return false;
+        return true;
       }
 
       function mergeWithRemoteDoc(remoteDoc, remoteFetched) {
-        if (!remoteDoc || typeof remoteDoc !== "object" || Array.isArray(remoteDoc)) {
+        if (!isValidRemoteLedgerDoc(remoteDoc)) {
           if (remoteFetched) {
-            return { ok: false, reason: "云端账本 JSON 损坏无法解析，拒绝盲目覆盖" };
+            return { ok: false, reason: "云端账本 JSON 损坏或结构非法（缺少有效 positions 数组），拒绝盲目覆盖" };
           }
           return { ok: true };
         }
         if (remoteDoc.circuitBreaker) {
           state.circuitBreaker = remoteDoc.circuitBreaker;
         }
-        const remPos = Array.isArray(remoteDoc.positions) ? remoteDoc.positions : [];
+        const remPos = remoteDoc.positions;
         const remEq = Array.isArray(remoteDoc.equityHistory) ? remoteDoc.equityHistory : [];
         const remTr = Array.isArray(remoteDoc.closedTrades) ? remoteDoc.closedTrades : [];
         const locPos = Array.isArray(state.positions) ? state.positions : [];
@@ -745,8 +750,8 @@
               if (!userPosFieldsEqual(lp, rp)) {
                 return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发新增且参数不同` };
               }
-              const copyP = JSON.parse(JSON.stringify(lp));
-              applyServerRiskFields(copyP, rp, null);
+              const copyP = JSON.parse(JSON.stringify(rp));
+              overlayUserPosFields(copyP, lp, rp, null);
               mergedPos.push(copyP);
             } else {
               const locChanged = !userPosFieldsEqual(lp, bp);
@@ -754,10 +759,11 @@
               if (locChanged && remChanged && !userPosFieldsEqual(lp, rp)) {
                 return { ok: false, reason: `持仓 ${lp.symbol || lp.name || ""} 在两端被并发修改` };
               }
-              const chosen = (remChanged && !locChanged)
-                ? JSON.parse(JSON.stringify(rp))
-                : JSON.parse(JSON.stringify(lp));
-              applyServerRiskFields(chosen, rp, bp);
+              // 始终以远端最新记录为底本（完整保留 trendCheckpoint / asOfDate / isTrendRightSide / signals 等全部服务端风控字段）
+              const chosen = JSON.parse(JSON.stringify(rp));
+              if (!(remChanged && !locChanged)) {
+                overlayUserPosFields(chosen, lp, rp, bp);
+              }
               mergedPos.push(chosen);
             }
           }
@@ -965,14 +971,18 @@
             }
           }
         }
+        const sentPositions = JSON.parse(JSON.stringify(state.positions || []));
+        const sentClosedTrades = JSON.parse(JSON.stringify(state.closedTrades || []));
+        const sentEquityHistory = JSON.parse(JSON.stringify(state.equityHistory || []));
+        const sentOpsCount = Array.isArray(state.localOps) ? state.localOps.length : 0;
         const payload = {
           schemaVersion: "3.0",
           updatedAt: new Date().toISOString(),
           asOfDate: state.daily ? state.daily.asOfDate : "",
           note: "个人持仓、平仓盈亏与总资金净值记录（v3.0 方案 B-15，不含密钥）",
-          positions: state.positions,
-          closedTrades: state.closedTrades,
-          equityHistory: state.equityHistory,
+          positions: sentPositions,
+          closedTrades: sentClosedTrades,
+          equityHistory: sentEquityHistory,
           ...(state.circuitBreaker ? { circuitBreaker: state.circuitBreaker } : {})
         };
         const url = `https://api.github.com/repos/${state.repo}/contents/positions.json`;
@@ -985,7 +995,7 @@
             "X-GitHub-Api-Version": "2022-11-28"
           },
           body: JSON.stringify({
-            message: `chore: 看板自动保存 (${state.positions.length}持仓 / ${state.closedTrades.length}平仓 / ${state.equityHistory.length}净值)`,
+            message: `chore: 看板自动保存 (${sentPositions.length}持仓 / ${sentClosedTrades.length}平仓 / ${sentEquityHistory.length}净值)`,
             content: utf8ToB64(JSON.stringify(payload, null, 2)),
             sha: sha || undefined
           })
@@ -996,21 +1006,38 @@
         }
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const res = await resp.json();
-        state.positionsSha = res.content && res.content.sha ? res.content.sha : sha;
+        const newSha = res.content && res.content.sha ? res.content.sha : sha;
+        state.positionsSha = newSha;
         state.baseSnapshot = JSON.parse(JSON.stringify({
-          positions: state.positions,
-          closedTrades: state.closedTrades,
-          equityHistory: state.equityHistory
+          positions: sentPositions,
+          closedTrades: sentClosedTrades,
+          equityHistory: sentEquityHistory
         }));
-        state.localOps = [];
-        state.dirty = false;
+        const curOpsAfter = Array.isArray(state.localOps) ? state.localOps : [];
+        const remainingOps = curOpsAfter.slice(sentOpsCount).map(op => (
+          op && (!op.baseSha || String(op.baseSha) === String(sha || ""))
+            ? { ...op, baseSha: newSha }
+            : op
+        ));
+        state.localOps = remainingOps;
+        const mutatedInFlight = (
+          remainingOps.length > 0 ||
+          JSON.stringify(state.positions || []) !== JSON.stringify(sentPositions) ||
+          JSON.stringify(state.closedTrades || []) !== JSON.stringify(sentClosedTrades) ||
+          JSON.stringify(state.equityHistory || []) !== JSON.stringify(sentEquityHistory)
+        );
+        state.dirty = mutatedInFlight;
         state.syncConflict = false;
         state.conflictReason = "";
         state.connected = true;
         state.saving = false;
         saveDraftLocal();
         renderSyncBadges();
-        showToast("已自动保存到你的 GitHub 云端");
+        if (mutatedInFlight && typeof scheduleAutoSave === "function") {
+          scheduleAutoSave();
+        } else {
+          showToast("已自动保存到你的 GitHub 云端");
+        }
       } catch (e) {
         state.saving = false;
         renderSyncBadges();
@@ -1077,10 +1104,72 @@
       }).length;
     }
 
+    function findDailyHoldingEval(p) {
+      if (!p || !state.daily || !Array.isArray(state.daily.holdingEvaluations)) return null;
+      return state.daily.holdingEvaluations.find(ev => {
+        if (!ev) return false;
+        if (ev.id && p.id && String(ev.id) === String(p.id)) return true;
+        if (ev.tmId && p.tmId && String(ev.tmId) === String(p.tmId)) return true;
+        if (ev.symbol && p.symbol && String(ev.symbol).trim().toUpperCase() === String(p.symbol).trim().toUpperCase()) return true;
+        return false;
+      }) || null;
+    }
+
+    function isHoldingBatch1UnverifiedToday(p, ev) {
+      if (ev && ev.batch1Status === "UNKNOWN") return true;
+      const unkList = state.daily && state.daily.alerts && Array.isArray(state.daily.alerts.unknown) ? state.daily.alerts.unknown : [];
+      const disp = p && (p.name || p.symbol);
+      if (disp && unkList.includes(disp)) return true;
+      const dailyDt = state.daily && state.daily.asOfDate ? String(state.daily.asOfDate).slice(0, 10) : "";
+      const posDt = p && p.asOfDate ? String(p.asOfDate).slice(0, 10) : "";
+      if (!ev && dailyDt && posDt && posDt < dailyDt) return true;
+      return false;
+    }
+
+    function isHoldingBatch2UnverifiedToday(p, ev) {
+      if (ev && ev.batch2Status === "UNKNOWN") return true;
+      const details = state.daily && state.daily.halfSignalUnverified && Array.isArray(state.daily.halfSignalUnverified.details)
+        ? state.daily.halfSignalUnverified.details
+        : [];
+      return details.some(u => {
+        if (!u) return false;
+        if (u.id && p.id && String(u.id) === String(p.id)) return true;
+        if (u.tmId && p.tmId && String(u.tmId) === String(p.tmId)) return true;
+        if (u.symbol && p.symbol && String(u.symbol).trim().toUpperCase() === String(p.symbol).trim().toUpperCase()) return true;
+        return false;
+      });
+    }
+
     function getPendingActions() {
       const actions = [];
       const sigLabels = { boiling: "过热（沸）", champagne: "急涨止盈（开香槟）" };
       state.positions.forEach(p => {
+        const ev = findDailyHoldingEval(p);
+        const b1Unknown = isHoldingBatch1UnverifiedToday(p, ev);
+        const b2Unknown = isHoldingBatch2UnverifiedToday(p, ev);
+
+        if (b1Unknown) {
+          if (p.exitAlertSince && !p.done) {
+            actions.push({
+              posId: p.id, priority: 1, type: "EXIT", badge: "历史逾期清仓",
+              badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
+              title: `${p.name} (${p.symbol})`,
+              detail: `该持仓曾于 ${p.exitAlertSince} 确认触发清仓但尚未勾选完成；今日快照缺失/滞后，仍请核对执行清仓。`,
+              done: Boolean(p.done)
+            });
+          } else {
+            const rsn = (ev && ev.reason) ? `（${ev.reason}）` : "";
+            actions.push({
+              posId: p.id, priority: 3, type: "REVIEW", badge: "今日未核验·人工复核",
+              badgeClass: "bg-slate-100 text-slate-800 border-slate-300",
+              title: `${p.name} (${p.symbol})`,
+              detail: `今日首批右侧/危险信号缺失或非当日最新快照${rsn}，已冻结旧状态清仓/减半指令，请人工核对行情。`,
+              done: false
+            });
+          }
+          return;
+        }
+
         const rightEnd = p.isTrendRightSide === false;
         const dangerHit = Boolean(p.signals && p.signals.danger);
         if (rightEnd || dangerHit) {
@@ -1101,6 +1190,17 @@
         const hist = p.triggeredHistory || [];
         if (hist.length > 0) return; // 同一波持仓仅减半 1 次
         if (p.unrealizedGainPct !== undefined && p.unrealizedGainPct !== null && Number(p.unrealizedGainPct) < 50) return;
+        if (b2Unknown) {
+          const rsn2 = (ev && ev.batch2Reason) ? `（${ev.batch2Reason}）` : "";
+          actions.push({
+            posId: p.id, priority: 3, type: "REVIEW", badge: "减半信号未核验",
+            badgeClass: "bg-slate-100 text-slate-800 border-slate-300",
+            title: `${p.name} (${p.symbol})`,
+            detail: `右侧趋势正常，但今日第二批沸腾/开香槟止盈快照未通过当日核验${rsn2}，不触发自动减半指令，请人工核对。`,
+            done: false
+          });
+          return;
+        }
         const newSigs = [];
         ["boiling", "champagne"].forEach(k => {
           if (p.signals && p.signals[k]) newSigs.push(k);
