@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>趋势动物 · 个人交易纪律看板 (v3.0 · 方案 B-15)</title>
+  <title>趋势动物 · 个人交易纪律看板 (v3.1 · 方案 B-15)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     body {
@@ -41,7 +41,7 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">趋势动物 · 交易纪律看板</h1>
-            <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">v3.0 · 方案 B-15</span>
+            <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">v3.1 · 方案 B-15</span>
             <span id="sync-status-badge" class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">未连接云端</span>
             <span id="autosave-badge" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">自动保存就绪</span>
           </div>
@@ -177,8 +177,8 @@
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 class="text-base font-bold text-slate-900">3. 今天能买什么（B-15 跨市场平稳强度总榜与我的纪律）</h2>
-          <p id="zone3-rule-subtitle" class="text-xs text-slate-500">第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸且强度≥90 → A股≥120亿/15亿、港股≥100亿/5亿港元</p>
+          <h2 class="text-base font-bold text-slate-900">3. 今天能买什么（B-15 跨市场趋势强度总榜与我的纪律）</h2>
+          <p id="zone3-rule-subtitle" class="text-xs text-slate-500">第 1 顺位：黄金 518880（20%） · 第 2 顺位：大盘温/热/沸且#右侧占≥10% → 前3强行业（每行业限4只） → 仅温/热不追沸、强度≥90 且 20日波动率 1.6%~3.5% → 按全局趋势强度统一排序</p>
         </div>
         <div class="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1" id="candidate-tabs">
           <button type="button" data-tab="all" class="tab-btn tab-active rounded-lg px-3 py-1.5 text-xs font-semibold transition">今日全部备选</button>
@@ -2134,17 +2134,18 @@
             ...((candsObj.hkShare || []).map(x => ({ ...x, market: x.market || "港股", marketKey: "hkShare" })))
           ].sort((a, b) => Number(b.industryStrength || 0) - Number(a.industryStrength || 0));
 
-      const steadyScoreOf = st => Number(st.steadyStrength !== undefined && st.steadyStrength !== null ? st.steadyStrength : (st.strength || 0));
+      const steadyScoreOf = st => Number(st.strength || 0);
+      const inVolCorridor = st => (st.vol20 === undefined || st.vol20 === null) ? true : (Number(st.vol20) >= 0.016 && Number(st.vol20) <= 0.035);
 
       const filteredMerged = rawMerged.map(grp => {
         const mktLabel = grp.market || (grp.marketKey === "hkShare" ? "港股" : "A股");
         const unheld = [...(grp.stocks || [])]
-          .filter(st => !isHeldItem(st.tmId, st.symbol))
-          .sort((a, b) => (steadyScoreOf(b) - steadyScoreOf(a)) || (Number(b.strength || 0) - Number(a.strength || 0)));
+          .filter(st => !isHeldItem(st.tmId, st.symbol) && inVolCorridor(st))
+          .sort((a, b) => (steadyScoreOf(b) - steadyScoreOf(a)) || (Number(b.industryStrength || 0) - Number(a.industryStrength || 0)) || (Number(b.amount1m || 0) - Number(a.amount1m || 0)));
         return { ...grp, market: mktLabel, stocks: unheld };
       }).filter(grp => grp.stocks.length > 0);
 
-      // 构建跨市场平稳强度实时去重总榜（对证券所属全部行业施加联合 4 只上限，严格区分优先计划、顺延备选与实持满额隐藏）
+      // 构建跨市场趋势强度实时去重总榜（1.6%~3.5% 健康趋势波动率走廊内直接按官方全局趋势强度降序，对证券所属全部行业施加联合 4 只上限）
       const candKeyOf = (mkt, st) => {
         const sym = String((st && st.symbol) || "").trim().toUpperCase();
         if (sym) return `${String(mkt || "").trim()}||SYM:${sym}`;
@@ -2198,7 +2199,7 @@
       });
 
       const allUnheldPool = Array.from(dedupBySec.values());
-      allUnheldPool.sort((a, b) => (steadyScoreOf(b) - steadyScoreOf(a)) || (Number(b.strength || 0) - Number(a.strength || 0)));
+      allUnheldPool.sort((a, b) => (steadyScoreOf(b) - steadyScoreOf(a)) || (Number(b.industryStrength || 0) - Number(a.industryStrength || 0)) || (Number(b.amount1m || 0) - Number(a.amount1m || 0)));
 
       const liveIndCounter = {};
       state.positions.forEach(p => {
@@ -2240,7 +2241,7 @@
       const hkTagStr = hkGate.rightSideTag ? `·${hkGate.rightSideTag}` : "";
       const viewToggleHtml = `
         <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
-          <button type="button" data-cand-view="flat" class="rounded-md px-2.5 py-1 transition ${state.candView === "flat" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}">🏆 跨市场平稳强度总榜 (${eligibleFlat.length})</button>
+          <button type="button" data-cand-view="flat" class="rounded-md px-2.5 py-1 transition ${state.candView === "flat" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}">🏆 跨市场趋势强度总榜 (${eligibleFlat.length})</button>
           <button type="button" data-cand-view="industry" class="rounded-md px-2.5 py-1 transition ${state.candView === "industry" ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}">📂 按行业分组 (${filteredMerged.length})</button>
         </div>
       `;
@@ -2275,7 +2276,7 @@
         const blockReqTxt = isRelaxGate ? `「大盘平/温/热/沸 + #右侧占≥${minBrGatePct}%」（临时放宽）` : "「大盘温/热/沸 + #右侧占≥10%」";
         mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">今日 A 股与港股均未同时满足${blockReqTxt}双重战场条件，按 B-15 纪律管住手暂停买新股。</div>`;
       } else if (allUnheldPool.length === 0) {
-        mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">当前前 3 强行业内暂无满足「温/热（不追沸） + 全局强度≥90 + 市值/成交额达标」的新标的。</div>`;
+        mergedBody = `<div class="rounded-lg border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">当前前 3 强行业内暂无满足「温/热（不追沸） + 全局强度≥90 + 20日波动率 1.6%~3.5% + 市值/成交额达标」的新标的。</div>`;
       } else if (state.candView === "flat") {
         const capHideBanner = hiddenByCapList.length > 0
           ? `<div class="mb-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">💡 已按「每行业实持最多 ${MAX_PER_INDUSTRY} 只（含跨行业联合约束）」自动隐藏 <strong>${hiddenByCapList.length} 只</strong>实持已满行业候选股。</div>`
@@ -2297,11 +2298,9 @@
             const gapCeilTag = (st.maxOpenBuyPrice !== undefined && st.maxOpenBuyPrice !== null)
               ? `<span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800" title="昨收 ${pxPre}${st.closePrice}，次日早盘开盘高于 ${pxPre}${st.maxOpenBuyPrice}（即高开 > +${maxOpenGapPct.toFixed(1)}%）则放弃追高、顺延下一顺位">早盘上限 ≤ ${pxPre}${st.maxOpenBuyPrice}</span>`
               : `<span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">高开&gt;+${maxOpenGapPct.toFixed(1)}%顺延</span>`;
-            const steadyTxt = st.steadyStrength !== undefined && st.steadyStrength !== null
-              ? `平稳 ${Math.round(Number(st.steadyStrength))}`
-              : `全局 ${Number(st.strength).toFixed(1)}`;
-            const subScoreTxt = (st.steadyStrength !== undefined && st.vol20Pct !== undefined)
-              ? `全局 ${Number(st.strength).toFixed(1)} · 波动 ${Number(st.vol20Pct).toFixed(2)}%`
+            const steadyTxt = `强度 ${Number(st.strength).toFixed(1)}`;
+            const subScoreTxt = (st.vol20Pct !== undefined && st.vol20Pct !== null)
+              ? `20日波动 ${Number(st.vol20Pct).toFixed(2)}%（走廊 1.6%~3.5%）`
               : `全局强度 ${Number(st.strength).toFixed(1)}`;
             const closeInfoTxt = (st.closePrice !== undefined && st.closePrice !== null) ? `昨收 ${pxPre}${st.closePrice} · ` : "";
             const payload = esc(JSON.stringify({ tmId: st.tmId || "", market: st.market, name: st.name, symbol: st.symbol, industry: st.industry, weight: SINGLE_STOCK_CAP_PCT }));
@@ -2323,7 +2322,7 @@
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center justify-end gap-2">
-                  <span class="inline-block rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-800" title="平稳趋势强度 = 全局强度 ÷ 近20日波动率">${steadyTxt}</span>
+                  <span class="inline-block rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-bold text-indigo-800" title="健康趋势波动率走廊 1.6%~3.5% 内按官方全局趋势强度降序排列">${steadyTxt}</span>
                   <button type="button" data-quick-buy="${payload}" ${remSlots <= 0 ? "disabled" : ""} class="rounded-lg px-3 py-1.5 text-xs font-semibold ${remSlots <= 0 ? "cursor-not-allowed bg-slate-100 text-slate-400" : "bg-slate-900 text-white hover:bg-slate-800"}">${remSlots <= 0 ? "已满15只" : "+ 买入(5%)"}</button>
                 </div>
               </div>
@@ -2354,9 +2353,7 @@
               </div>
               <div class="space-y-2">${grp.stocks.map((st, idx) => {
                 const payload = esc(JSON.stringify({ tmId: st.tmId || "", market: grp.market, name: st.name, symbol: st.symbol, industry: grp.industryName, weight: SINGLE_STOCK_CAP_PCT }));
-                const steadyBadge = st.steadyStrength !== undefined && st.steadyStrength !== null
-                  ? `平稳 ${Math.round(Number(st.steadyStrength))}`
-                  : `全局 ${Number(st.strength).toFixed(1)}`;
+                const steadyBadge = `强度 ${Number(st.strength).toFixed(1)}`;
                 const tempTxt = st.temperature ? ` · ${esc(st.temperature)}` : "";
                 const ceilSub = (st.maxOpenBuyPrice !== undefined && st.maxOpenBuyPrice !== null) ? ` · 早盘≤${pxPre}${st.maxOpenBuyPrice}` : "";
                 const blocked = remSlots <= 0 || indFull;
