@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#E9EDF1">
-<title>第一层 · 六极右侧趋势看板（方案 B）</title>
+<title>第一层 · G1+ 七极五槽右侧趋势看板</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
@@ -177,7 +177,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>第一层 · 六极右侧趋势看板 <span class="pill ac">方案 B</span></h1>
+    <h1>第一层 · 七极右侧趋势看板 <span class="pill ac">G1+</span></h1>
     <span id="enginePill" class="pill"><i class="dot"></i><span>引擎检测中</span></span>
     <span id="balPill" class="pill mono" style="display:none">余额 --</span>
     <span id="datePill" class="pill mono">加载中...</span>
@@ -202,9 +202,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <div class="stat-strip" id="statStrip"></div>
   </section>
 
-  <!-- 6 Core Poles -->
+  <!-- 7 Core Poles (G1+) -->
   <section>
-    <div class="k" style="padding:0 4px">CORE 6 POLES · 六大宏观极信号与方案 B 溢价核验（勾选“我已持有”仅存本机浏览器）</div>
+    <div class="k" style="padding:0 4px">CORE 7 POLES · G1+ 七大宏观极信号与方案 B 溢价核验（最多持 5 槽 · 勾选“我已持有”仅存本机浏览器）</div>
     <div class="poles-grid" id="polesGrid"></div>
   </section>
 
@@ -287,10 +287,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     </p>
   </section>
 
-  <!-- Dormant Nasdaq Sentinel -->
+  <!-- G1+ Nasdaq 12-ETF Pool Overview -->
   <details class="fold" id="ndxFold">
     <summary>
-      <span>休眠纳指 100 观察哨（12 只场内 ETF 折溢价监控）</span>
+      <span>G1+ 第 7 极 · 纳指 100 全池 12 只 ETF 折溢价监控（红线 ≤ +3.0%）</span>
       <span id="ndxBadge" class="badge flat">加载中</span>
     </summary>
     <p id="ndxSummary" class="dm" style="font-size:12.5px;margin:0 0 8px"></p>
@@ -303,8 +303,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <th class="num">现价</th>
             <th class="num">实时净值(IOPV)</th>
             <th class="num">折溢价率</th>
+            <th class="num">103%限价</th>
             <th class="num">日成交(亿)</th>
-            <th>≤ +3.0%</th>
+            <th>状态 (≤+3%)</th>
           </tr>
         </thead>
         <tbody id="ndxBody"></tbody>
@@ -336,12 +337,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     </summary>
     <div class="chk-grid" id="chkGrid"></div>
     <div style="margin-top:12px;font-size:12.5px;color:var(--dm);line-height:1.7">
-      <b>交易日操作时间线：</b><br>
+      <b>交易日操作时间线（G1+ 七极五槽）：</b><br>
       • <b>前一晚 21:05 后</b>：看一眼 Bark 推送；无信号变动则次日无需打开券商 App。<br>
-      • <b>次日 08:55</b>：若 501018 原油处于右侧，自动推送隔夜美盘收盘后的最新 <b>103% 限价</b>。<br>
-      • <b>09:31–10:00</b>：执行第一层右侧趋势买卖（禁夜市挂买单；ETF 溢价 ≤ +5.0%，原油 ≤ +3.0% 拆 2~3 笔挂单）。<br>
-      • <b>14:51–14:55</b>：仅在红利调档日执行 515180 调档（务必避开 14:57–15:00 上交所集合竞价黑洞）。<br>
-      • <b>14:56</b>：将超过 1.2 万元的可用零钱整手买回 <b>511580</b> 过夜生息。
+      • <b>次日 08:55</b>：若 501018 原油处于右侧，或美股 QQQ 隔夜破右侧/新入右侧且场内纳指 ≤ +3.0%，自动推送最新限价与执行指令。<br>
+      • <b>09:31–10:00</b>：执行第一层右侧趋势买卖（7 极抢最多 5 槽，禁夜市挂买单；恒生/日经/豆粕 ≤ +5.0%，纳指 12 只择低 ≤ +3.0%，原油三兄弟 ≤ +3.0% 拆 2~3 笔挂单；持仓中途高溢价绝不强卖）。<br>
+      • <b>14:51–14:55</b>：仅在红利调档日执行 515180 调档（维持 30% 上限，务必避开 14:57–15:00 上交所集合竞价黑洞）。<br>
+      • <b>14:56</b>：将超过 1.2 万元的可用零钱整手买回 <b>511580</b> 短债池过夜生息。
     </div>
   </details>
 
@@ -480,7 +481,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(sells.length){
       html.push(`<div class="bn sell"><div class="bm">
         <div class="bk">EXIT RIGHT SIDE · 破右侧离场</div>
-        <div class="bt">明早清仓：${sells.map(p=>`${p.name} (${p.code})`).join('、')}</div>
+        <div class="bt">明早清仓：${sells.map(p=>p.code==='QQQ'?'纳斯达克100 (清仓所持纳指ETF)':`${p.name} (${p.code})`).join('、')}</div>
         <div class="bs">已触发 3.95v 迟滞退出信号，09:31–10:00 无条件全额卖出（不受溢价限制），回款归集至 511580。</div>
       </div></div>`);
     }
@@ -497,8 +498,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     const buys = poles.filter(p => p.scheme_b.status === 'buy_new');
     if(buys.length){
+      const hasUnblock = buys.some(p => p.scheme_b.event === 'unblock_right_side');
       html.push(`<div class="bn"><div class="bm">
-        <div class="bk">NEW RIGHT SIDE · 新入右侧直接下单推荐</div>
+        <div class="bk">${hasUnblock ? 'NEW / UNBLOCKED RIGHT SIDE · 新入右侧或溢价解禁下单推荐' : 'NEW RIGHT SIDE · 新入右侧直接下单推荐'}</div>
         <div class="bt">明早买：${buys.map(p=>{
           const rec = p.scheme_b.recommended_exec || {code:p.code, name:p.name, max_buy_limit:p.scheme_b.max_buy_limit};
           return `${rec.code} ${rec.name}${rec.max_buy_limit?` (≤${fmt(rec.max_buy_limit,3)})`:''}`;
@@ -510,18 +512,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const blocked = poles.filter(p => p.is_right_side && p.scheme_b.status === 'blocked_premium');
     if(blocked.length){
       html.push(`<div class="bn warn"><div class="bm">
-        <div class="bk">SCHEME B PREMIUM GUARD · 方案 B 溢价拦截</div>
+        <div class="bk">SCHEME B PREMIUM GUARD · 方案 B 溢价拦截（自动轮空）</div>
         <div class="bt">右侧但溢价超标（禁开新仓）：${blocked.map(p=>`${p.name} ${fmtSigned(p.scheme_b.effective_premium_pct)}`).join('、')}</div>
-        <div class="bs">已持有该标的继续持有；尚未持仓者严禁追高，等待折溢价回落至红线内再介入。</div>
-      </div></div>`);
-    }
-
-    if(DATA.nasdaq_sentinel && DATA.nasdaq_sentinel.awakened){
-      const ch = DATA.nasdaq_sentinel.cheapest;
-      html.push(`<div class="bn info"><div class="bm">
-        <div class="bk">NASDAQ SENTINEL AWAKENED · 纳指观察哨唤醒</div>
-        <div class="bt">QQQ 处于右侧且 ${ch.name} (${ch.code}) 溢价仅 ${fmtSigned(ch.premium_pct)} ≤ +3.0%</div>
-        <div class="bs">若当前 5 槽位未满，允许唤醒该纳指 ETF 占用 1 个 20% 趋势槽位。</div>
+        <div class="bs">已持有该标的继续持有（中途高溢价绝不强卖）；尚未持仓者严禁追高，等待折溢价回落至红线内自动触发解禁提醒。</div>
       </div></div>`);
     }
 
@@ -555,45 +548,47 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   function renderHero(){
     const s = DATA.summary;
     const poles = DATA.poles || [];
+    const totalPoles = s.total_poles || poles.length || 7;
     const holds = getHoldings();
     const myHoldCount = poles.filter(p => holds[p.code]).length;
-    const rsPoles = poles.filter(p => p.is_right_side).sort((a,b)=>(a.slot_rank||9)-(b.slot_rank||9));
+    const rsPoles = poles.filter(p => p.is_right_side).sort((a,b)=>(a.slot_rank||99)-(b.slot_rank||99));
 
     const hero = $('heroCard');
     hero.classList.remove('urgent-buy', 'urgent-sell');
     if(s.sell_exit_count > 0){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `明早有 ${s.sell_exit_count} 只破右侧需清仓` + (s.new_buy_count ? `，另有 ${s.new_buy_count} 只新入右侧` : '');
+      $('heroTitle').textContent = `明早有 ${s.sell_exit_count} 只破右侧需清仓` + (s.new_buy_count ? `，另有 ${s.new_buy_count} 只新入/解禁可买` : '');
       $('heroSub').textContent = '请在次日 09:31–10:00 优先卖出破位标的，再按下方手数计算器核验新开仓与 511580 归集。';
     } else if(s.new_buy_count > 0){
       hero.classList.add('urgent-buy');
-      $('heroTitle').textContent = `明早有 ${s.new_buy_count} 只新入右侧且溢价合格`;
-      $('heroSub').textContent = '09:31–10:00 复核实时折溢价率未超红线后，先卖 511580 释放现金，再挂限价单买入。';
+      $('heroTitle').textContent = `明早有 ${s.new_buy_count} 只右侧标的溢价合格可建仓`;
+      $('heroSub').textContent = '09:31–10:00 复核实时折溢价率未超红线后，先卖 511580 释放现金，再挂限价单买入（最多占 5 槽）。';
     } else if(s.right_side_count === 0){
-      $('heroTitle').textContent = '当前 0 / 6 标的处于右侧 · 明日无需操作';
-      $('heroSub').textContent = '全市场趋势退潮，第一层进攻舱保持空仓，闲置资金安睡 511580 短债现金池自动生息。';
+      $('heroTitle').textContent = `当前 0 / ${totalPoles} 标的处于右侧 · 明日无需操作`;
+      $('heroSub').textContent = '全市场趋势退潮，第一层 G1+ 进攻舱保持空仓，闲置资金安睡 511580 短债现金池自动生息。';
     } else {
-      $('heroTitle').textContent = `当前 ${s.right_side_count} / 6 处于右侧 · 无新切换，静默持有`;
-      $('heroSub').textContent = `右侧队列：${rsPoles.map(p=>`${p.name}(${p.temp}${p.scheme_b.premium_ok?'':'·溢价拦截'})`).join('、')}。已建仓者继续持有，未建仓且放行者可按下方计算器补齐。`;
+      $('heroTitle').textContent = `当前 ${s.right_side_count} / ${totalPoles} 处于右侧 · 无新切换，静默持有`;
+      $('heroSub').textContent = `右侧队列：${rsPoles.map(p=>`${p.name}(${p.temp}${p.scheme_b.premium_ok?'':'·溢价拦截'})`).join('、')}。已建仓者继续持有（中途高溢价不强卖），未建仓且放行者可按下方计算器补齐。`;
     }
 
-    // 5-slot pips
+    // 5-slot pips (G1+ 7 poles competing for max 5 slots)
     const pips = [];
     for(let i=0;i<DATA.max_slots;i++){
       const p = rsPoles[i];
       if(p){
         const cls = p.scheme_b.premium_ok ? 'pip on' : 'pip hold';
-        pips.push(`<div class="${cls}" title="${p.name} 强度分 ${fmt(p.score,1)}">${p.name.slice(0,2)}</div>`);
+        const shortLbl = p.code === 'QQQ' ? '纳指' : p.name.slice(0,2);
+        pips.push(`<div class="${cls}" title="${p.name} 强度分 ${fmt(p.score,1)}">${shortLbl}</div>`);
       } else {
         pips.push(`<div class="pip">空槽${i+1}</div>`);
       }
     }
     $('slotPips').innerHTML = pips.join('');
-    $('slotLabel').textContent = `理论右侧槽位 ${Math.min(s.right_side_count, DATA.max_slots)}/${DATA.max_slots} · 您勾选已持有 ${myHoldCount} 只`;
+    $('slotLabel').textContent = `理论可占槽位 ${Math.min(s.actionable_count, DATA.max_slots)}/${DATA.max_slots}（右侧 ${s.right_side_count}/${totalPoles}）· 您勾选已持有 ${myHoldCount} 只`;
 
     const cp = DATA.support && DATA.support.cash_pool;
     $('statStrip').innerHTML = `
-      <div class="stat-box"><div class="sl">右侧运行中</div><div class="sv ${s.right_side_count?'up':''}">${s.right_side_count} / 6</div></div>
+      <div class="stat-box"><div class="sl">右侧运行中 (抢5槽)</div><div class="sv ${s.right_side_count?'up':''}">${s.right_side_count} / ${totalPoles}</div></div>
       <div class="stat-box"><div class="sl">方案 B 放行可买</div><div class="sv ${s.actionable_count?'up':''}">${s.actionable_count} 只</div></div>
       <div class="stat-box"><div class="sl">溢价红线拦截</div><div class="sv ${s.blocked_premium_count?'warn':''}">${s.blocked_premium_count} 只</div></div>
       <div class="stat-box"><div class="sl">511580 现金池 (1手)</div><div class="sv">${cp ? fmt(cp.lot_rmb,0)+' 元' : '--'}</div></div>
@@ -612,15 +607,18 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const cards = (DATA.poles || []).map(p => {
       const sb = p.scheme_b;
       const isHeld = !!holds[p.code];
+      const isUsd = p.currency === 'USD';
+      const pxDp = isUsd ? 2 : 3;
+      const pxPfx = isUsd ? '$' : '';
       const chgCls = p.day_chg_pct >= 0 ? 'up' : 'dn';
       const premCls = sb.effective_premium_pct === null ? 'dm'
         : (!sb.premium_ok ? 'warn' : (sb.effective_premium_pct > 2.5 ? 'warn' : 'dn'));
       const capStr = p.prem_cap_pct ? `红线 ≤ +${fmt(p.prem_cap_pct,1)}%` : '本土宽基';
-      const limStr = sb.max_buy_limit ? `≤ ${fmt(sb.max_buy_limit,3)}` : '盘口对价';
-      const coordLabel = p.is_right_side ? '退出参考价 / 安全垫' : '78日突破价 / 距离';
+      const limStr = sb.max_buy_limit ? `≤ ${fmt(sb.max_buy_limit,3)}${isUsd?' 元':''}` : '盘口对价';
+      const coordLabel = p.is_right_side ? (isUsd ? 'QQQ 退出线 / 安全垫' : '退出参考价 / 安全垫') : (isUsd ? 'QQQ 突破线 / 距离' : '78日突破价 / 距离');
       const coordVal = p.is_right_side
-        ? `${fmt(p.exit_price,3)} (${fmtSigned(p.exit_buffer_pct,1)})`
-        : `${fmt(p.breakout_price,3)} (${fmtSigned(p.breakout_dist_pct,1)})`;
+        ? `${pxPfx}${fmt(p.exit_price,pxDp)} (${fmtSigned(p.exit_buffer_pct,1)})`
+        : `${pxPfx}${fmt(p.breakout_price,pxDp)} (${fmtSigned(p.breakout_dist_pct,1)})`;
       const phaseTxt = p.phase ? `· ${p.phase}` : '';
       const rankTxt = p.slot_rank ? `第 ${p.slot_rank} 顺位` : `强度 ${fmt(p.score,1)}`;
 
@@ -629,9 +627,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(p.peer_pool){
         const peers = p.peer_pool.peers || [];
         if(rec){
+          const subTag = p.code === 'QQQ' ? '（12只纯纳指择低）' : (rec.is_substitute ? '（自动平替省溢价）' : '（主标最优）');
           recHtml = `<div class="rec-strip">
             🎯 <b>今日推荐下单：${rec.code} ${rec.name}</b><br>
-            <span class="dm">折溢价 <b>${fmtSigned(rec.premium_pct,2)}</b> · 最高限价 <b>≤ ${fmt(rec.max_buy_limit,3)}</b>${rec.is_substitute?'（自动平替省溢价）':'（主标最优）'}</span>
+            <span class="dm">折溢价 <b>${fmtSigned(rec.premium_pct,2)}</b> · 最高限价 <b>≤ ${fmt(rec.max_buy_limit,3)}</b>${subTag}</span>
           </div>`;
         } else {
           recHtml = `<div class="rec-strip warn">⛔ <b>今日全池溢价超标，禁开新仓</b><div class="dm">${p.peer_pool.reason || ''}</div></div>`;
@@ -646,12 +645,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
                 <td class="num">${fmt(x.price,3)}</td>
                 <td class="num ${x.prem_ok?'dn':'warn'}">${fmtSigned(x.premium_pct,2)}</td>
                 <td class="num">${x.max_buy_limit?fmt(x.max_buy_limit,3):'--'}</td>
-                <td>${x.recommended?'<span class="badge buy">推荐</span>':(x.eligible?'<span class="badge flat">备选</span>':'<span class="badge warn">超线</span>')}</td>
+                <td>${x.recommended?'<span class="badge buy">推荐</span>':(x.eligible?'<span class="badge flat">备选</span>':(!x.prem_ok?'<span class="badge warn">超线</span>':'<span class="badge flat">量小</span>'))}</td>
               </tr>`).join('')}</tbody>
             </table>
           </details>`;
         }
       }
+
+      const sparkMeta = isUsd
+        ? `QQQ(${(p.trade_date||'').slice(5)}) 近90日 · ${p.is_right_side?'绿虚线=退出线':'蓝虚线=突破线'}`
+        : `近90日 · ${p.is_right_side?'绿虚线=退出线':'蓝虚线=78日突破线'}`;
+      const amtLabel = isUsd ? '最低溢价标成交 / QQQ波动' : '日成交额 / 20日日波动';
 
       return `<article class="pole st-${sb.status}">
         <div class="p-head">
@@ -668,7 +672,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
         <div class="p-pxrow">
           <div>
-            <span class="p-px">${fmt(p.close,3)}</span>
+            <span class="p-px">${pxPfx}${fmt(p.close,pxDp)}</span>
             <span class="p-chg ${chgCls}">${fmtSigned(p.day_chg_pct,2)}</span>
           </div>
           <div class="p-tags">
@@ -678,7 +682,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         </div>
 
         <div class="spark-wrap">
-          <div class="spark-meta">近90日 · ${p.is_right_side?'绿虚线=退出线':'蓝虚线=78日突破线'}</div>
+          <div class="spark-meta">${sparkMeta}</div>
           ${buildSparkSVG(p)}
         </div>
 
@@ -698,7 +702,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <b>${coordVal}</b>
           </div>
           <div class="kv">
-            <span>日成交额 / 20日日波动</span>
+            <span>${amtLabel}</span>
             <b>${p.amount_yi ? fmt(p.amount_yi,2)+' 亿' : '--'} ｜ ${p.vol20_daily_pct ? fmt(p.vol20_daily_pct,2)+'%' : '--'}</b>
           </div>
         </div>
@@ -818,9 +822,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const rows = (DATA.poles || []).map(p => {
       const sb = p.scheme_b;
       const rec = sb.recommended_exec;
-      const execCode = rec ? rec.code : p.code;
-      const execName = rec ? rec.name : p.name;
-      const execPx = (rec && rec.price) ? rec.price : p.close;
+      const fallbackPeer = (!rec && p.code === 'QQQ' && p.peer_pool) ? p.peer_pool.cheapest_any : null;
+      const execCode = rec ? rec.code : (fallbackPeer ? fallbackPeer.code : p.code);
+      const execName = rec ? rec.name : (fallbackPeer ? fallbackPeer.name : p.name);
+      const execPx = (rec && rec.price) ? rec.price : (fallbackPeer && fallbackPeer.price ? fallbackPeer.price : p.close);
       const execLim = (rec && rec.max_buy_limit) ? rec.max_buy_limit : sb.max_buy_limit;
 
       const bud = equityRmb * (p.budget_pct / 100);
@@ -851,7 +856,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       const subBadge = (rec && rec.is_substitute)
         ? `<div class="ac" style="font-size:11px;margin-top:2px">🎯 推荐买 <b>${execCode}</b> ${execName}</div>`
-        : '';
+        : (fallbackPeer ? `<div class="dm" style="font-size:11px;margin-top:2px">最低溢价参考：${fallbackPeer.code} (${fmtSigned(fallbackPeer.premium_pct,2)})</div>` : '');
 
       return `<tr>
         <td><b>${p.name}</b> <span class="mono dm">${p.code}</span>${subBadge}</td>
@@ -867,38 +872,50 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
   function renderNasdaq(){
     const ndx = DATA.nasdaq_sentinel;
-    if(!ndx) return;
-    $('ndxBadge').className = 'badge ' + (ndx.awakened ? 'buy' : 'flat');
-    $('ndxBadge').textContent = ndx.awakened ? '已唤醒' : (ndx.cheapest ? `休眠 · 最低 ${fmtSigned(ndx.cheapest.premium_pct)}` : '休眠');
-    $('ndxSummary').innerHTML = `美股基准 <b>QQQ</b> (${ndx.qqq_date || '--'} 收 ${fmt(ndx.qqq_close,2)}，温度 <b>${ndx.qqq_temp}</b>，${ndx.qqq_is_right_side?'<span class="up">处于右侧</span>':'非右侧'})。` +
-      `只有当 QQQ 处于右侧 <b>且</b> 场内至少一只纳指 100 ETF 折溢价率 <b>≤ +3.0%</b> 时才唤醒。`;
+    const pool = DATA.nasdaq_peer_pool;
+    if(!ndx && !pool) return;
+    const rec = (pool && pool.recommended) || (ndx && ndx.recommended);
+    const ch = rec || (pool && pool.cheapest_any) || (ndx && ndx.cheapest);
+    const qRs = ndx ? ndx.qqq_is_right_side : false;
+    $('ndxBadge').className = 'badge ' + (qRs && rec ? 'buy' : (qRs ? 'warn' : 'flat'));
+    $('ndxBadge').textContent = (qRs && rec)
+      ? `🎯 推荐 ${rec.code} (${fmtSigned(rec.premium_pct)})`
+      : (ch ? `${qRs?'右侧·全超3%':'非右侧'} · 最低 ${ch.code} ${fmtSigned(ch.premium_pct)}` : '加载中');
+    $('ndxSummary').innerHTML = `美股信号基准 <b>QQQ</b> (${ndx && ndx.qqq_date || '--'} 收 <b>$${fmt(ndx && ndx.qqq_close,2)}</b>，温度 <b>${ndx && ndx.qqq_temp || '--'}</b>，${qRs?'<span class="up">处于右侧</span>':'非右侧'})。` +
+      `G1+ 规则：与其余 6 极平等竞争 5 槽位，开新仓死守 <b>≤ +3.0%</b>（自动挑 12 只中最低溢价且日成交 ≥ 0.3 亿者）；<b>已持仓中途高溢价绝不强卖</b>，等 QQQ 破右侧退出。`;
 
-    $('ndxBody').innerHTML = (ndx.etfs || []).map(x => `<tr>
-      <td class="mono">${x.code}</td>
+    const etfs = (pool && pool.peers) || (ndx && ndx.etfs) || [];
+    $('ndxBody').innerHTML = etfs.map(x => `<tr style="${x.recommended?'background:var(--dn-bg)':''}">
+      <td class="mono"><b>${x.code}</b></td>
       <td>${x.name}</td>
       <td class="num">${fmt(x.price,3)}</td>
       <td class="num">${fmt(x.iopv,4)}</td>
-      <td class="num ${x.eligible?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
+      <td class="num ${x.prem_ok?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
+      <td class="num">${x.max_buy_limit ? '≤ '+fmt(x.max_buy_limit,3) : '--'}</td>
       <td class="num">${x.amount_yi ? fmt(x.amount_yi,2) : '--'}</td>
-      <td>${x.eligible ? '<span class="badge buy">达标</span>' : '<span class="badge flat">超标</span>'}</td>
+      <td>${x.recommended ? '<span class="badge buy">🎯 推荐</span>' : (x.eligible ? '<span class="badge flat">达标备选</span>' : (!x.prem_ok ? '<span class="badge warn">超3%拦截</span>' : '<span class="badge flat">成交不足</span>'))}</td>
     </tr>`).join('');
   }
 
   function renderHistory(){
     $('histCount').textContent = `${HISTORY.length} 条`;
     if(!HISTORY.length){
-      $('histBody').innerHTML = `<tr><td colspan="7" class="dm" style="text-align:center;padding:16px">尚无信号切换记录（首次上线后每逢新入右侧或破右侧自动归档）</td></tr>`;
+      $('histBody').innerHTML = `<tr><td colspan="7" class="dm" style="text-align:center;padding:16px">尚无信号切换记录（每逢新入右侧、溢价解禁或破右侧自动归档）</td></tr>`;
       return;
     }
-    $('histBody').innerHTML = HISTORY.slice(0, 40).map(h => `<tr>
-      <td class="mono">${h.trade_date}</td>
-      <td><b>${h.name}</b> <span class="mono dm">${h.code}</span></td>
-      <td><span class="badge ${h.event==='exit_right_side'?'sell':'buy'}">${h.event==='exit_right_side'?'破右侧离场':'新入右侧'}</span></td>
-      <td class="num">${fmt(h.close,3)}</td>
-      <td class="num">${fmtSigned(h.premium_pct,2)}</td>
-      <td class="num">${h.max_buy_limit ? fmt(h.max_buy_limit,3) : '--'}</td>
-      <td>${h.note || ''}</td>
-    </tr>`).join('');
+    $('histBody').innerHTML = HISTORY.slice(0, 40).map(h => {
+      const isUsd = h.currency === 'USD' || h.code === 'QQQ';
+      const evLabel = h.event === 'exit_right_side' ? '破右侧离场' : (h.event === 'unblock_right_side' ? '溢价解禁可买' : '新入右侧');
+      return `<tr>
+        <td class="mono">${h.trade_date}</td>
+        <td><b>${h.name}</b> <span class="mono dm">${h.code}</span>${h.recommended_code && h.recommended_code!==h.code ? ` <span class="ac mono" style="font-size:11px">→${h.recommended_code}</span>`:''}</td>
+        <td><span class="badge ${h.event==='exit_right_side'?'sell':'buy'}">${evLabel}</span></td>
+        <td class="num">${isUsd?'$':''}${fmt(h.close,isUsd?2:3)}</td>
+        <td class="num">${fmtSigned(h.premium_pct,2)}</td>
+        <td class="num">${h.max_buy_limit ? fmt(h.max_buy_limit,3) : '--'}</td>
+        <td>${h.note || ''}</td>
+      </tr>`;
+    }).join('');
   }
 
   function renderHealth(){
@@ -935,7 +952,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
   function renderAll(){
     if(!DATA) return;
-    const modeTag = DATA.run_mode === 'premarket' ? '08:55 盘前原油刷新' : '盘后全量巡检';
+    const modeTag = DATA.run_mode === 'premarket' ? '08:55 盘前原油/QQQ刷新' : '盘后全量巡检';
     $('datePill').textContent = `${DATA.trade_date} · ${modeTag}`;
     renderEnginePill();
     renderBanners();
@@ -1029,7 +1046,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     } catch(err){
       if(String(err.message || err).includes('NEED_TOKEN')){
         $('heroTitle').textContent = '请点击右上角「⚙ 连接」输入您的私有库口令';
-        $('heroSub').textContent = '连接 binbin1555/trendtrader-system 后即可实时同步每日六极右侧信号与 501018 盘前 103% 限价。';
+        $('heroSub').textContent = '连接 binbin1555/trendtrader-system 后即可实时同步每日 G1+ 七极右侧信号、纳指12只择低与原油盘前 103% 限价。';
         $('connectBtn').className = 'pill warn';
         $('connectBtn').textContent = '⚙ 待连接';
         openModal('新设备首次打开，请粘贴您的 GitHub 专属口令（与旧看板相同）');
