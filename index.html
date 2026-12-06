@@ -645,8 +645,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(!chks || !Number.isInteger(chks.total) || chks.total <= 0 || chks.passed !== chks.total){
       return { ok: false, stale: false, dir: '', tier: curTier, curTier, note: '红利自检未全过' };
     }
+    if(!Object.prototype.hasOwnProperty.call(HONGLI_DATA, 'pending')){
+      return { ok: false, stale: false, dir: '', tier: curTier, curTier, note: '红利缺少pending字段' };
+    }
     const p = HONGLI_DATA.pending;
-    if(p === null || p === undefined){
+    if(p === null){
       return { ok: true, stale: false, dir: '', tier: curTier, curTier, note: '今日无调档' };
     }
     if(typeof p !== 'object'){
@@ -1736,9 +1739,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         <td class="num">${sellTxt}</td>
         <td class="num"><span class="dn">${(!plan.lockReason && hlR.shares > 0) ? '10:00前卖款买回511580' : '--'}</span></td>
       </tr>`;
-      hlSummaryHtml = hlR.shares > 0
-        ? `📤 <b>红利清仓</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.shares.toLocaleString()} 股</b> 515180（10:00 前回款顺手买回 511580）。`
-        : `✅ <b>红利清仓</b>：当前已空仓 0 股，不用操作。`;
+      hlSummaryHtml = plan.lockReason
+        ? `<span class="warn">🔒 <b>红利历史清仓待核（勿直接照单下）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${hlR.shares.toLocaleString()} 股 515180 是否仍需清仓。</span>`
+        : (hlR.shares > 0
+          ? `📤 <b>红利清仓</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.shares.toLocaleString()} 股</b> 515180（10:00 前回款顺手买回 511580）。`
+          : `✅ <b>红利清仓</b>：当前已空仓 0 股，不用操作。`);
     } else if(hlR.status === 'unidirectional_zero_sell'){
       hlRowHtml = `<tr>
         <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
@@ -1763,7 +1768,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         <td class="num">${sellTxt}</td>
         <td class="num"><span class="dn">${!plan.lockReason?'10:00前卖款买回511580':'--'}</span></td>
       </tr>`;
-      hlSummaryHtml = `📤 <b>红利减仓至 ${hlR.tier} 档</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.sellShares.toLocaleString()} 股</b> 515180。`;
+      hlSummaryHtml = plan.lockReason
+        ? `<span class="warn">🔒 <b>红利历史减仓待核（勿直接照单下）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${hlR.sellShares.toLocaleString()} 股 515180 是否仍需减仓。</span>`
+        : `📤 <b>红利减仓至 ${hlR.tier} 档</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.sellShares.toLocaleString()} 股</b> 515180。`;
     } else if(hlR.status === 'locked'){
       hlRowHtml = `<tr>
         <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
@@ -2312,15 +2319,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       } else if(id === 'inpHlShares'){
         const newSh = Math.max(0, Math.floor(Number($('inpHlShares').value) || 0));
         if(newSh !== LAST_HL_SHARES){
-          const hasBal = CASH_TOUCHED_TODAY || POOL_TOUCHED_TODAY || (Number($('inpAvailCash').value) > 0) || ($('inpPoolLots').value.trim() !== '');
-          // 若早盘填过余额后新增了红利实持股数，自动累计进「今早本信号已买金额」并同时锁住两项余额防双花！
-          if(hasBal && newSh > LAST_HL_SHARES && $('inpHlDir').value === 'add'){
-            const px = Number($('inpHlPx').value) || 0;
-            if(px > 0){
-              const deltaCost = Math.round((newSh - LAST_HL_SHARES) * px * 1.00045);
-              $('inpHlBoughtToday').value = String((Number($('inpHlBoughtToday').value) || 0) + deltaCost);
-            }
-          }
+          // 初次录入老仓只建立持仓基准（绝不自动把老仓误写入「今早已买金额」）；仅在早盘余额已填过时触发双字段余额核对锁！
           triggerMorningBalDirty();
           LAST_HL_SHARES = newSh;
         }
@@ -2369,6 +2368,23 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       loadData();
     }
   });
+
+  // 前台跨过 09:31 / 10:01 / 15:00 时钟边界时自动重绘，无需手工点刷新即刻切换窗口锁定状态
+  function currentWindowPhaseSig(){
+    const hhmm = bjtNowHHMM();
+    const phase = hhmm >= 1500 ? 'closed' : ((hhmm >= 931 && hhmm <= 1000) ? 'in_win' : 'out_win');
+    return `${bjtTodayStr()}:${phase}`;
+  }
+  let LAST_WIN_SIG = currentWindowPhaseSig();
+  if(typeof setInterval === 'function'){
+    setInterval(()=>{
+      const sig = currentWindowPhaseSig();
+      if(sig !== LAST_WIN_SIG){
+        LAST_WIN_SIG = sig;
+        if(DATA) renderAll();
+      }
+    }, 10000);
+  }
 
   loadData();
 })();
