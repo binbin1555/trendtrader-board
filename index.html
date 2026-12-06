@@ -657,12 +657,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
   function plainStatusText(sb, p){
     const st = sb && sb.status;
-    if(st === 'sell_exit') return '🔴 卖出信号';
+    if(st === 'sell_exit') return '📤 卖出信号';
     if(st === 'buy_new'){
       const rec = sb.recommended_exec;
-      return rec ? `🟢 可买 ${rec.code}` : '🟢 今天可买';
+      return rec ? `📈 可买 ${rec.code}` : '📈 今天可买';
     }
-    if(st === 'hold_right_side') return '🟢 上涨趋势中';
+    if(st === 'hold_right_side') return '📈 上涨趋势中';
     if(st === 'blocked_premium') return '🟡 买太贵 · 不买';
     if(st === 'blocked_valuation_stale') return '🟡 估值未更新 · 暂不买';
     if(st === 'overflow_slot') return '⏸️ 满 5 只 · 排队';
@@ -687,7 +687,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(plan.mustSell.length){
       const itemsTxt = plan.mustSell.map(x => `${esc(x.pole.name)} → 卖掉手里的 ${esc(x.carrier)}${x.sellBlocked?' [没卖掉]':''}`).join('、');
       html.push(`<div class="bn sell"><div class="bm">
-        <div class="bk">🔴 第一件事：马上卖出！</div>
+        <div class="bk">📤 第一件事：马上卖出！</div>
         <div class="bt">${esc(whenTxt)}必须先卖：${itemsTxt}</div>
         <div class="bs">趋势已经走坏，开盘 09:31–10:00 直接全部卖掉（不用管贵不贵）。<b>在券商 App 确认卖光后，请取消该卡片左下角的「我已持有」勾选，空出名额</b>；如果停牌/跌停卖不掉，请勾选「没卖掉(先占着名额)」。</div>
       </div></div>`);
@@ -696,7 +696,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     // 2. 后端今日刚破位（即使用户未在本浏览器勾选持有，也提醒核查券商持仓）
     if(plan.backendExits.length){
       html.push(`<div class="bn sell"><div class="bm">
-        <div class="bk">🔴 卖出提醒！</div>
+        <div class="bk">📤 卖出提醒！</div>
         <div class="bt">${esc(whenTxt)}发出卖出信号：${plan.backendExits.map(x=>x.pole.code==='QQQ'?'纳指100 (有买的话请卖掉所持纳指ETF)':`${esc(x.pole.name)} (${esc(x.pole.code)})`).join('、')}</div>
         <div class="bs">如果您证券账户里买过这只，请在 ${esc(whenTxt)} 09:31–10:00 全部卖掉，卖完的钱买回短债 511580。</div>
       </div></div>`);
@@ -707,7 +707,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(urgentBuys.length){
       const hasUnblock = urgentBuys.some(p => p.scheme_b.event === 'unblock_right_side' || p.scheme_b.event === 'slot_promoted');
       html.push(`<div class="bn"><div class="bm">
-        <div class="bk">${hasUnblock ? '🟢 现在可以买！（价格回落或空出名额）' : '🟢 今天可以买！'}</div>
+        <div class="bk">${hasUnblock ? '📈 现在可以买！（价格回落或空出名额）' : '📈 今天可以买！'}</div>
         <div class="bt">${esc(whenTxt)}建议买入（共 ${urgentBuys.length} 只）：${urgentBuys.map(p=>{
           const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code, name:p.name, max_buy_limit:p.scheme_b.max_buy_limit};
           return `${esc(rec.code)} ${esc(rec.name)}${rec.max_buy_limit?` (出价别超 ${fmt(rec.max_buy_limit,3)})`:''}`;
@@ -794,11 +794,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       $('heroSub').textContent = `${plan.lockReason}。请点右上角「↻ 刷新」更新到最新数据后再看要不要买。`;
     } else if(totalSells > 0){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `🔴 ${whenTxt}要卖 ${totalSells} 只！` + (newBuysCnt ? ` 另外可买 ${newBuysCnt} 只` : '');
+      $('heroTitle').textContent = `📤 ${whenTxt}要卖 ${totalSells} 只！` + (newBuysCnt ? ` 另外可买 ${newBuysCnt} 只` : '');
       $('heroSub').textContent = '早上 09:31–10:00 先把发出卖出信号的 ETF 全卖掉，卖完取消卡片上的「我已持有」勾选，再看下面计算器要不要买新的。';
     } else if(newBuysCnt > 0){
       hero.classList.add('urgent-buy');
-      $('heroTitle').textContent = `🟢 ${whenTxt}可以买 ${newBuysCnt} 只！`;
+      $('heroTitle').textContent = `📈 ${whenTxt}可以买 ${newBuysCnt} 只！`;
       $('heroSub').textContent = '早上 09:31–10:00 直接看下面计算器算出的股数：钱不够就先卖短债 511580，再按「最高出价」挂单买入。';
     } else if(s.right_side_count === 0){
       $('heroTitle').textContent = `💤 ${whenTxt}什么都不用操作（全部空仓休息）`;
@@ -893,7 +893,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       if(isMustSell){
         recHtml = `<div class="rec-strip sell">
-          🔴 <b>马上卖出：卖掉手里全部 ${esc(carrier)}</b><br>
+          📤 <b>马上卖出：卖掉手里全部 ${esc(carrier)}</b><br>
           <span class="dm">趋势已经走坏，开盘直接全部卖掉；卖完后取消左下角「我已持有」勾选。</span>
         </div>`;
       } else if(sb.status === 'signal_unknown'){
@@ -934,7 +934,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const premTxt = (rec.premium_pct !== null && rec.premium_pct !== undefined) ? `比净值贵 <b>${fmtSigned(rec.premium_pct,2)}</b>` : '国内基金无溢价限制';
         const subTag = p.code === 'QQQ' ? '（12只纳指里挑最便宜的）' : (rec.is_substitute ? '（自动挑更便宜的同款）' : '');
         recHtml = `<div class="rec-strip">
-          🟢 <b>今天可以买：${esc(rec.code)} ${esc(rec.name)}</b><br>
+          📈 <b>今天可以买：${esc(rec.code)} ${esc(rec.name)}</b><br>
           <span class="dm">${premTxt}${buyLimTxt}${subTag}</span>
         </div>`;
       } else {
@@ -976,7 +976,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       const topBadgeCls = isMustSell ? 'sell' : ((plan.lockReason && !isHeld && p.is_right_side) ? 'warn' : ((isPendingExitSlot || isUserOverflow) ? 'warn' : badgeClass(sb.status)));
       const topBadgeTxt = isMustSell
-        ? `🔴 卖出 ${carrier}`
+        ? `📤 卖出 ${carrier}`
         : ((plan.lockReason && !isHeld && p.is_right_side)
           ? '🔒 旧数据暂停买'
           : (isPendingExitSlot
@@ -1100,7 +1100,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       $('oilStatusBadge').textContent = `⚪ 没买点 · 暂不买`;
     } else if(rec){
       $('oilStatusBadge').className = 'badge buy';
-      $('oilStatusBadge').textContent = `🟢 最划算：${rec.code} ${rec.name} (贵 ${fmtSigned(rec.premium_pct)})`;
+      $('oilStatusBadge').textContent = `📈 最划算：${rec.code} ${rec.name} (贵 ${fmtSigned(rec.premium_pct)})`;
     } else {
       $('oilStatusBadge').className = 'badge warn';
       $('oilStatusBadge').textContent = '🟡 3只都贵超 3% · 不买';
@@ -1143,7 +1143,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <td class="num ${x.prem_ok?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
           <td class="num"><b>${x.max_buy_limit?'≤ '+fmt(x.max_buy_limit,3):'--'}</b></td>
           <td class="num">${x.amount_yi?fmt(x.amount_yi,2)+'亿':'--'}</td>
-          <td>${(isOilRs && x.recommended)?'<span class="badge buy">🟢 最划算</span>':(x.eligible?'<span class="badge flat">可备选</span>':rejectTag(x))}</td>
+          <td>${(isOilRs && x.recommended)?'<span class="badge buy">📈 最划算</span>':(x.eligible?'<span class="badge flat">可备选</span>':rejectTag(x))}</td>
         </tr>`).join('')}</tbody>
       </table>`;
     }
@@ -1262,7 +1262,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       let poolCell = `<span class="dm">--</span>`;
 
       if(isMustSell){
-        statusBadge = `<span class="badge sell">🔴 马上卖出 (${esc(carrier)})</span>`;
+        statusBadge = `<span class="badge sell">📤 马上卖出 (${esc(carrier)})</span>`;
         actionCell = `<b class="dn">全部卖出 ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(没卖掉占名额)</span>':' <span class="dm">(卖完再取消勾选)</span>'}`;
         poolCell = `<span class="dn">卖完的钱买回 511580</span>`;
       } else if(isHeld && p.is_right_side){
@@ -1328,7 +1328,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       }
 
       const subInfo = (isApproved && cnyCode && cnyCode !== p.code)
-        ? `<div class="ac" style="font-size:11px;margin-top:2px">🟢 实际买这只：<b>${esc(cnyCode)}</b> ${esc(cnyName)}</div>`
+        ? `<div class="ac" style="font-size:11px;margin-top:2px">📈 实际买这只：<b>${esc(cnyCode)}</b> ${esc(cnyName)}</div>`
         : ((!p.is_right_side && refPeer && refPeer.code !== p.code)
           ? `<div class="dm" style="font-size:11px;margin-top:2px">同款最便宜：${esc(refPeer.code)} (贵${fmtSigned(refPeer.premium_pct,2)})</div>`
           : '');
@@ -1370,7 +1370,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(hlShares <= 0){
         $('hlCalcOut').innerHTML = `✅ 手里本来就没有 515180，不用操作。`;
       } else {
-        $('hlCalcOut').innerHTML = `🔴 <b>下午 14:51–14:55 全部清仓</b>：把手里 <b>${hlShares.toLocaleString()} 股</b> 515180 全部卖掉（大约收回 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，14:56 前买回短债 511580）。`;
+        $('hlCalcOut').innerHTML = `📤 <b>下午 14:51–14:55 全部清仓</b>：把手里 <b>${hlShares.toLocaleString()} 股</b> 515180 全部卖掉（大约收回 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，14:56 前买回短债 511580）。`;
       }
     } else if(hlDir === 'add'){
       const tgtVal = equityRmb * 0.075 * hlTierNum;
@@ -1391,7 +1391,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const cappedWarn = affordableShares < idealShares
           ? `<br><span class="warn">⚠️ 钱不够买全额（绝不卖趋势 ETF 凑钱）：本来差 ${idealShares.toLocaleString()} 股，按现在手里实际余钱最多买 <b>${affordableShares.toLocaleString()} 股</b>，买多少算多少。</span>`
           : '';
-        $('hlCalcOut').innerHTML = `🟢 <b>下午 14:51–14:55 加仓到 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()} − 现有 ¥${Math.round(curHlVal).toLocaleString()} = 还差 ¥${Math.round(diffVal).toLocaleString()} → ` +
+        $('hlCalcOut').innerHTML = `📈 <b>下午 14:51–14:55 加仓到 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()} − 现有 ¥${Math.round(curHlVal).toLocaleString()} = 还差 ¥${Math.round(diffVal).toLocaleString()} → ` +
           `<b>直接买 515180 共 ${affordableShares.toLocaleString()} 股</b>` +
           (sellPoolForHl > 0 ? `（14:55 前先卖 <b>${sellPoolForHl} 手</b> 511580 凑钱）` : (affordableShares > 0 ? `（直接用账上现金买就行）` : `（14:50 剩下的钱不够买 1 手）`)) +
           cappedWarn;
@@ -1417,7 +1417,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const qRs = ndx ? !!ndx.qqq_is_right_side : false;
     $('ndxBadge').className = 'badge ' + (qRs && rec ? 'buy' : (qRs ? 'warn' : 'flat'));
     $('ndxBadge').textContent = (qRs && rec)
-      ? `🟢 最划算：${rec.code} (贵${fmtSigned(rec.premium_pct)})`
+      ? `📈 最划算：${rec.code} (贵${fmtSigned(rec.premium_pct)})`
       : (ch ? `${qRs?'全贵超3%不买':'没买点'} · 最便宜 ${ch.code} (贵${fmtSigned(ch.premium_pct)})` : '加载中');
     $('ndxSummary').innerHTML = `美股风向标 <b>QQQ</b> (${esc(ndx && ndx.qqq_date || '--')} 收 <b>$${fmt(ndx && ndx.qqq_close,2)}</b>，当前${qRs?'<span class="up">处于上涨趋势</span>':'还没出现买点'})。` +
       `规则很简单：只有 QQQ 走强、且下面 12 只里最便宜的那只买贵不超过 <b>+3.0%</b> 时才买；<b>已经买在手里的，中途变贵了也不用卖</b>，等 QQQ 走坏再卖。`;
@@ -1431,7 +1431,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       <td class="num ${x.prem_ok?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
       <td class="num">${x.max_buy_limit ? '≤ '+fmt(x.max_buy_limit,3) : '--'}</td>
       <td class="num">${x.amount_yi ? fmt(x.amount_yi,2) : '--'}</td>
-      <td>${(qRs && x.recommended) ? '<span class="badge buy">🟢 最划算</span>' : rejectTag(x)}</td>
+      <td>${(qRs && x.recommended) ? '<span class="badge buy">📈 最划算</span>' : rejectTag(x)}</td>
     </tr>`).join('');
   }
 
