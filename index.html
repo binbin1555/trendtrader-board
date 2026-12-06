@@ -199,6 +199,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <span id="healthPill" class="pill"><i class="dot"></i><span>检查中</span></span>
     <button id="refreshBtn" class="pill" type="button" title="从云端刷新最新行情与信号">↻ 刷新</button>
     <button id="connectBtn" class="pill" type="button" title="连接您的数据仓库">⚙ 连接</button>
+    <span id="hlStatusPill" class="pill" title="第二层红利 MA30 防守舱最新状态">红利同步中</span>
     <a class="pill" href="https://binbin1555.github.io/hongli-ma30/" target="_blank" rel="noopener">红利看板 ↗</a>
     <button id="themeBtn" class="pill" type="button" title="切换深浅色">主题</button>
   </header>
@@ -224,19 +225,22 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       <div class="poles-grid" id="polesGrid"></div>
     </section>
 
-    <!-- Local Order, Waterfall Cash-Pool & Hongli Diff Calculator -->
+    <!-- Local Unified Morning Order, Waterfall Cash-Pool & Hongli Diff Calculator -->
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div>
-          <div class="k">一键算买几股 / 卖几股（早盘 09:31–10:00 用）</div>
-          <div style="font-size:12.5px;color:var(--dm)">填入您的资金，自动算出每只该买几股、钱不够要先卖几手短债 511580（数据只存在本机，不会上传）</div>
+          <div class="k">一键算买几股 / 卖几股（早盘 09:31–10:00 趋势 + 红利 + 短债一次做完）</div>
+          <div style="font-size:12.5px;color:var(--dm)">填入早盘资金，自动按「先卖 → 红利优先买 → 趋势顺位买 → 10:00前余钱买回511580」算出精确股数（下午不用盯盘，数据只存本机）</div>
         </div>
-        <span class="pill mono" id="slotBudgetHint">现在还能再买：-- 只</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span class="pill mono" id="slotBudgetHint">趋势空位：-- 只</span>
+          <span class="pill mono" id="hlBudgetHint">红利最多买(30%)：--</span>
+        </div>
       </div>
       <div class="form-row">
         <div class="field">
           <label>证券账户总资产（万元）</label>
-          <input id="inpEquityWan" type="number" step="0.5" min="1" value="180">
+          <input id="inpEquityWan" type="number" step="0.5" min="1" value="182">
         </div>
         <div class="field">
           <label>早盘账上可用现金（元）</label>
@@ -251,6 +255,35 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <input id="inpPoolPx" type="number" step="0.001">
         </div>
       </div>
+      <div class="form-row" style="margin-top:8px;padding-top:10px;border-top:1px dashed var(--ln)">
+        <div class="field">
+          <label>红利 515180 今早怎么动？（自动同步红利看板）</label>
+          <select id="inpHlDir">
+            <option value="">不调仓（今天不动）</option>
+            <option value="add">加仓（只买不卖 · 优先扣款）</option>
+            <option value="reduce">减仓（只卖不买）</option>
+            <option value="clear">清仓（全部卖光）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>红利目标几档？（每档 7.5%）</label>
+          <select id="inpHlTier">
+            <option value="0">0 档（全部清仓）</option>
+            <option value="1" selected>1 档（总资产 7.5%）</option>
+            <option value="2">2 档（总资产 15.0%）</option>
+            <option value="3">3 档（总资产 22.5%）</option>
+            <option value="4">4 档（总资产 30.0% 满仓）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>现在手里有几股 515180？</label>
+          <input id="inpHlShares" type="number" step="100" min="0" value="0">
+        </div>
+        <div class="field">
+          <label>515180 当前价（元）</label>
+          <input id="inpHlPx" type="number" step="0.001">
+        </div>
+      </div>
       <div id="calcAlert" class="warn" style="font-size:12px;margin-top:8px;display:none"></div>
       <div class="tbl-wrap">
         <table>
@@ -258,7 +291,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <tr>
               <th>ETF 名称</th>
               <th>今天怎么办</th>
-              <th class="num">最多买多少钱</th>
+              <th class="num">目标 / 最多买多少</th>
               <th class="num">最高出价</th>
               <th class="num">直接买 / 卖几股</th>
               <th class="num">钱不够卖几手 511580</th>
@@ -267,55 +300,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <tbody id="calcBody"></tbody>
         </table>
       </div>
-
-      <!-- Layer 2 Direct Hongli Diff Calculator -->
-      <div class="hl-subbox">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="k" style="margin:0">下午红利 ETF (515180) 买卖计算器（14:51–14:55 独立算，不用上午余额）</div>
-          <span class="pill mono" id="hlBudgetHint">红利最多买(30%)：--</span>
-        </div>
-        <div class="form-row">
-          <div class="field">
-            <label>红利今天是加仓还是减仓？</label>
-            <select id="inpHlDir">
-              <option value="">不调仓（今天不动）</option>
-              <option value="add">加仓（只买不卖）</option>
-              <option value="reduce">减仓（只卖不买）</option>
-              <option value="clear">清仓（全部卖光）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>红利看板提示调到几档？</label>
-            <select id="inpHlTier">
-              <option value="0">0 档（全部清仓）</option>
-              <option value="1">1 档（总资产 7.5%）</option>
-              <option value="2" selected>2 档（总资产 15.0%）</option>
-              <option value="3">3 档（总资产 22.5%）</option>
-              <option value="4">4 档（总资产 30.0% 满仓）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>现在手里有几股 515180？</label>
-            <input id="inpHlShares" type="number" step="100" min="0" value="0">
-          </div>
-          <div class="field">
-            <label>515180 当前价（元）</label>
-            <input id="inpHlPx" type="number" step="0.001">
-          </div>
-          <div class="field">
-            <label>下午 14:50 账上可用现金（元）</label>
-            <input id="inpHlCash" type="number" step="1000" min="0" placeholder="看14:50券商App填">
-          </div>
-          <div class="field">
-            <label>下午 14:50 还有几手 511580（没有填0）</label>
-            <input id="inpHlPoolLots" type="number" step="1" min="0" placeholder="看14:50实盘手数填">
-          </div>
-        </div>
-        <div id="hlCalcOut" class="oil-formula" style="margin-top:10px"></div>
-      </div>
+      <div id="hlCalcOut" class="oil-formula" style="margin-top:10px"></div>
 
       <p class="dm" style="font-size:12px;margin:10px 0 0">
-        操作口诀：早上 09:31 先卖掉发出卖出信号的 ETF → 钱不够就先卖对应手数的短债 <b>511580</b> → 再按「最高出价」挂单买入（原油拆成 2~3 笔买）。钱不够就少买一点，<b>绝不为了买红利去卖趋势 ETF，也绝不为了买趋势去卖红利</b>；下午 <b>14:56</b> 前把多余现金(&gt;1.2万)买回 511580 吃利息。
+        操作口诀：每天只看早上 <b>09:31–10:00</b> 一次做完（全账户闲钱统一放场内 T+0 短债 <b>511580</b>，不用场外 008204）。第 1 步把要卖的趋势和红利全卖掉 → 第 2 步钱不够就先卖对应手数 511580，按「红利优先、趋势次之」依次买入（原油拆 2~3 笔买；钱不够就按余钱少买，<b>两舱绝不互相卖老仓凑钱</b>）→ <b>10:00 前</b>把超过 1.2 万的余钱顺手整手买回 511580，全天收工！
       </p>
     </section>
 
@@ -406,12 +394,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     </summary>
     <div class="chk-grid" id="chkGrid"></div>
     <div style="margin-top:12px;font-size:12.5px;color:var(--dm);line-height:1.7">
-      <b>每天只需要花 2 分钟（按时间点照做就行）：</b><br>
-      • <b>前一晚 21:05 后</b>：看一眼手机推送；如果写「无调仓」，第二天根本不用打开证券 App。<br>
-      • <b>次日 08:55</b>：如果昨晚原油或美股纳指有变动，手机会自动再推一次最新买入最高价。<br>
-      • <b>早上 09:31–10:00</b>：有卖出信号就先全卖掉，卖完取消勾选「我已持有」；有买入信号就按上面「一键算买几股」的结果挂限价单买（绝不挂市价追高；已经买在手里的，涨贵了也不用卖）。<br>
-      • <b>下午 14:51–14:55</b>：只有在红利看板提示加仓或减仓时，才用上面的「下午红利计算器」买或卖 515180。<br>
-      • <b>下午 14:56</b>：如果账上剩下的闲钱超过 1.2 万元，顺手整手买回短债 <b>511580</b> 过夜吃利息。
+      <b>每天只需要早上花 2 分钟（下午完全不用管）：</b><br>
+      • <b>前一晚 21:05 后</b>：趋势与红利信号均已生成；如果两边都写「无调仓」，第二天根本不用打开证券 App。<br>
+      • <b>次日 08:55</b>：如果昨晚原油或美股纳指有变动，系统会自动刷新最新买入最高价。<br>
+      • <b>早上 09:31–10:00（全天唯一操作窗口）</b>：<br>
+        &nbsp;&nbsp;① <b>先卖</b>：把出现卖出信号的趋势 ETF 和红利减仓股数一次性全卖掉（趋势卖完取消勾选「我已持有」）；<br>
+        &nbsp;&nbsp;② <b>再买</b>：钱不够先卖对应手数的短债 <b>511580</b>，按「红利 515180 优先 → 趋势按顺位次之」挂限价单买入（绝不挂市价追高；已买在手里的涨贵了也不用卖）；<br>
+        &nbsp;&nbsp;③ <b>顺手收尾</b>：<b>10:00 前</b>如果账上剩下的可用现金超过 1.2 万元，顺手整手买回短债 <b>511580</b> 吃利息，全天结束！
     </div>
   </details>
 
@@ -457,11 +446,15 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   const LEGACY_CFG_KEY = 'tt_board_cfg_v2';
 
   let DATA = null;
+  let HONGLI_DATA = null;
+  let HONGLI_ERR = '';
   let HISTORY = [];
   let HIST_LOAD_ERR = '';
   let LOAD_ERROR = '';
   let LAST_FETCH_MS = 0;
   let MORNING_BAL_DIRTY = false;
+  let LAST_HL_DIR = '';
+  const HONGLI_STATE_URL = 'https://binbin1555.github.io/hongli-ma30/data/state.json';
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -591,11 +584,97 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       availCashRaw: $('inpAvailCash').value,
       poolLotsRaw: $('inpPoolLots').value,
       hlDir: $('inpHlDir').value,
+      hlDirManual: Boolean($('inpHlDir').dataset.userEdited),
       hlTier: $('inpHlTier').value,
       hlSharesRaw: $('inpHlShares').value,
-      hlCashRaw: $('inpHlCash').value,
-      hlPoolLotsRaw: $('inpHlPoolLots').value,
     }));
+  }
+
+  function resolveAutoHongli(){
+    if(!HONGLI_DATA || typeof HONGLI_DATA !== 'object'){
+      return { ok: false, stale: false, dir: '', tier: null, curTier: null, note: HONGLI_ERR || '未同步' };
+    }
+    const td = DATA ? String(DATA.trade_date || '').trim() : '';
+    const hlAsof = String(HONGLI_DATA.asof || '').trim();
+    const curTier = Number.isInteger(HONGLI_DATA.tier) ? HONGLI_DATA.tier : null;
+    if(td && hlAsof && hlAsof < td){
+      return { ok: false, stale: true, dir: '', tier: curTier, curTier, note: `红利数据停在 ${hlAsof}` };
+    }
+    const p = HONGLI_DATA.pending;
+    if(!p){
+      return { ok: true, stale: false, dir: '', tier: curTier, curTier, note: '今日无调档' };
+    }
+    const sigDate = String(p.signalDate || '').trim();
+    if(td && sigDate && sigDate !== td){
+      return { ok: false, stale: true, dir: '', tier: curTier, curTier, note: `待执行信号日(${sigDate})未对齐` };
+    }
+    const tFrom = p.tierFrom, tTo = p.tierTo;
+    if(!Number.isInteger(tFrom) || !Number.isInteger(tTo) || Math.abs(tTo - tFrom) !== 1){
+      return { ok: false, stale: false, dir: '', tier: curTier, curTier, note: '红利档位异常' };
+    }
+    if(tTo > tFrom){
+      const blk = Boolean((HONGLI_DATA.gate && HONGLI_DATA.gate.blocking) || (HONGLI_DATA.chase && HONGLI_DATA.chase.blocking) || (HONGLI_DATA.brake && HONGLI_DATA.brake.blocking));
+      if(blk) return { ok: true, stale: false, dir: '', tier: curTier, curTier, note: '风控拦截不买' };
+      return { ok: true, stale: false, dir: 'add', tier: tTo, curTier, note: `待加至 ${tTo} 档` };
+    }
+    if(tTo === 0) return { ok: true, stale: false, dir: 'clear', tier: 0, curTier, note: '待清仓至 0 档' };
+    return { ok: true, stale: false, dir: 'reduce', tier: tTo, curTier, note: `待减至 ${tTo} 档` };
+  }
+
+  function renderHongliPill(){
+    const el = $('hlStatusPill');
+    if(!el) return;
+    const auto = resolveAutoHongli();
+    const idx = (HONGLI_DATA && HONGLI_DATA.index) || {};
+    if(auto.ok && auto.dir === 'add'){
+      el.className = 'pill bad';
+      el.textContent = `📈 红利今早加至 ${auto.tier} 档`;
+      el.title = `红利 MA30 (${HONGLI_DATA.asof}) 触发买入：${auto.curTier}→${auto.tier} 档`;
+    } else if(auto.ok && (auto.dir === 'reduce' || auto.dir === 'clear')){
+      el.className = 'pill ok';
+      el.textContent = auto.dir === 'clear' ? '📤 红利今早清仓' : `📤 红利今早减至 ${auto.tier} 档`;
+      el.title = `红利 MA30 (${HONGLI_DATA.asof}) 触发卖出：${auto.curTier}→${auto.tier} 档`;
+    } else if(auto.ok){
+      el.className = 'pill';
+      const dist = (idx.pctToBuy !== undefined && idx.pctToBuy !== null) ? ` (距买线 ${fmtSigned(idx.pctToBuy,1)})` : '';
+      el.textContent = `红利 ${auto.curTier ?? 0} 档 · 今日不动${dist}`;
+      el.title = `红利 MA30 (${HONGLI_DATA.asof}) 无待执行调档`;
+    } else {
+      el.className = 'pill warn';
+      el.textContent = `红利：${auto.note}`;
+      el.title = '可在下方计算器手动确认红利今日是否加减仓';
+    }
+  }
+
+  function getHongliBriefForHero(plan){
+    const hlDir = $('inpHlDir').value;
+    const hlTierNum = Number($('inpHlTier').value);
+    const hlShares = Math.max(0, Math.floor(Number($('inpHlShares').value) || 0));
+    const hlPx = Number($('inpHlPx').value);
+    const eqWan = Number($('inpEquityWan').value) || 182;
+    const tgtVal = eqWan * 10000 * 0.075 * hlTierNum;
+    const curVal = (Number.isFinite(hlPx) && hlPx > 0) ? hlShares * hlPx : 0;
+    if(hlDir === 'clear'){
+      return hlShares > 0
+        ? { type: 'sell', sellText: `<b>515180</b> 红利ETF(${hlShares.toLocaleString()}股全卖)` }
+        : { type: 'none' };
+    }
+    if(hlDir === 'reduce'){
+      if(Number.isFinite(hlPx) && hlPx > 0 && hlShares > 0 && (curVal - tgtVal) >= hlPx * 100){
+        const sellSh = Math.min(hlShares, Math.floor((curVal - tgtVal) / (hlPx * 100)) * 100);
+        return { type: 'sell', sellText: `<b>515180</b> 红利ETF(减仓卖 ${sellSh.toLocaleString()} 股)` };
+      }
+      if(hlShares === 0) return { type: 'none' };
+      return { type: 'none' };
+    }
+    if(hlDir === 'add' && !plan.lockReason){
+      if(Number.isFinite(hlPx) && hlPx > 0 && (tgtVal - curVal) < hlPx * 100){
+        return { type: 'none' };
+      }
+      const pxLim = (Number.isFinite(hlPx) && hlPx > 0) ? ` (参考 ${fmt(hlPx,3)})` : '';
+      return { type: 'buy', buyText: `<b>515180</b> 红利ETF[优先#${1}·调至${hlTierNum}档]${pxLim}` };
+    }
+    return { type: 'none' };
   }
 
   function snapshotLockReason(){
@@ -789,14 +868,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const rsPoles = poles.filter(p => p.is_right_side).sort((a,b)=>(a.slot_rank||99)-(b.slot_rank||99));
     const whenTxt = execDayPhrase();
 
-    $('heroWindowK').textContent = `今日操作清单 · ${DATA.exec_window_bjt || (whenTxt + ' 09:31–10:00')}`;
+    $('heroWindowK').textContent = `今日操作清单 · ${whenTxt} 09:31–10:00 一站式做完（下午免盯盘）`;
 
     const hero = $('heroCard');
     hero.classList.remove('urgent-buy', 'urgent-sell');
-    const totalSells = plan.mustSell.length + plan.backendExits.length;
+    const hlHero = getHongliBriefForHero(plan);
+    const totalSells = plan.mustSell.length + plan.backendExits.length + (hlHero.type === 'sell' ? 1 : 0);
     const buyList = plan.approvedBuys;
-    const newBuysCnt = buyList.filter(p => p.scheme_b.status === 'buy_new').length;
-    const hasBuyStep = buyList.length > 0;
+    const totalBuyCount = (hlHero.type === 'buy' ? 1 : 0) + buyList.length;
+    const newBuysCnt = buyList.filter(p => p.scheme_b.status === 'buy_new').length + (hlHero.type === 'buy' ? 1 : 0);
+    const hasBuyStep = totalBuyCount > 0;
 
     // 1) 一句话大标题：直接说「先卖几只，再买几只」或「今天不用操作」
     if(plan.lockReason){
@@ -806,23 +887,23 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         : '⚠️ 旧数据 · 今天先别买';
     } else if(totalSells > 0 && hasBuyStep){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `先卖 ${totalSells} 只，再买 ${buyList.length} 只` +
+      $('heroTitle').textContent = `先卖 ${totalSells} 只，再买 ${totalBuyCount} 只` +
         (plan.pendingAfterExitBuys.length ? `（卖完还能多买 ${plan.pendingAfterExitBuys.length} 只）` : '');
     } else if(totalSells > 0){
       hero.classList.add('urgent-sell');
       $('heroTitle').textContent = plan.pendingAfterExitBuys.length
         ? `先卖 ${totalSells} 只，再买 ${plan.pendingAfterExitBuys.length} 只`
-        : `今天卖 ${totalSells} 只，不买新的`;
-    } else if(newBuysCnt > 0 || (hasBuyStep && myHoldCount < plan.maxSlots)){
+        : `今早卖 ${totalSells} 只，不买新的`;
+    } else if(newBuysCnt > 0 || (buyList.length > 0 && myHoldCount < plan.maxSlots)){
       hero.classList.add('urgent-buy');
-      $('heroTitle').textContent = `今天买 ${buyList.length} 只`;
+      $('heroTitle').textContent = `今早买 ${totalBuyCount} 只`;
     } else if(s.right_side_count === 0){
-      $('heroTitle').textContent = `✅ ${whenTxt}不用操作（空仓休息）`;
+      $('heroTitle').textContent = `✅ ${whenTxt}不用操作（空仓躺短债）`;
     } else {
       $('heroTitle').textContent = `✅ ${whenTxt}不用操作（继续拿着）`;
     }
 
-    // 2) 极简 1-2 执行步骤（所有卖出合并在第 1 步，绝不拆出两次卖出！）
+    // 2) 极简 1-2 执行步骤（所有卖出合并在第 1 步；买入按「红利优先 → 趋势顺位」合并在第 2 步）
     const steps = [];
     const fmtBuyItem = p => {
       const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code, name:p.name, max_buy_limit:p.scheme_b.max_buy_limit};
@@ -836,11 +917,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       sellParts.push(`${cTxt} ${esc(x.pole.name)}${x.sellBlocked?' [没卖掉]':''}`);
     });
     plan.backendExits.forEach(x => sellParts.push(x.pole.code==='QQQ' ? '<b>所持纳指ETF</b>(有买才卖)' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}(有买才卖)`));
+    if(hlHero.type === 'sell') sellParts.push(hlHero.sellText);
+
+    const buyParts = [];
+    if(hlHero.type === 'buy') buyParts.push(hlHero.buyText);
+    buyList.forEach(p => buyParts.push(fmtBuyItem(p)));
 
     if(plan.lockReason){
       steps.push({ cls: 'warn', title: '点右上角「↻ 刷新」同步今日数据', note: plan.lockReason });
       if(sellParts.length){
-        steps.push({ cls: 'sell', title: `核实卖出：${sellParts.join('、')}`, note: '趋势已走坏，卖完后取消卡片「我已持有」' });
+        steps.push({ cls: 'sell', title: `核实卖出：${sellParts.join('、')}`, note: '卖出信号已触发，趋势卖完后取消卡片「我已持有」' });
       }
     } else {
       if(sellParts.length){
@@ -848,21 +934,20 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         steps.push({
           cls: 'sell',
           title: `先卖：${sellParts.join('、')}`,
-          note: hasPending ? '全卖掉 → 取消卡片「我已持有」勾选以腾出名额' : '全卖掉 → 卖完取消卡片「我已持有」勾选',
+          note: hasPending ? '全卖掉 → 取消趋势卡片「我已持有」并重填最新现金以解锁候补' : '一次性全卖掉（趋势卖完取消「我已持有」勾选）',
         });
       }
-      if(hasBuyStep){
+      if(buyParts.length){
         const verb = sellParts.length ? '再买' : '买入';
-        const txt = buyList.map(fmtBuyItem).join('、');
         const extraPending = plan.pendingAfterExitBuys.length
-          ? `；第 1 步卖完取消勾选后，还可多买 ${plan.pendingAfterExitBuys.map(p=>p.name).join('、')}`
+          ? `；第 1 步卖完更新余额后，还可多买 ${plan.pendingAfterExitBuys.map(p=>p.name).join('、')}`
           : '';
-        steps.push({ cls: 'buy', title: `${verb}：${txt}`, note: `股数看下方计算器；钱不够先卖对应手数 511580${extraPending}` });
+        steps.push({ cls: 'buy', title: `${verb}：${buyParts.join(' → ')}`, note: `股数看下方计算器；钱不够先卖对应手数 511580，10:00 前把 >1.2万余钱买回 511580${extraPending}` });
       } else if(plan.pendingAfterExitBuys.length){
         const txt = plan.pendingAfterExitBuys.map(fmtBuyItem).join('、');
-        steps.push({ cls: 'wait', title: `再买：${txt}`, note: '等第 1 步卖完并取消「我已持有」勾选后，下方计算器自动算出买几股' });
+        steps.push({ cls: 'wait', title: `再买：${txt}`, note: '等第 1 步卖完、取消「我已持有」并重填最新可用现金后，自动算出买几股' });
       } else if(totalSells > 0){
-        steps.push({ cls: 'wait', title: '买回短债 <b>511580</b>', note: '14:56 前把卖出来的钱存回去吃利息' });
+        steps.push({ cls: 'wait', title: '10:00 前买回短债 <b>511580</b>', note: '把刚卖出来的钱当场整手存回 511580 吃利息，下午不用再看' });
       }
     }
     if(plan.unknownHold.length){
@@ -896,9 +981,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           </div>
         </div>`).join('')}</div>` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
     } else if(s.right_side_count === 0){
-      $('heroSub').innerHTML = `早盘趋势舱无新单（闲钱继续放短债 <b>511580</b>）；下午 <b>14:50</b> 仍请查看红利看板是否有调档。`;
+      $('heroSub').innerHTML = `今早趋势舱与红利舱均无新单，闲钱继续躺场内短债 <b>511580</b>，全天不用打开证券 App。`;
     } else {
-      $('heroSub').innerHTML = `早盘趋势舱手里已买的继续拿稳（下午 14:50 仍请查看红利看板）。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
+      $('heroSub').innerHTML = `今早趋势舱与红利舱均无调仓，手里已买的继续拿稳，全天不用盯盘。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
     }
 
     // 5-slot pips: ALL currently held poles (mustSell + unknownHold + continuingHold) occupy slots until unchecked!
@@ -1254,9 +1339,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   }
 
   /**
-   * 瀑布式逐笔扣减计算器 + 独立红利 30% 单向差额直算（v2.2 P0-6 彻底修复）：
-   *   1. 早盘 511580 手数留空绝不当作无限大（∞），余额未填前绝不放行需要卖 511580 的超额买单；
-   *   2. 尾盘红利计算器使用独立 14:50 实盘余额与单向方向（加档只买/减档只卖/清仓），绝不因勾选上午“我已持有”而把已花现金重复算给红利！
+   * 早盘 09:31–10:00 一站式统一瀑布计算器（v2.4 单一 511580 现金池版）：
+   *   1. 511580 手数留空绝不当作无限大（∞），余额未填前绝不放行需要卖 511580 的买单；
+   *   2. 同日早盘买单按「红利 515180 单档加仓 (7.5%) 优先 #1 → 趋势核准空槽按 slot_rank 顺位 #2」从同一份早盘现金+511580 瀑布扣减；
+   *   3. 两舱绝不互相强平老仓；变动已持有状态后自动锁为 0 股要求重填余额，杜绝同一笔钱买两次；
+   *   4. 所有买单算完后，自动算出 10:00 前超过 1.2 万元的剩余现金可顺手买回几手 511580。
    */
   function renderCalc(plan){
     if(!DATA){ return; }
@@ -1272,7 +1359,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const hasPoolPx = Number.isFinite(poolPx) && poolPx > 10;
     const poolLotNetRmb = hasPoolPx ? poolPx * 100 * (1 - 0.00015) : 0;
 
-    $('slotBudgetHint').textContent = `现在还能再买：${plan.freeSlots} / ${plan.maxSlots} 只`;
+    const hlDir = $('inpHlDir').value;
+    const hlTierNum = Number($('inpHlTier').value);
+    const hlShares = Math.max(0, Math.floor(Number($('inpHlShares').value) || 0));
+    const hlPx = Number($('inpHlPx').value);
+    const hasHlPx = Number.isFinite(hlPx) && hlPx > 0;
+    const curHlVal = hasHlPx ? hlShares * hlPx : 0;
+    const hlFee = 0.00045;
+    const hasAnyBuyIntent = (hlDir === 'add') || (plan.approvedBuys.length > 0);
+
+    $('slotBudgetHint').textContent = `趋势还能买：${plan.freeSlots} / ${plan.maxSlots} 只`;
 
     if(!eqRaw || !Number.isFinite(eqWan) || eqWan <= 0 || !Number.isFinite(initCash) || initCash < 0){
       $('calcAlert').style.display = 'block';
@@ -1283,15 +1379,15 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
 
     const alerts = [];
-    if(plan.lockReason) alerts.push(`🔒 ${plan.lockReason}，所有自动买入股数（含趋势与红利）已锁为 0 股。`);
-    if(MORNING_BAL_DIRTY && plan.approvedBuys.length > 0){
-      alerts.push('⚠️ 您刚变动了「我已持有」勾选，账上余额已改变！请按券商 App 重新填写最新「早盘可用现金」和「511580 手数」（重填前后续买单暂锁为 0 股，防止同一笔钱重复买入）。');
+    if(plan.lockReason) alerts.push(`🔒 ${plan.lockReason}，所有自动买入股数（含红利与趋势）已锁为 0 股。`);
+    if(MORNING_BAL_DIRTY && hasAnyBuyIntent){
+      alerts.push('⚠️ 您刚更新了持仓状态，账上余额已改变！请按券商 App 重新填写最新「早盘可用现金」和「511580 手数」（重填前买单暂锁为 0 股，防止同一笔钱买两次）。');
     }
-    if(!poolLotsValid && plan.approvedBuys.length > 0){
+    if(!poolLotsValid && hasAnyBuyIntent){
       alerts.push('⚠️ 请先填写「早盘有几手短债 511580」（没有填 0）；不填不会当成有无限资金，现在只按您填的现金算。');
     }
     if(!hasPoolPx){
-      alerts.push('⚠️ 没拉到短债 511580 的价格，如果要算卖几手 511580，请手动填一下 511580 当前价（大约 110 元）。');
+      alerts.push('⚠️ 没拉到短债 511580 的价格，如果要算买卖几手 511580，请手动填一下 511580 当前价（约 110 元）。');
     }
     $('calcAlert').style.display = alerts.length ? 'block' : 'none';
     $('calcAlert').textContent = alerts.join(' ｜ ');
@@ -1299,11 +1395,155 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const equityRmb = eqWan * 10000;
     const hlCapWan = (equityRmb * 0.30) / 10000;
     const hlTierWan = (equityRmb * 0.075) / 10000;
-    $('hlBudgetHint').textContent = `红利最多买(30%)：${hlCapWan.toFixed(2)}万 (每档${hlTierWan.toFixed(2)}万)`;
+    $('hlBudgetHint').textContent = `红利上限(30%)：${hlCapWan.toFixed(2)}万 (每档${hlTierWan.toFixed(2)}万)`;
 
     let remCash = initCash;
     let remPoolLots = initPoolLots;
+    let totalSellPoolLots = 0;
 
+    // --- 第一顺位：早盘红利 515180 评估与优先瀑布扣减 ---
+    let hlRowHtml = '';
+    let hlSummaryHtml = '';
+    let hlHasSell = false;
+    const hlTgtVal = equityRmb * 0.075 * hlTierNum;
+    const hlBudCol = hlDir === ''
+      ? `现约 ${(curHlVal/10000).toFixed(2)} 万`
+      : `${(hlTgtVal/10000).toFixed(2)} 万 (${(hlTierNum*7.5).toFixed(1)}%)`;
+    const hlPxCol = hasHlPx ? fmt(hlPx, 3) : '--';
+
+    if(hlDir === ''){
+      hlRowHtml = `<tr>
+        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge flat">🛡️ 今日不动</span></td>
+        <td class="num">${hlBudCol} (上限30%)</td>
+        <td class="num">${hlPxCol}</td>
+        <td class="num"><span class="dm">拿着 ${hlShares.toLocaleString()} 股 · 0 股</span></td>
+        <td class="num"><span class="dm">--</span></td>
+      </tr>`;
+      hlSummaryHtml = `🛡️ <b>红利防守舱 (515180)</b>：今早不用调仓（现持 <b>${hlShares.toLocaleString()} 股</b>，约 ¥${Math.round(curHlVal).toLocaleString()}）。`;
+    } else if(!hasHlPx){
+      hlRowHtml = `<tr>
+        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge warn">缺价格暂停</span></td>
+        <td class="num">${hlBudCol}</td>
+        <td class="num">--</td>
+        <td class="num"><span class="warn">请填 515180 价格 · 0 股</span></td>
+        <td class="num"><span class="dm">--</span></td>
+      </tr>`;
+      hlSummaryHtml = `<span class="warn">⚠️ 请填一下 515180 当前价（元）后再算红利股数。</span>`;
+    } else if(hlDir === 'clear'){
+      hlHasSell = hlShares > 0;
+      hlRowHtml = `<tr>
+        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge sell">📤 第1步清仓</span></td>
+        <td class="num">0.0 万 (0%)</td>
+        <td class="num">${hlPxCol}</td>
+        <td class="num">${hlShares > 0 ? `<b class="dn">全部卖出 ${hlShares.toLocaleString()} 股</b>` : `<span class="dm">已空仓 · 0 股</span>`}</td>
+        <td class="num"><span class="dn">${hlShares > 0 ? '10:00前卖款买回511580' : '--'}</span></td>
+      </tr>`;
+      hlSummaryHtml = hlShares > 0
+        ? `📤 <b>红利清仓</b>：早盘第 1 步把 <b>${hlShares.toLocaleString()} 股</b> 515180 全卖掉（约收回 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，10:00 前顺手买回 511580）。`
+        : `✅ <b>红利清仓</b>：手里本来就是 0 股 515180，不用操作。`;
+    } else if(hlDir === 'reduce'){
+      const excessVal = curHlVal - hlTgtVal;
+      if(excessVal < hlPx * 100 || hlShares <= 0){
+        hlRowHtml = `<tr>
+          <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge flat">减仓日只卖不买</span></td>
+          <td class="num">${hlBudCol}</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num"><span class="dm">未超目标 · 卖 0 股</span></td>
+          <td class="num"><span class="dm">--</span></td>
+        </tr>`;
+        hlSummaryHtml = `✅ <b>红利减仓日只卖不买</b>：现有 515180（约 ¥${Math.round(curHlVal).toLocaleString()}）未超过 ${hlTierNum} 档目标（¥${Math.round(hlTgtVal).toLocaleString()}），今早卖 <b>0 股</b>（严禁反手买入）。`;
+      } else {
+        const sellShares = Math.min(hlShares, Math.floor(excessVal / (hlPx * 100)) * 100);
+        hlHasSell = sellShares > 0;
+        hlRowHtml = `<tr>
+          <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge sell">📤 第1步减至${hlTierNum}档</span></td>
+          <td class="num">${hlBudCol}</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num"><b class="dn">卖出 ${sellShares.toLocaleString()} 股</b></td>
+          <td class="num"><span class="dn">10:00前卖款买回511580</span></td>
+        </tr>`;
+        hlSummaryHtml = `📤 <b>红利减仓至 ${hlTierNum} 档</b>：早盘第 1 步直接卖出 <b>${sellShares.toLocaleString()} 股</b> 515180（10:00 前把卖出来的钱顺手买回 511580）。`;
+      }
+    } else if(hlDir === 'add'){
+      const diffVal = hlTgtVal - curHlVal;
+      if(plan.lockReason){
+        hlRowHtml = `<tr>
+          <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge warn">🔒 暂停买</span></td>
+          <td class="num">${hlBudCol}</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num"><span class="warn">暂停买入 · 0 股</span></td>
+          <td class="num"><span class="dm">--</span></td>
+        </tr>`;
+        hlSummaryHtml = `<span class="warn">🔒 <b>红利暂停加仓（0 股）</b>：${esc(plan.lockReason)}。</span>`;
+      } else if(MORNING_BAL_DIRTY){
+        hlRowHtml = `<tr>
+          <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge warn">待重填余额</span></td>
+          <td class="num">${hlBudCol}</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num"><span class="warn">请重填最新余额 · 0 股</span></td>
+          <td class="num"><span class="warn">按券商App重填现金/511580</span></td>
+        </tr>`;
+        hlSummaryHtml = `<span class="warn">⚠️ 请先在上方重新填写最新「早盘账上可用现金」与「511580 手数」。</span>`;
+      } else if(diffVal < hlPx * 100){
+        hlRowHtml = `<tr>
+          <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge flat">加仓日只买不卖</span></td>
+          <td class="num">${hlBudCol}</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num"><span class="dm">已够目标 · 买 0 股</span></td>
+          <td class="num"><span class="dm">--</span></td>
+        </tr>`;
+        hlSummaryHtml = `✅ <b>红利加仓日只买不卖</b>：现有 515180（约 ¥${Math.round(curHlVal).toLocaleString()}）已达到 ${hlTierNum} 档目标（¥${Math.round(hlTgtVal).toLocaleString()}），今早买 <b>0 股</b>（严禁反手卖出）。`;
+      } else {
+        const poolRmbAvail = (poolLotsValid && hasPoolPx) ? (remPoolLots * poolLotNetRmb) : 0;
+        const maxSpendable = remCash + poolRmbAvail;
+        const idealShares = Math.floor(diffVal / (hlPx * (1 + hlFee) * 100)) * 100;
+        const affShares = Math.floor(Math.min(diffVal, maxSpendable) / (hlPx * (1 + hlFee) * 100)) * 100;
+        let sellLots = 0;
+        if(affShares > 0){
+          const hlOutlay = affShares * hlPx * (1 + hlFee);
+          if(remCash >= hlOutlay){
+            remCash -= hlOutlay;
+          } else {
+            const shortfall = hlOutlay - remCash;
+            remCash = 0;
+            sellLots = poolLotNetRmb > 0 ? Math.min(remPoolLots, Math.ceil(shortfall / poolLotNetRmb)) : 0;
+            remPoolLots -= sellLots;
+            remCash = Math.max(0, sellLots * poolLotNetRmb - shortfall);
+          }
+          totalSellPoolLots += sellLots;
+        }
+        const truncNote = (affShares > 0 && affShares < idealShares)
+          ? (!poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(按余钱截断)</span>`)
+          : '';
+        const actCell = affShares > 0
+          ? `<b class="up">买 ${affShares.toLocaleString()} 股</b> (515180)${truncNote}`
+          : (!poolLotsValid ? `<span class="warn">请先填511580手数 · 0 股</span>` : `<span class="warn">余钱不够买1手 · 0 股</span>`);
+        const pCell = affShares > 0
+          ? (sellLots > 0 ? `先卖 <b>${sellLots} 手</b> (${(sellLots*100).toLocaleString()}份)` : `<span class="dn">直接用现金买 (剩¥${Math.round(remCash).toLocaleString()})</span>`)
+          : (!poolLotsValid ? `<span class="warn">先填上面511580手数(没有填0)</span>` : `<span class="warn">现金和511580不够</span>`);
+
+        hlRowHtml = `<tr style="background:var(--up-bg)">
+          <td><span class="badge buy">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+          <td><span class="badge buy">📈 加至 ${hlTierNum} 档</span></td>
+          <td class="num">${hlBudCol} (差¥${Math.round(diffVal).toLocaleString()})</td>
+          <td class="num">${hlPxCol}</td>
+          <td class="num">${actCell}</td>
+          <td class="num">${pCell}</td>
+        </tr>`;
+        hlSummaryHtml = `📈 <b>红利优先加仓至 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(hlTgtVal).toLocaleString()} − 现有 ¥${Math.round(curHlVal).toLocaleString()} = 差 ¥${Math.round(diffVal).toLocaleString()} → 优先扣款买 <b>${affShares.toLocaleString()} 股</b> 515180` +
+          (affShares < idealShares ? ` <span class="warn">（理想 ${idealShares.toLocaleString()} 股，按可用余钱截断，绝不卖趋势老仓凑钱）</span>` : '。');
+      }
+    }
+
+    // --- 第二顺位：趋势舱按 slot_rank 从剩余 remCash + remPoolLots 瀑布扣减 ---
     const holds = getHoldings();
     const approvedMap = new Map(plan.approvedBuys.map((p, idx) => [p.code, idx + 1]));
     const pendingSet = new Set(plan.pendingAfterExitBuys.map(p => p.code));
@@ -1317,7 +1557,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       return (a.slot_rank || 99) - (b.slot_rank || 99);
     });
 
-    const rows = orderedPoles.map(p => {
+    const sellTrendRows = [];
+    const restTrendRows = [];
+
+    orderedPoles.forEach(p => {
       const sb = p.scheme_b;
       const h = holds[p.code] || { held: false, carrier: '', sellBlocked: false };
       const isHeld = !!h.held;
@@ -1351,11 +1594,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         actionCell = isHeld ? `<span class="warn">人工核对持仓 · 0 股</span>` : `<span class="warn">信号未知 · 0 股</span>`;
         poolCell = `<span class="dm">暂不自动操作</span>`;
       } else if(isMustSell){
-        statusBadge = `<span class="badge sell">📤 马上卖出 (${esc(carrier)})</span>`;
+        statusBadge = `<span class="badge sell">📤 第1步卖出 (${esc(carrier)})</span>`;
         actionCell = carrierMissing
           ? `<b class="warn">请先选实持代码再卖</b>`
           : `<b class="dn">全部卖出 ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(没卖掉占名额)</span>':' <span class="dm">(卖完再取消勾选)</span>'}`;
-        poolCell = `<span class="dn">卖完的钱买回 511580</span>`;
+        poolCell = `<span class="dn">10:00前卖款买回511580</span>`;
       } else if(isHeld && p.is_right_side){
         statusBadge = `<span class="badge buy">🛡️ 持有中 (${esc(carrier)})</span>`;
         actionCell = `<span class="dm">继续拿着 · 0 股</span>`;
@@ -1380,7 +1623,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           if(shares <= 0){
             actionCell = !poolLotsValid
               ? `<span class="warn">请先填511580手数 · 0 股</span>`
-              : `<span class="warn">钱不够买1手 · 0 股</span>`;
+              : `<span class="warn">余钱不够买1手 · 0 股</span>`;
             poolCell = !poolLotsValid
               ? `<span class="warn">先填上面511580手数(没有填0)</span>`
               : (hasPoolPx ? `<span class="warn">现金和511580都用完了</span>` : `<span class="warn">请填511580价格或补现金</span>`);
@@ -1397,6 +1640,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
               const raised = sellLots * poolLotNetRmb;
               remCash = Math.max(0, raised - shortfall);
             }
+            totalSellPoolLots += sellLots;
             const truncNote = (effBud + 100 < bud)
               ? (!poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(按剩下的钱买)</span>`)
               : '';
@@ -1434,7 +1678,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         ? `≤ ${fmt(cnyLimPx,3)}`
         : (Number.isFinite(cnyMktPx) && cnyMktPx > 0 ? fmt(cnyMktPx,3) : '--');
 
-      return `<tr>
+      const rowStr = `<tr>
         <td>${rankPrefix}<b>${esc(p.name)}</b> <span class="mono dm">${esc(p.code)}</span>${subInfo}</td>
         <td>${statusBadge}</td>
         <td class="num">${(bud/10000).toFixed(1)} 万 (${p.budget_pct}%)</td>
@@ -1442,69 +1686,35 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         <td class="num">${actionCell}</td>
         <td class="num">${poolCell}</td>
       </tr>`;
+      if(isMustSell) sellTrendRows.push(rowStr);
+      else restTrendRows.push(rowStr);
     });
-    $('calcBody').innerHTML = rows.join('');
 
-    // 第二层红利 MA30 尾盘 (14:51–14:55) 独立单向差额直算（绝不读取早盘现金/511580，勾选上午已持有绝不凭空多钱！）
-    const hlDir = $('inpHlDir').value;
-    const hlTierNum = Number($('inpHlTier').value);
-    const hlShares = Math.max(0, Math.floor(Number($('inpHlShares').value) || 0));
-    const hlPx = Number($('inpHlPx').value);
-    const hlCashRaw = $('inpHlCash').value.trim();
-    const hlPoolLotsRaw = $('inpHlPoolLots').value.trim();
-    const hlCashNum = Number(hlCashRaw);
-    const hlPoolLotsNum = Number(hlPoolLotsRaw);
-    const hlCashValid = hlCashRaw !== '' && Number.isFinite(hlCashNum) && hlCashNum >= 0;
-    const hlPoolValid = hlPoolLotsRaw !== '' && Number.isFinite(hlPoolLotsNum) && hlPoolLotsNum >= 0;
-    const curHlVal = (Number.isFinite(hlPx) && hlPx > 0) ? hlShares * hlPx : 0;
-    const hlFee = 0.00045;
-
-    if(hlDir === ''){
-      $('hlCalcOut').innerHTML = `今天红利不用操作（您现在拿着 ${hlShares.toLocaleString()} 股 515180，约值 <b>${(curHlVal/10000).toFixed(2)} 万元</b>）。以后红利看板提示加仓或减仓时，再选上面的方向并填下午 14:50 的实际余额。`;
-    } else if(!Number.isFinite(hlPx) || hlPx <= 0){
-      $('hlCalcOut').textContent = '请填一下 515180 的当前价（元）。';
-    } else if(hlDir === 'clear'){
-      if(hlShares <= 0){
-        $('hlCalcOut').innerHTML = `✅ 手里本来就没有 515180，不用操作。`;
-      } else {
-        $('hlCalcOut').innerHTML = `📤 <b>下午 14:51–14:55 全部清仓</b>：把手里 <b>${hlShares.toLocaleString()} 股</b> 515180 全部卖掉（大约收回 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，14:56 前买回短债 511580）。`;
-      }
-    } else if(hlDir === 'add'){
-      const tgtVal = equityRmb * 0.075 * hlTierNum;
-      const diffVal = tgtVal - curHlVal;
-      if(plan.lockReason){
-        $('hlCalcOut').innerHTML = `<span class="warn">🔒 <b>已暂停红利加仓买入（0 股）</b>：${esc(plan.lockReason)}。请刷新至今日有效数据后再计算买入股数。</span>`;
-      } else if(diffVal < hlPx * 100){
-        $('hlCalcOut').innerHTML = `✅ <b>加仓日只买不卖</b>：您现在持有的 515180（约 <b>¥${Math.round(curHlVal).toLocaleString()}</b>）已经够 ${hlTierNum} 档目标（<b>¥${Math.round(tgtVal).toLocaleString()}</b>）了，今天买 <b>0 股</b>（千万别在加仓日反手卖出）。`;
-      } else if(!hlCashValid || !hlPoolValid){
-        $('hlCalcOut').innerHTML = `<span class="warn">⚠️ <b>请看下午 14:50 的券商 App，填好「下午 14:50 账上可用现金」和「还有几手 511580（没有填 0）」</b>，填好后立刻帮您算买几股（不用上午余额，防止把上午花掉的钱重复算一遍）。</span>`;
-      } else {
-        const hlCash = hlCashNum;
-        const hlPoolLots = Math.floor(hlPoolLotsNum);
-        const availForHl = hlCash + (hasPoolPx ? hlPoolLots * poolLotNetRmb : 0);
-        const idealShares = Math.floor(diffVal / (hlPx * (1 + hlFee) * 100)) * 100;
-        const affordableShares = Math.floor(Math.min(diffVal, availForHl) / (hlPx * (1 + hlFee) * 100)) * 100;
-        const hlOutlay = affordableShares * hlPx * (1 + hlFee);
-        const needPoolRmb = Math.max(0, hlOutlay - hlCash);
-        const sellPoolForHl = (needPoolRmb > 0 && poolLotNetRmb > 0) ? Math.min(hlPoolLots, Math.ceil(needPoolRmb / poolLotNetRmb)) : 0;
-        const cappedWarn = affordableShares < idealShares
-          ? `<br><span class="warn">⚠️ 钱不够买全额（绝不卖趋势 ETF 凑钱）：本来差 ${idealShares.toLocaleString()} 股，按现在手里实际余钱最多买 <b>${affordableShares.toLocaleString()} 股</b>，买多少算多少。</span>`
-          : '';
-        $('hlCalcOut').innerHTML = `📈 <b>下午 14:51–14:55 加仓到 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()} − 现有 ¥${Math.round(curHlVal).toLocaleString()} = 还差 ¥${Math.round(diffVal).toLocaleString()} → ` +
-          `<b>直接买 515180 共 ${affordableShares.toLocaleString()} 股</b>` +
-          (sellPoolForHl > 0 ? `（14:55 前先卖 <b>${sellPoolForHl} 手</b> 511580 凑钱）` : (affordableShares > 0 ? `（直接用账上现金买就行）` : `（14:50 剩下的钱不够买 1 手）`)) +
-          cappedWarn;
-      }
-    } else if(hlDir === 'reduce'){
-      const tgtVal = equityRmb * 0.075 * hlTierNum;
-      const excessVal = curHlVal - tgtVal;
-      if(excessVal < hlPx * 100 || hlShares <= 0){
-        $('hlCalcOut').innerHTML = `✅ <b>减仓日只卖不买</b>：您现在持有的 515180（约 <b>¥${Math.round(curHlVal).toLocaleString()}</b>）已经不超过 ${hlTierNum} 档目标（<b>¥${Math.round(tgtVal).toLocaleString()}</b>）了，今天卖 <b>0 股</b>（千万别在减仓日反手加买）。`;
-      } else {
-        const sellShares = Math.min(hlShares, Math.floor(excessVal / (hlPx * 100)) * 100);
-        $('hlCalcOut').innerHTML = `🟠 <b>下午 14:51–14:55 减仓到 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()}，直接卖出 <b>${sellShares.toLocaleString()} 股</b> 515180（14:56 前把卖出来的钱买回短债 511580）。`;
-      }
+    // 表格顺序：所有卖出行置顶 → 若红利加仓则排在所有趋势买单最前面（优先#1）→ 其余趋势行
+    if(hlDir === 'add' || hlDir === 'reduce' || hlDir === 'clear'){
+      $('calcBody').innerHTML = [...sellTrendRows, hlRowHtml, ...restTrendRows].join('');
+    } else {
+      $('calcBody').innerHTML = [...sellTrendRows, ...restTrendRows, hlRowHtml].join('');
     }
+
+    // --- 第三步：10:00 前早盘闲钱顺手买回 511580 汇总 ---
+    const hasAnySell = (plan.mustSell.length + plan.backendExits.length > 0) || hlHasSell;
+    const sweepLots = (!plan.lockReason && !MORNING_BAL_DIRTY && hasPoolPx && remCash > 12000)
+      ? Math.floor(remCash / (poolPx * 100 * (1 + 0.00015)))
+      : 0;
+    const summaryLines = [];
+    if(totalSellPoolLots > 0){
+      summaryLines.push(`💰 <b>先卖短债凑钱</b>：今早所有买单合计需先卖短债 <b>511580 共 ${totalSellPoolLots.toLocaleString()} 手</b>（${(totalSellPoolLots*100).toLocaleString()} 份），可一笔合并卖出后依次下单。`);
+    }
+    summaryLines.push(hlSummaryHtml);
+    if(sweepLots > 0){
+      summaryLines.push(`🏦 <b>10:00 前顺手买回 511580</b>：扣完今早买单后账上还剩 <b>¥${Math.round(remCash).toLocaleString()}</b>（&gt;1.2万），顺手买回 <b>${sweepLots.toLocaleString()} 手</b>（${(sweepLots*100).toLocaleString()} 份）短债 511580${hasAnySell?'（第1步卖出的回款也一起买回）':''}，全天收工！`);
+    } else if(hasAnySell){
+      summaryLines.push(`🏦 <b>10:00 前顺手买回 511580</b>：第 1 步卖出成交后，把账上超过 1.2 万元的可用现金整手买回短债 511580，下午不用再盯盘。`);
+    } else {
+      summaryLines.push(`🏦 <b>短债现金池 (511580)</b>：预计买完剩余现金 ¥${Math.round(remCash).toLocaleString()}（不超过 1.2 万元零头不用管），剩余短债 <b>${poolLotsValid ? remPoolLots.toLocaleString()+' 手' : '待填手数'}</b> 继续生息。`);
+    }
+    $('hlCalcOut').innerHTML = summaryLines.join('<br>');
   }
 
   function renderNasdaq(){
@@ -1600,6 +1810,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const modeTag = DATA.run_mode === 'premarket' ? '08:55 盘前更新' : '晚间更新';
     $('datePill').textContent = `数据日 ${DATA.trade_date} · ${modeTag}`;
     renderEnginePill();
+    renderHongliPill();
     renderBanners(plan);
     renderHero(plan);
     renderPoles(plan);
@@ -1710,11 +1921,35 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       LOAD_ERROR = '';
       LAST_FETCH_MS = Date.now();
 
+      // 非阻塞只读同步红利 MA30 最新状态（绝不阻塞主看板渲染）
+      try {
+        const rHl = await fetch(HONGLI_STATE_URL + q);
+        if(rHl.ok){
+          HONGLI_DATA = await rHl.json();
+          HONGLI_ERR = '';
+        } else {
+          HONGLI_ERR = `HTTP ${rHl.status}`;
+        }
+      } catch (eHl) {
+        HONGLI_ERR = '离线';
+      }
+
       if(DATA.support && DATA.support.cash_pool && DATA.support.cash_pool.price && !$('inpPoolPx').dataset.userEdited){
         $('inpPoolPx').value = Number(DATA.support.cash_pool.price).toFixed(3);
       }
-      if(DATA.support && DATA.support.dividend && DATA.support.dividend.price && !$('inpHlPx').dataset.userEdited){
-        $('inpHlPx').value = Number(DATA.support.dividend.price).toFixed(3);
+      const hlAutoPx = (HONGLI_DATA && HONGLI_DATA.etf && HONGLI_DATA.etf.close)
+        ? Number(HONGLI_DATA.etf.close)
+        : ((DATA.support && DATA.support.dividend && DATA.support.dividend.price) ? Number(DATA.support.dividend.price) : NaN);
+      if(Number.isFinite(hlAutoPx) && hlAutoPx > 0 && !$('inpHlPx').dataset.userEdited){
+        $('inpHlPx').value = hlAutoPx.toFixed(3);
+      }
+      if(!$('inpHlDir').dataset.userEdited){
+        const autoHl = resolveAutoHongli();
+        if(autoHl.ok){
+          $('inpHlDir').value = autoHl.dir;
+          if(autoHl.tier !== null && autoHl.tier !== undefined) $('inpHlTier').value = String(autoHl.tier);
+          LAST_HL_DIR = $('inpHlDir').value;
+        }
       }
       renderAll();
     } catch(err){
@@ -1757,24 +1992,40 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   if(isSameDayCfg){
     if(savedCfg.availCashRaw !== undefined) $('inpAvailCash').value = savedCfg.availCashRaw;
     if(savedCfg.poolLotsRaw !== undefined) $('inpPoolLots').value = savedCfg.poolLotsRaw;
-    if(savedCfg.hlDir !== undefined) $('inpHlDir').value = savedCfg.hlDir;
-    if(savedCfg.hlTier !== undefined && savedCfg.hlTier !== '') $('inpHlTier').value = savedCfg.hlTier;
-    if(savedCfg.hlCashRaw !== undefined) $('inpHlCash').value = savedCfg.hlCashRaw;
-    if(savedCfg.hlPoolLotsRaw !== undefined) $('inpHlPoolLots').value = savedCfg.hlPoolLotsRaw;
+    if(savedCfg.hlDirManual){
+      $('inpHlDir').dataset.userEdited = '1';
+      if(savedCfg.hlDir !== undefined) $('inpHlDir').value = savedCfg.hlDir;
+      if(savedCfg.hlTier !== undefined && savedCfg.hlTier !== '') $('inpHlTier').value = savedCfg.hlTier;
+    }
     MORNING_BAL_DIRTY = Boolean(savedCfg.morningBalDirty);
   }
+  LAST_HL_DIR = $('inpHlDir').value;
 
-  ['inpEquityWan','inpAvailCash','inpPoolLots','inpHlDir','inpHlTier','inpHlShares','inpHlCash','inpHlPoolLots'].forEach(id => {
+  ['inpEquityWan','inpAvailCash','inpPoolLots','inpHlDir','inpHlTier','inpHlShares'].forEach(id => {
     const evType = $(id).tagName === 'SELECT' ? 'change' : 'input';
     $(id).addEventListener(evType, ()=>{
-      if(id === 'inpAvailCash' || id === 'inpPoolLots') MORNING_BAL_DIRTY = false;
+      if(id === 'inpAvailCash' || id === 'inpPoolLots'){
+        MORNING_BAL_DIRTY = false;
+      } else if(id === 'inpHlDir' || id === 'inpHlTier'){
+        $('inpHlDir').dataset.userEdited = '1';
+        // 若用户刚在早盘买完红利并将方向从「加仓」切回「不调仓」，自动锁住后续买单提醒重填最新现金防双花
+        if(id === 'inpHlDir' && LAST_HL_DIR === 'add' && $('inpHlDir').value === ''){
+          const hasMorningBal = (Number($('inpAvailCash').value) > 0) || ($('inpPoolLots').value.trim() !== '');
+          if(hasMorningBal) MORNING_BAL_DIRTY = true;
+        }
+        LAST_HL_DIR = $('inpHlDir').value;
+      }
       saveCfg();
       saveGhState();
-      if(DATA) renderCalc(buildAccountOrderPlan());
+      if(DATA){
+        const plan = buildAccountOrderPlan();
+        renderHero(plan);
+        renderCalc(plan);
+      }
     });
   });
   $('inpPoolPx').addEventListener('input', ()=>{ $('inpPoolPx').dataset.userEdited = '1'; if(DATA) renderCalc(buildAccountOrderPlan()); });
-  $('inpHlPx').addEventListener('input', ()=>{ $('inpHlPx').dataset.userEdited = '1'; if(DATA) renderCalc(buildAccountOrderPlan()); });
+  $('inpHlPx').addEventListener('input', ()=>{ $('inpHlPx').dataset.userEdited = '1'; if(DATA){ const plan = buildAccountOrderPlan(); renderHero(plan); renderCalc(plan); } });
   ['simOilNav','simOilCrudePct','simOilFxPct','simOilMkt'].forEach(id => {
     $(id).addEventListener('input', recalcSimOil);
   });
