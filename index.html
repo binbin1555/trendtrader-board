@@ -739,10 +739,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         : '⚠️ 旧数据 · 今天先别买';
     } else if(totalSells > 0 && hasBuyStep){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `先卖 ${totalSells} 只，再买 ${buyList.length} 只`;
+      $('heroTitle').textContent = `先卖 ${totalSells} 只，再买 ${buyList.length} 只` +
+        (plan.pendingAfterExitBuys.length ? `（卖完还能多买 ${plan.pendingAfterExitBuys.length} 只）` : '');
     } else if(totalSells > 0){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `今天卖 ${totalSells} 只` + (plan.pendingAfterExitBuys.length ? `，卖完再买 ${plan.pendingAfterExitBuys.length} 只` : '，不买新的');
+      $('heroTitle').textContent = plan.pendingAfterExitBuys.length
+        ? `先卖 ${totalSells} 只，再买 ${plan.pendingAfterExitBuys.length} 只`
+        : `今天卖 ${totalSells} 只，不买新的`;
     } else if(newBuysCnt > 0 || (hasBuyStep && myHoldCount < plan.maxSlots)){
       hero.classList.add('urgent-buy');
       $('heroTitle').textContent = `今天买 ${buyList.length} 只`;
@@ -752,7 +755,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       $('heroTitle').textContent = `✅ ${whenTxt}不用操作（继续拿着）`;
     }
 
-    // 2) 极简 1-2-3 执行步骤（先卖A → 再买B → 等卖完再买C）
+    // 2) 极简 1-2 执行步骤（所有卖出合并在第 1 步，绝不拆出两次卖出！）
     const steps = [];
     const fmtBuyItem = p => {
       const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code, name:p.name, max_buy_limit:p.scheme_b.max_buy_limit};
@@ -760,41 +763,44 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       return `<b>${esc(rec.code)}</b> ${esc(p.name)}${lim}`;
     };
 
+    const sellParts = [];
+    plan.mustSell.forEach(x => sellParts.push(`<b>${esc(x.carrier)}</b> ${esc(x.pole.name)}${x.sellBlocked?' [没卖掉]':''}`));
+    plan.backendExits.forEach(x => sellParts.push(x.pole.code==='QQQ' ? '<b>所持纳指ETF</b>(有买才卖)' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}(有买才卖)`));
+
     if(plan.lockReason){
       steps.push({ cls: 'warn', title: '点右上角「↻ 刷新」同步今日数据', note: plan.lockReason });
-      if(plan.mustSell.length){
-        const txt = plan.mustSell.map(x => `<b>${esc(x.carrier)}</b> ${esc(x.pole.name)}`).join('、');
-        steps.push({ cls: 'sell', title: `核实卖出：${txt}`, note: '趋势已走坏，确认卖出后取消卡片「我已持有」' });
-      }
-      if(plan.backendExits.length){
-        const txt = plan.backendExits.map(x => x.pole.code==='QQQ' ? '<b>纳指ETF</b>' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}`).join('、');
-        steps.push({ cls: 'sell', title: `核查卖出：${txt}`, note: '如果证券账户里买过，全部卖掉' });
+      if(sellParts.length){
+        steps.push({ cls: 'sell', title: `核实卖出：${sellParts.join('、')}`, note: '趋势已走坏，卖完后取消卡片「我已持有」' });
       }
     } else {
-      if(plan.mustSell.length){
-        const txt = plan.mustSell.map(x => `<b>${esc(x.carrier)}</b> ${esc(x.pole.name)}${x.sellBlocked?' [没卖掉]':''}`).join('、');
-        steps.push({ cls: 'sell', title: `先卖：${txt}`, note: '全卖掉 → 卖完取消下方「我已持有」勾选' });
-      }
-      if(plan.backendExits.length){
-        const txt = plan.backendExits.map(x => x.pole.code==='QQQ' ? '<b>所持纳指ETF</b>' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}`).join('、');
-        steps.push({ cls: 'sell', title: `核查卖出：${txt}`, note: '如果账户里有买，全部卖掉' });
+      if(sellParts.length){
+        const hasPending = plan.pendingAfterExitBuys.length > 0;
+        steps.push({
+          cls: 'sell',
+          title: `先卖：${sellParts.join('、')}`,
+          note: hasPending ? '全卖掉 → 取消卡片「我已持有」勾选以腾出名额' : '全卖掉 → 卖完取消卡片「我已持有」勾选',
+        });
       }
       if(hasBuyStep){
-        const verb = steps.length ? '再买' : '买入';
+        const verb = sellParts.length ? '再买' : '买入';
         const txt = buyList.map(fmtBuyItem).join('、');
-        steps.push({ cls: 'buy', title: `${verb}：${txt}`, note: '股数看下方计算器；钱不够先卖对应手数 511580' });
-      }
-      if(plan.pendingAfterExitBuys.length){
+        const extraPending = plan.pendingAfterExitBuys.length
+          ? `；第 1 步卖完取消勾选后，还可多买 ${plan.pendingAfterExitBuys.map(p=>p.name).join('、')}`
+          : '';
+        steps.push({ cls: 'buy', title: `${verb}：${txt}`, note: `股数看下方计算器；钱不够先卖对应手数 511580${extraPending}` });
+      } else if(plan.pendingAfterExitBuys.length){
         const txt = plan.pendingAfterExitBuys.map(fmtBuyItem).join('、');
-        steps.push({ cls: 'wait', title: `卖完再买：${txt}`, note: '第 1 步卖完并取消「我已持有」后自动解锁股数' });
-      }
-      if(totalSells > 0 && !hasBuyStep && !plan.pendingAfterExitBuys.length){
-        steps.push({ cls: 'wait', title: '把卖出来的钱买回短债 <b>511580</b>', note: '14:56 前整手买回吃利息' });
+        steps.push({ cls: 'wait', title: `再买：${txt}`, note: '等第 1 步卖完并取消「我已持有」勾选后，下方计算器自动算出买几股' });
+      } else if(totalSells > 0){
+        steps.push({ cls: 'wait', title: '买回短债 <b>511580</b>', note: '14:56 前把卖出来的钱存回去吃利息' });
       }
     }
 
     // 3) 一行轻量补充标签（满5只排队 / 太贵不买）
     const tags = [];
+    if(hasBuyStep && plan.pendingAfterExitBuys.length){
+      tags.push(`<span class="mini-tag info">⏳ 第1步卖完后解锁多买：${plan.pendingAfterExitBuys.map(p=>esc(p.name)).join('、')}</span>`);
+    }
     if(plan.overflowWaitlist.length){
       tags.push(`<span class="mini-tag info">⏸️ 满5只暂不买：${plan.overflowWaitlist.map(p=>esc(p.name)).join('、')}</span>`);
     }
