@@ -225,12 +225,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <input id="inpEquityWan" type="number" step="0.5" min="1" value="180">
         </div>
         <div class="field">
-          <label>账上可用现金（元）</label>
+          <label>早盘账上可用现金（元）</label>
           <input id="inpAvailCash" type="number" step="1000" min="0" value="0">
         </div>
         <div class="field">
-          <label>511580 可卖持仓（手，留空不限）</label>
-          <input id="inpPoolLots" type="number" step="1" min="0" placeholder="选填实盘手数">
+          <label>早盘 511580 可卖持仓（手，无仓填 0）</label>
+          <input id="inpPoolLots" type="number" step="1" min="0" placeholder="必填实盘手数(无仓填0)">
         </div>
         <div class="field">
           <label>511580 参考价（元/份）</label>
@@ -257,28 +257,44 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       <!-- Layer 2 Direct Hongli Diff Calculator -->
       <div class="hl-subbox">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="k" style="margin:0">LAYER 2 DIVIDEND DIFF · 第二层红利 MA30 尾盘 (14:51–14:55) 调档差额直算（两舱互不强平）</div>
+          <div class="k" style="margin:0">LAYER 2 DIVIDEND DIFF · 第二层红利 MA30 尾盘 (14:51–14:55) 独立单向差额直算（绝不复用上午余额）</div>
           <span class="pill mono" id="hlBudgetHint">红利30%总额度：--</span>
         </div>
         <div class="form-row">
           <div class="field">
+            <label>今日红利信号方向（单向铁律）</label>
+            <select id="inpHlDir">
+              <option value="">无调档（日常静默）</option>
+              <option value="add">加档买入（只买不卖）</option>
+              <option value="reduce">减档卖出（只卖不买）</option>
+              <option value="clear">清仓归零（全额卖出）</option>
+            </select>
+          </div>
+          <div class="field">
             <label>今日红利目标档位（来自红利面板）</label>
             <select id="inpHlTier">
-              <option value="">无调档（日常静默）</option>
               <option value="0">0 档（0% · 清仓）</option>
               <option value="1">1 档（全账 7.5%）</option>
-              <option value="2">2 档（全账 15.0%）</option>
+              <option value="2" selected>2 档（全账 15.0%）</option>
               <option value="3">3 档（全账 22.5%）</option>
               <option value="4">4 档（全账 30.0% 满档）</option>
             </select>
           </div>
           <div class="field">
-            <label>当前实盘持有 515180 股数（股）</label>
+            <label>当前持有 515180 股数（股）</label>
             <input id="inpHlShares" type="number" step="100" min="0" value="0">
           </div>
           <div class="field">
             <label>515180 参考价（元/股）</label>
             <input id="inpHlPx" type="number" step="0.001">
+          </div>
+          <div class="field">
+            <label>14:50 实盘可用现金（元）</label>
+            <input id="inpHlCash" type="number" step="1000" min="0" placeholder="按14:50券商实填">
+          </div>
+          <div class="field">
+            <label>14:50 可卖 511580（手，无仓填0）</label>
+            <input id="inpHlPoolLots" type="number" step="1" min="0" placeholder="按14:50实盘手数填">
           </div>
         </div>
         <div id="hlCalcOut" class="oil-formula" style="margin-top:10px"></div>
@@ -480,14 +496,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const h = getHoldings();
     const prev = h[code] || { held: false, carrier: '', sellBlocked: false };
     const next = Object.assign({}, prev, patch);
-    if(!next.held) next.sellBlocked = false;
+    if(!next.held){
+      next.sellBlocked = false;
+      next.carrier = '';
+    }
     h[code] = next;
     localStorage.setItem(LS_HOLD, JSON.stringify(h));
     renderAll();
   }
 
   function defaultCarrierForPole(p, hEntry){
-    if(hEntry && hEntry.carrier) return hEntry.carrier;
+    if(hEntry && hEntry.held && hEntry.carrier) return hEntry.carrier;
     const sb = p.scheme_b || {};
     const rec = sb.recommended_exec || sb.reference_peer;
     if(rec && rec.code && rec.code !== 'QQQ') return rec.code;
@@ -506,18 +525,35 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       equityWanRaw: $('inpEquityWan').value,
       availCashRaw: $('inpAvailCash').value,
       poolLotsRaw: $('inpPoolLots').value,
+      hlDir: $('inpHlDir').value,
       hlTier: $('inpHlTier').value,
       hlSharesRaw: $('inpHlShares').value,
+      hlCashRaw: $('inpHlCash').value,
+      hlPoolLotsRaw: $('inpHlPoolLots').value,
     }));
   }
 
+  function snapshotLockReason(){
+    if(LOAD_ERROR) return `云端同步异常：${LOAD_ERROR}`;
+    if(!DATA) return '尚未加载有效快照';
+    if(DATA.snapshot_stale) return DATA.snapshot_stale_reason || '昨晚晚间底稿过期，已暂停自动新买';
+    if(DATA.calendar_unknown) return 'A股交易日历未覆盖当前年份，执行日未知，已暂停自动新买';
+    const ex = String(DATA.exec_date_bjt || '').trim();
+    const td = bjtTodayStr();
+    if(!ex || ex < td) return `当前快照执行日 (${ex || '未知'}) 早于今日 (${td})，属于历史过期快照，已锁定新买单`;
+    return '';
+  }
+
   /**
-   * 统一全账户订单计划引擎（消除页面内部一切分歧，严格落实 5 槽上限、停牌占槽与清仓置顶）：
+   * 统一全账户订单计划引擎（v2.2 工程加固）：
+   *   1. 严格占槽纪律：所有「我已持有=true」的仓位（含待清仓与继续持有）在券商确认卖出并手动取消勾选前一律占槽，绝不提前释放空槽！
+   *   2. 过期/断网硬锁定：只要快照过期、日历未知或拉取失败，清空 approvedBuys 禁止放行新买单，同时始终保留已持仓待清仓提醒！
    */
   function buildAccountOrderPlan(){
     const poles = (DATA && DATA.poles) ? DATA.poles : [];
     const maxSlots = (DATA && DATA.max_slots) || 5;
     const holds = getHoldings();
+    const lockReason = snapshotLockReason();
 
     const mustSell = [];      // 已持有但当前非右侧（含首日破位 + 次日停牌/未卖完持续追踪）
     const backendExits = [];  // 未勾选持有但今日刚触发破右侧信号（提醒核查）
@@ -535,31 +571,35 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       }
     });
 
-    // 停牌/跌停暂无法卖出的待清仓位继续占用槽位；正常可卖清仓位在 09:31 先卖后释放槽位
+    // 铁律：所有已勾选持有的仓位（包含待卖未取消勾选的仓位）均实占槽位；只有卖完取消勾选“我已持有”后才释放空槽！
     const lockedExitCount = mustSell.filter(x => x.sellBlocked).length;
-    const occupiedAfterMorningSells = continuingHold.length + lockedExitCount;
-    const freeSlots = Math.max(0, maxSlots - occupiedAfterMorningSells);
+    const occupiedSlots = continuingHold.length + mustSell.length;
+    const freeSlots = Math.max(0, maxSlots - occupiedSlots);
+    const pendingReleaseSlots = mustSell.filter(x => !x.sellBlocked).length;
 
-    // 筛选未持有、右侧且溢价/估值合格的候选，按后端全精度 slot_rank 排序后按 freeSlots 截断
-    const rawBuyCands = poles
+    const rawBuyCands = lockReason ? [] : poles
       .filter(p => {
         const h = holds[p.code];
-        return !(h && h.held) && p.is_right_side && p.scheme_b && p.scheme_b.premium_ok;
+        return !(h && h.held) && p.is_right_side && p.scheme_b && p.scheme_b.premium_ok && p.scheme_b.status !== 'signal_unknown';
       })
       .sort((a, b) => (a.slot_rank || 99) - (b.slot_rank || 99));
 
     const approvedBuys = rawBuyCands.slice(0, freeSlots);
-    const overflowWaitlist = rawBuyCands.slice(freeSlots);
+    const pendingAfterExitBuys = rawBuyCands.slice(freeSlots, freeSlots + pendingReleaseSlots);
+    const overflowWaitlist = rawBuyCands.slice(freeSlots + pendingReleaseSlots);
 
     return {
       maxSlots,
+      lockReason,
       mustSell,
       backendExits,
       continuingHold,
       lockedExitCount,
-      occupiedAfterMorningSells,
+      occupiedSlots,
       freeSlots,
+      pendingReleaseSlots,
       approvedBuys,
+      pendingAfterExitBuys,
       overflowWaitlist,
     };
   }
@@ -620,11 +660,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const html = [];
     const whenTxt = execDayPhrase();
 
-    if(LOAD_ERROR){
+    if(plan.lockReason){
       html.push(`<div class="bn warn"><div class="bm">
-        <div class="bk">DATA REFRESH FAILED · 刷新异常已锁定下单区</div>
-        <div class="bt">未能同步最新云端快照，屏幕下方为旧数据（已置灰防误单）</div>
-        <div class="bs">原因：${esc(LOAD_ERROR)}。请点击右上角「↻ 刷新」或检查「⚙ 连接」中的 GitHub 只读口令。</div>
+        <div class="bk">SNAPSHOT LOCKED · 数据未就绪或已过期，已锁定自动新买单</div>
+        <div class="bt">当前屏幕快照非当日有效执行指令，已自动禁止放行新买单</div>
+        <div class="bs">原因：${esc(plan.lockReason)}。请点击右上角「↻ 刷新」或检查「⚙ 连接」与 GitHub Actions 巡检状态（已持仓待清仓提醒仍保持可见）。</div>
       </div></div>`);
     }
 
@@ -632,9 +672,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(plan.mustSell.length){
       const itemsTxt = plan.mustSell.map(x => `${esc(x.pole.name)} → 卖所持 ${esc(x.carrier)}${x.sellBlocked?' [停牌/锁板占槽中]':''}`).join('、');
       html.push(`<div class="bn sell"><div class="bm">
-        <div class="bk">PRIORITY #1 · 待清仓持仓置顶追踪</div>
+        <div class="bk">PRIORITY #1 · 待清仓持仓置顶追踪（未取消勾选前继续占槽）</div>
         <div class="bt">${esc(whenTxt)}优先清仓：${itemsTxt}</div>
-        <div class="bs">主标处于非右侧，09:31–10:00 无条件全额卖出（不受溢价限制）。<b>券商确认全部成交后，请取消该卡片左下角「我已持有」勾选以释放槽位</b>；若今日停牌/跌停未成交，勾选「未卖完占槽」将持续为您锁定提醒。</div>
+        <div class="bs">主标处于非右侧，09:31–10:00 无条件全额卖出（不受溢价限制）。<b>在您于券商确认全部成交并取消卡片左下角「我已持有」勾选前，系统不会提前释放槽位或放行递补买单</b>；若停牌/跌停未成交可勾选「未卖完占槽」标注原因。</div>
       </div></div>`);
     }
 
@@ -657,7 +697,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code, name:p.name, max_buy_limit:p.scheme_b.max_buy_limit};
           return `${esc(rec.code)} ${esc(rec.name)}${rec.max_buy_limit?` (≤${fmt(rec.max_buy_limit,3)})`:''}`;
         }).join('、')}</div>
-        <div class="bs">已扣除您的实盘持仓与锁板仓，严格不超 5 槽上限；09:31–10:00 先卖破位仓与所需 511580 回款到账，再按下方瀑布计算器挂限价单（绝不动第二层红利 515180）。</div>
+        <div class="bs">已扣除您当前所有已勾选持仓，严格不超 5 槽上限；09:31–10:00 先卖所需 511580 回款到账，再按下方瀑布计算器挂限价单（绝不动第二层红利 515180）。</div>
+      </div></div>`);
+    }
+
+    // 3b. 待卖持仓成交释放槽位后可递补的候选（未取消“我已持有”前绝不提前放行买单！）
+    if(plan.pendingAfterExitBuys.length){
+      html.push(`<div class="bn info"><div class="bm">
+        <div class="bk">AWAITING EXIT CONFIRMATION · 待卖成交释放空槽后可递补</div>
+        <div class="bt">清仓成交并取消「我已持有」勾选后可递补：${plan.pendingAfterExitBuys.map(p=>`${esc(p.name)} (第${p.slot_rank}顺位)`).join('、')}</div>
+        <div class="bs">当前待卖仓位尚未取消「我已持有」，为防止卖出失败时提前超买，以上候选暂按 0 股锁定；确认卖单成交后取消对应待卖卡片勾选，系统将立即核准空槽与下单股数。</div>
       </div></div>`);
     }
 
@@ -722,10 +771,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const totalSells = plan.mustSell.length + plan.backendExits.length;
     const newBuysCnt = plan.approvedBuys.filter(p => p.scheme_b.status === 'buy_new').length;
 
-    if(totalSells > 0){
+    if(plan.lockReason){
+      if(totalSells > 0) hero.classList.add('urgent-sell');
+      $('heroTitle').textContent = totalSells > 0
+        ? `快照已锁定（新买暂停）· 仍有 ${totalSells} 笔待核查/清仓`
+        : '当前快照已过期或未同步 · 新买单已自动锁定';
+      $('heroSub').textContent = `${plan.lockReason}。请点击右上角「↻ 刷新」同步最新数据后再执行新开仓。`;
+    } else if(totalSells > 0){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `${whenTxt}有 ${totalSells} 笔破右侧需清仓` + (newBuysCnt ? `，另有 ${newBuysCnt} 笔核准可买` : '');
-      $('heroSub').textContent = '请在 09:31–10:00 优先卖出破右侧持仓（确认成交后取消卡片“我已持有”勾选），再按下方统一计算器执行新仓与 511580 归集。';
+      $('heroTitle').textContent = `${whenTxt}有 ${totalSells} 笔破右侧需清仓` + (newBuysCnt ? `，另有 ${newBuysCnt} 笔当前空槽可买` : '');
+      $('heroSub').textContent = '请在 09:31–10:00 优先卖出破右侧持仓（确认成交并取消卡片“我已持有”勾选后再释放空槽），再按下方统一计算器执行新仓与 511580 归集。';
     } else if(newBuysCnt > 0){
       hero.classList.add('urgent-buy');
       $('heroTitle').textContent = `${whenTxt}有 ${newBuysCnt} 笔核准可建仓（严格受 5 槽上限约束）`;
@@ -738,14 +793,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       $('heroSub').textContent = `右侧队列：${rsPoles.map(p=>`${p.name}(${p.temp}${p.slot_overflow?'·满5槽候补':(p.scheme_b.premium_ok?'':'·拦截')})`).join('、')}。已建仓者继续持有（中途高溢价不强卖），未建仓且在可开槽位内者见下方计算器。`;
     }
 
-    // 5-slot pips: reflect locked exits + continuing holds + approved buys cleanly
+    // 5-slot pips: ALL currently held poles (mustSell + continuingHold) occupy slots until exit unchecked!
     const pips = [];
     const slotItems = [];
-    plan.mustSell.filter(x => x.sellBlocked).forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳锁':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 停牌/锁板待卖占槽` }));
+    plan.mustSell.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳卖':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 待清仓占槽中（卖完取消勾选后释放）` }));
     plan.continuingHold.forEach(x => slotItems.push({ cls: 'pip hold', lbl: x.pole.code==='QQQ'?'纳持':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 实盘持有中` }));
     plan.approvedBuys.forEach(p => slotItems.push({ cls: 'pip on', lbl: p.code==='QQQ'?'纳指':p.name.slice(0,2), tip: `${p.name} 核准可买(顺位#${p.slot_rank})` }));
-    // If user hasn't ticked local holdings yet, show theoretical top actionable slots
-    if(myHoldCount === 0 && slotItems.length === 0){
+    if(!plan.lockReason && myHoldCount === 0 && slotItems.length === 0){
       rsPoles.filter(p => p.in_top_slots).slice(0, plan.maxSlots).forEach(p => {
         slotItems.push({ cls: 'pip on', lbl: p.code==='QQQ'?'纳指':p.name.slice(0,2), tip: `${p.name} 理论顺位#${p.slot_rank}` });
       });
@@ -756,7 +810,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       else pips.push(`<div class="pip">空槽${i+1}</div>`);
     }
     $('slotPips').innerHTML = pips.join('');
-    $('slotLabel').textContent = `实盘已勾选持有 ${myHoldCount} 只（早盘卖出后占 ${plan.occupiedAfterMorningSells}/${plan.maxSlots} 槽 · 剩余空槽 ${plan.freeSlots} 个）`;
+    $('slotLabel').textContent = `实盘已占 ${plan.occupiedSlots}/${plan.maxSlots} 槽` +
+      (plan.mustSell.length ? `（含 ${plan.mustSell.length} 笔待卖未释放）` : '') +
+      ` · 当前立即可用空槽 ${plan.freeSlots} 个`;
 
     const cp = DATA.support && DATA.support.cash_pool;
     $('statStrip').innerHTML = `
@@ -770,7 +826,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   function badgeClass(st){
     if(st==='buy_new' || st==='hold_right_side') return 'buy';
     if(st==='sell_exit') return 'sell';
-    if(st==='blocked_premium' || st==='blocked_valuation_stale' || st==='overflow_slot') return 'warn';
+    if(st==='blocked_premium' || st==='blocked_valuation_stale' || st==='overflow_slot' || st==='signal_unknown') return 'warn';
     return 'flat';
   }
 
@@ -787,6 +843,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
   function renderPoles(plan){
     const holds = getHoldings();
+    const pendingSet = new Set(plan.pendingAfterExitBuys.map(p => p.code));
     const overflowSet = new Set(plan.overflowWaitlist.map(p => p.code));
 
     const cards = (DATA.poles || []).map(p => {
@@ -795,6 +852,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const isHeld = !!h.held;
       const carrier = defaultCarrierForPole(p, h);
       const isMustSell = isHeld && !p.is_right_side;
+      const isPendingExitSlot = pendingSet.has(p.code);
       const isUserOverflow = overflowSet.has(p.code);
 
       const isUsd = p.currency === 'USD';
@@ -819,7 +877,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(isMustSell){
         recHtml = `<div class="rec-strip sell">
           🔴 <b>待清仓提示：请卖出实盘持有的 ${esc(carrier)}</b><br>
-          <span class="dm">主标处于非右侧，无视折溢价全额卖出；成交后请取消下方「我已持有」勾选。</span>
+          <span class="dm">主标处于非右侧，无视折溢价全额卖出；券商成交后请取消下方「我已持有」勾选以释放槽位。</span>
+        </div>`;
+      } else if(sb.status === 'signal_unknown'){
+        recHtml = `<div class="rec-strip warn">
+          ⚠️ <b>双源缺失 · 本极信号未知（已隔离）</b><br>
+          <span class="dm">${esc(sb.premium_note || 'K线与官方API同时不可用，请人工复核该极')}</span>
         </div>`;
       } else if(p.peer_pool){
         const peers = p.peer_pool.peers || [];
@@ -830,6 +893,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           recHtml = `<div class="rec-strip muted">
             💤 <b>当前非右侧空仓观望 · 禁止买入</b><br>
             <span>${infoTxt}（仅供静态观察）</span>
+          </div>`;
+        } else if(plan.lockReason && !isHeld){
+          recHtml = `<div class="rec-strip warn">
+            🔒 <b>快照已过期/未同步 · 暂停自动开仓</b><br>
+            <span class="dm">请刷新同步当日最新信号后再判断是否建仓。</span>
+          </div>`;
+        } else if(isPendingExitSlot){
+          recHtml = `<div class="rec-strip warn">
+            ⏳ <b>待卖持仓释放空槽后可递补（暂锁 0 股）</b><br>
+            <span class="dm">请先卖出破位仓并取消其「我已持有」勾选，确认释放空槽后再买 ${refPeer?esc(refPeer.code):'--'}。</span>
           </div>`;
         } else if(isUserOverflow || p.slot_overflow){
           recHtml = `<div class="rec-strip warn">
@@ -881,8 +954,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         </label>`;
       }
 
-      const topBadgeCls = isMustSell ? 'sell' : (isUserOverflow ? 'warn' : badgeClass(sb.status));
-      const topBadgeTxt = isMustSell ? `待清仓 ${carrier}` : (isUserOverflow ? `满5槽候补` : sb.status_label);
+      const topBadgeCls = isMustSell ? 'sell' : ((plan.lockReason && !isHeld && p.is_right_side) ? 'warn' : ((isPendingExitSlot || isUserOverflow) ? 'warn' : badgeClass(sb.status)));
+      const topBadgeTxt = isMustSell ? `待清仓 ${carrier}` : ((plan.lockReason && !isHeld && p.is_right_side) ? '快照过期·已锁定' : (isPendingExitSlot ? '待卖释放后递补' : (isUserOverflow ? `满5槽候补` : sb.status_label)));
       const sparkMeta = isUsd
         ? `QQQ(${esc((p.trade_date||'').slice(5))}) 近90日 · ${p.is_right_side?'绿虚线=退出线':'蓝虚线=突破线'}`
         : `近90日 · ${p.is_right_side?'绿虚线=退出线':'蓝虚线=78日突破线'}`;
@@ -956,10 +1029,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     document.querySelectorAll('input[data-hold-code]').forEach(el => {
       el.addEventListener('change', e => {
         const code = e.target.dataset.holdCode;
+        const checked = e.target.checked;
+        if(!checked){
+          updateHolding(code, { held: false, carrier: '', sellBlocked: false });
+          return;
+        }
         const p = (DATA.poles || []).find(x => x.code === code);
-        const cur = getHoldings()[code];
-        const carrier = p ? defaultCarrierForPole(p, cur) : code;
-        updateHolding(code, { held: e.target.checked, carrier });
+        const carrier = p ? defaultCarrierForPole(p, { held: false, carrier: '' }) : code;
+        updateHolding(code, { held: true, carrier });
       });
     });
     document.querySelectorAll('select[data-carrier-pole]').forEach(el => {
@@ -986,6 +1063,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const staleHint = staleRef ? `（历史上次有效记录：净值日 ${esc(staleRef.official_nav_date)} 公允 ${fmt(staleRef.fair_value,4)}，已停用禁作今日限价）` : '';
       $('oilFormula').textContent = `今日未能取齐原油三兄弟有效估值或隔夜美油/汇率数据，已自动冻结今日自动买单限价${staleHint}。如需核验请使用下方手动测算框。`;
       $('oilPeersWrap').innerHTML = '';
+      if($('simOilNav').value) recalcSimOil();
       return;
     }
 
@@ -1062,12 +1140,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const lim = Math.floor(fv * 1.03 * 1000) / 1000;
     const prem = (mkt > 0 && fv > 0) ? ((mkt / fv - 1) * 100) : null;
     const ok = prem !== null && prem <= 3.0001;
-    $('simOilOut').innerHTML = `手算公允估值 <b>${fv.toFixed(4)}</b> ｜ <b>最高买入限价 (103%) = ${lim.toFixed(3)} 元</b>` +
+    const isFrozen = Boolean((DATA && DATA.oil_peer_pool && DATA.oil_peer_pool.stale_error) || snapshotLockReason());
+    const frozenPrefix = isFrozen ? '<span class="warn">⚠️ <b>手工历史试算参考</b>（当前自动估值已冻结/过期，本栏结果非自动核准限价，请自行核实隔夜美油后使用）</span><br>' : '';
+    $('simOilOut').innerHTML = frozenPrefix + `手算公允估值 <b>${fv.toFixed(4)}</b> ｜ <b>最高买入限价 (103%) = ${lim.toFixed(3)} 元</b>` +
       (prem !== null ? ` ｜ 当前盘口估溢价 <b class="${ok?'dn':'warn'}">${fmtSigned(prem,2)} (${ok?'≤ 3% 放行':'超 3% 禁追高'})</b>` : '');
   }
 
   /**
-   * 瀑布式逐笔扣减计算器 + 红利 30% 实盘差额直算（P0-6 & P2-2 修复）：
+   * 瀑布式逐笔扣减计算器 + 独立红利 30% 单向差额直算（v2.2 P0-6 彻底修复）：
+   *   1. 早盘 511580 手数留空绝不当作无限大（∞），余额未填前绝不放行需要卖 511580 的超额买单；
+   *   2. 尾盘红利计算器使用独立 14:50 实盘余额与单向方向（加档只买/减档只卖/清仓），绝不因勾选上午“我已持有”而把已花现金重复算给红利！
    */
   function renderCalc(plan){
     if(!DATA){ return; }
@@ -1076,13 +1158,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const cashRaw = $('inpAvailCash').value.trim();
     const initCash = cashRaw === '' ? 0 : Number(cashRaw);
     const poolLotsRaw = $('inpPoolLots').value.trim();
-    const hasPoolCap = poolLotsRaw !== '';
-    const initPoolLots = hasPoolCap ? Math.max(0, Math.floor(Number(poolLotsRaw) || 0)) : Infinity;
+    const poolLotsNum = Number(poolLotsRaw);
+    const poolLotsValid = poolLotsRaw !== '' && Number.isFinite(poolLotsNum) && poolLotsNum >= 0;
+    const initPoolLots = poolLotsValid ? Math.floor(poolLotsNum) : 0;
     const poolPx = Number($('inpPoolPx').value);
     const hasPoolPx = Number.isFinite(poolPx) && poolPx > 10;
     const poolLotNetRmb = hasPoolPx ? poolPx * 100 * (1 - 0.00015) : 0;
 
-    $('slotBudgetHint').textContent = `剩余可新开槽位：${plan.freeSlots} / ${plan.maxSlots}`;
+    $('slotBudgetHint').textContent = `当前可用空槽：${plan.freeSlots} / ${plan.maxSlots}`;
 
     if(!eqRaw || !Number.isFinite(eqWan) || eqWan <= 0 || !Number.isFinite(initCash) || initCash < 0){
       $('calcAlert').style.display = 'block';
@@ -1091,10 +1174,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       $('hlCalcOut').textContent = '等待上方输入有效全账户总净值...';
       return;
     }
-    $('calcAlert').style.display = hasPoolPx ? 'none' : 'block';
-    if(!hasPoolPx){
-      $('calcAlert').textContent = '⚠️ 当前未取到 511580 现金池有效报价，如需计算卖 511580 手数请手动填入 511580 参考价（约 110 元/份）。';
+
+    const alerts = [];
+    if(plan.lockReason) alerts.push(`🔒 ${plan.lockReason}，所有自动新买单已按 0 股锁定。`);
+    if(!poolLotsValid && plan.approvedBuys.length > 0){
+      alerts.push('⚠️ 请先填写「早盘 511580 可卖持仓（手）」（若无 511580 填 0）；留空不再视作无限余额，暂仅按已填可用现金测算。');
     }
+    if(!hasPoolPx){
+      alerts.push('⚠️ 当前未取到 511580 现金池有效报价，如需计算卖 511580 手数请手动填入 511580 参考价（约 110 元/份）。');
+    }
+    $('calcAlert').style.display = alerts.length ? 'block' : 'none';
+    $('calcAlert').textContent = alerts.join(' ｜ ');
 
     const equityRmb = eqWan * 10000;
     const hlCapWan = (equityRmb * 0.30) / 10000;
@@ -1106,13 +1196,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     const holds = getHoldings();
     const approvedMap = new Map(plan.approvedBuys.map((p, idx) => [p.code, idx + 1]));
+    const pendingSet = new Set(plan.pendingAfterExitBuys.map(p => p.code));
     const overflowSet = new Set(plan.overflowWaitlist.map(p => p.code));
 
-    // 按优先级排序展示：1. 待清仓 -> 2. 核准可买(按顺位扣款) -> 3. 已持有 -> 4. 满5槽候补 -> 5. 拦截/非右侧
     const orderedPoles = [...(DATA.poles || [])].sort((a, b) => {
       const ha = holds[a.code], hb = holds[b.code];
-      const sa = (ha && ha.held && !a.is_right_side) ? 0 : (approvedMap.has(a.code) ? 1 : ((ha && ha.held) ? 2 : (overflowSet.has(a.code) ? 3 : (a.is_right_side ? 4 : 5))));
-      const sb = (hb && hb.held && !b.is_right_side) ? 0 : (approvedMap.has(b.code) ? 1 : ((hb && hb.held) ? 2 : (overflowSet.has(b.code) ? 3 : (b.is_right_side ? 4 : 5))));
+      const sa = (ha && ha.held && !a.is_right_side) ? 0 : (approvedMap.has(a.code) ? 1 : (pendingSet.has(a.code) ? 2 : ((ha && ha.held) ? 3 : (overflowSet.has(a.code) ? 4 : (a.is_right_side ? 5 : 6)))));
+      const sb = (hb && hb.held && !b.is_right_side) ? 0 : (approvedMap.has(b.code) ? 1 : (pendingSet.has(b.code) ? 2 : ((hb && hb.held) ? 3 : (overflowSet.has(b.code) ? 4 : (b.is_right_side ? 5 : 6)))));
       if(sa !== sb) return sa - sb;
       return (a.slot_rank || 99) - (b.slot_rank || 99);
     });
@@ -1124,6 +1214,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const carrier = defaultCarrierForPole(p, h);
       const isMustSell = isHeld && !p.is_right_side;
       const isApproved = approvedMap.has(p.code);
+      const isPendingExit = pendingSet.has(p.code);
       const isOverflow = overflowSet.has(p.code) || p.slot_overflow;
 
       const rec = sb.recommended_exec;
@@ -1135,8 +1226,6 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       const bud = equityRmb * (p.budget_pct / 100);
       const feeRate = (p.code === '159915' || p.code === '518880') ? 0.00045 : 0.0008;
-
-      // 严格人民币委托价防线（P2-2 & P0-6：有限价时按委托限价计费预占，确保即使顶格成交也绝不超预算！）
       const orderPx = Number.isFinite(cnyLimPx) && cnyLimPx > 0 ? cnyLimPx : cnyMktPx;
       const validCnyOrder = Boolean(cnyCode && cnyCode !== 'QQQ' && Number.isFinite(orderPx) && orderPx > 0);
 
@@ -1146,22 +1235,30 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       if(isMustSell){
         statusBadge = `<span class="badge sell">待清仓 (${esc(carrier)})</span>`;
-        actionCell = `<b class="dn">全额清仓 ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(锁板占槽)</span>':''}`;
+        actionCell = `<b class="dn">全额清仓 ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(锁板占槽)</span>':' <span class="dm">(占槽至卖完)</span>'}`;
         poolCell = `<span class="dn">回款归集 511580</span>`;
       } else if(isHeld && p.is_right_side){
         statusBadge = `<span class="badge buy">实盘持有中 (${esc(carrier)})</span>`;
         actionCell = `<span class="dm">继续持有 · 0 股</span>`;
+      } else if(plan.lockReason){
+        statusBadge = `<span class="badge warn">快照锁定</span>`;
+        actionCell = `<span class="warn">已锁定 · 0 股</span>`;
       } else if(isApproved){
         if(!validCnyOrder){
           statusBadge = `<span class="badge warn">缺人民币有效报价</span>`;
           actionCell = `<span class="warn">缺数据暂停</span>`;
         } else {
-          const maxSpendable = remCash + (hasPoolPx ? (Number.isFinite(remPoolLots) ? remPoolLots * poolLotNetRmb : 1e12) : 0);
+          const poolRmbAvail = (poolLotsValid && hasPoolPx) ? (remPoolLots * poolLotNetRmb) : 0;
+          const maxSpendable = remCash + poolRmbAvail;
           const effBud = Math.min(bud, maxSpendable);
           const shares = Math.floor(effBud / (orderPx * (1 + feeRate) * 100)) * 100;
           if(shares <= 0){
-            actionCell = `<span class="warn">可用资金不足1手 · 0 股</span>`;
-            poolCell = hasPoolPx ? `<span class="warn">现金+511580已耗尽</span>` : `<span class="warn">请填511580价或补现</span>`;
+            actionCell = !poolLotsValid
+              ? `<span class="warn">待填511580手数 · 0 股</span>`
+              : `<span class="warn">可用资金不足1手 · 0 股</span>`;
+            poolCell = !poolLotsValid
+              ? `<span class="warn">请填511580手数(无仓填0)</span>`
+              : (hasPoolPx ? `<span class="warn">现金+511580已耗尽</span>` : `<span class="warn">请填511580价或补现</span>`);
           } else {
             const outlay = shares * orderPx * (1 + feeRate);
             let sellLots = 0;
@@ -1170,13 +1267,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             } else {
               const shortfall = outlay - remCash;
               remCash = 0;
-              sellLots = poolLotNetRmb > 0 ? Math.ceil(shortfall / poolLotNetRmb) : 0;
-              if(Number.isFinite(remPoolLots)) sellLots = Math.min(sellLots, remPoolLots);
-              if(Number.isFinite(remPoolLots)) remPoolLots -= sellLots;
+              sellLots = poolLotNetRmb > 0 ? Math.min(remPoolLots, Math.ceil(shortfall / poolLotNetRmb)) : 0;
+              remPoolLots -= sellLots;
               const raised = sellLots * poolLotNetRmb;
               remCash = Math.max(0, raised - shortfall);
             }
-            const truncNote = (effBud + 100 < bud) ? ` <span class="warn" style="font-size:11px">(按余钱截断)</span>` : '';
+            const truncNote = (effBud + 100 < bud)
+              ? (!poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580仅用现金)</span>` : ` <span class="warn" style="font-size:11px">(按余钱截断)</span>`)
+              : '';
             actionCell = `<b>买 ${shares.toLocaleString()} 股</b> (${esc(cnyCode)})${truncNote}`;
             if(p.code === '501018' && shares >= 300){
               const part = Math.floor(shares / 300) * 100;
@@ -1188,6 +1286,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
               : `<span class="dn">扣可用现金 (剩¥${Math.round(remCash).toLocaleString()})</span>`;
           }
         }
+      } else if(isPendingExit){
+        statusBadge = `<span class="badge warn">待卖释放后递补</span>`;
+        actionCell = `<span class="warn">待卖确认前 · 0 股</span>`;
+        poolCell = `<span class="dm">先清仓并取消勾选</span>`;
       } else if(isOverflow){
         statusBadge = `<span class="badge warn">满5槽顺延候补</span>`;
         actionCell = `<span class="warn">满5槽限额 · 0 股</span>`;
@@ -1218,43 +1320,62 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     });
     $('calcBody').innerHTML = rows.join('');
 
-    // 第二层红利 MA30 尾盘 (14:51–14:55) 差额直算（严格承接上午趋势买单扣减后的剩余现金与 511580！）
-    const hlTierStr = $('inpHlTier').value;
+    // 第二层红利 MA30 尾盘 (14:51–14:55) 独立单向差额直算（绝不读取早盘现金/511580，勾选上午已持有绝不凭空多钱！）
+    const hlDir = $('inpHlDir').value;
+    const hlTierNum = Number($('inpHlTier').value);
     const hlShares = Math.max(0, Math.floor(Number($('inpHlShares').value) || 0));
     const hlPx = Number($('inpHlPx').value);
+    const hlCashRaw = $('inpHlCash').value.trim();
+    const hlPoolLotsRaw = $('inpHlPoolLots').value.trim();
+    const hlCashNum = Number(hlCashRaw);
+    const hlPoolLotsNum = Number(hlPoolLotsRaw);
+    const hlCashValid = hlCashRaw !== '' && Number.isFinite(hlCashNum) && hlCashNum >= 0;
+    const hlPoolValid = hlPoolLotsRaw !== '' && Number.isFinite(hlPoolLotsNum) && hlPoolLotsNum >= 0;
     const curHlVal = (Number.isFinite(hlPx) && hlPx > 0) ? hlShares * hlPx : 0;
+    const hlFee = 0.00045;
 
-    if(hlTierStr === ''){
-      $('hlCalcOut').innerHTML = `日常无红利调档时无需操作（当前持有 ${hlShares.toLocaleString()} 股 515180，市值约 <b>${(curHlVal/10000).toFixed(2)} 万元</b>；上午趋势买单预占后剩余可用现金约 <b>¥${Math.round(remCash).toLocaleString()}</b>${Number.isFinite(remPoolLots)?`，剩余 511580 <b>${remPoolLots} 手</b>`:''}）。`;
+    if(hlDir === ''){
+      $('hlCalcOut').innerHTML = `日常无红利调档时无需操作（当前持有 ${hlShares.toLocaleString()} 股 515180，市值约 <b>${(curHlVal/10000).toFixed(2)} 万元</b>）。尾盘调档日请先选择信号方向并按 14:50 券商实盘余额独立填写。`;
     } else if(!Number.isFinite(hlPx) || hlPx <= 0){
       $('hlCalcOut').textContent = '请输入有效的 515180 参考价（元/股）。';
-    } else {
-      const tierNum = Number(hlTierStr);
-      const tgtVal = equityRmb * 0.075 * tierNum;
+    } else if(hlDir === 'clear'){
+      if(hlShares <= 0){
+        $('hlCalcOut').innerHTML = `✅ 当前已空仓 0 股 515180，无需操作。`;
+      } else {
+        $('hlCalcOut').innerHTML = `🔴 <b>14:51–14:55 清仓 0 档</b>：请全额单向卖出 <b>${hlShares.toLocaleString()} 股</b> 515180（预计回款 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，14:56 前将回款归集买回 511580）。`;
+      }
+    } else if(hlDir === 'add'){
+      const tgtVal = equityRmb * 0.075 * hlTierNum;
       const diffVal = tgtVal - curHlVal;
-      const hlFee = 0.00045;
-      if(tierNum === 0 && hlShares > 0){
-        $('hlCalcOut').innerHTML = `🔴 <b>14:51–14:55 清仓 0 档</b>：请全额卖出 <b>${hlShares.toLocaleString()} 股</b> 515180（预计回款 ¥${Math.round(curHlVal*(1-hlFee)).toLocaleString()}，14:56 前归集买回 511580）。`;
-      } else if(Math.abs(diffVal) < hlPx * 100){
-        $('hlCalcOut').innerHTML = `✅ 当前持有 515180 市值 <b>¥${Math.round(curHlVal).toLocaleString()}</b> 与 ${tierNum} 档理论目标 <b>¥${Math.round(tgtVal).toLocaleString()}</b> 差额不足 1 手，今日无需调仓。`;
-      } else if(diffVal > 0){
-        // 加档只买不卖，且绝不强平第一层趋势仓！受上午趋势扣减后的剩余资金硬约束
-        const availForHl = remCash + (hasPoolPx ? (Number.isFinite(remPoolLots) ? remPoolLots * poolLotNetRmb : 1e12) : 0);
+      if(diffVal < hlPx * 100){
+        $('hlCalcOut').innerHTML = `✅ <b>加档日单向铁律（只买不卖）</b>：当前持仓市值 <b>¥${Math.round(curHlVal).toLocaleString()}</b> 已达到或超过 ${hlTierNum} 档理论目标 <b>¥${Math.round(tgtVal).toLocaleString()}</b>，今日买 <b>0 股</b>（严禁在加档日反手卖出）。`;
+      } else if(!hlCashValid || !hlPoolValid){
+        $('hlCalcOut').innerHTML = `<span class="warn">⚠️ <b>请按 14:50 券商 App 实盘余额独立填写「14:50 实盘可用现金」与「14:50 可卖 511580 手数（无仓填0）」</b>，未填实盘余额前暂停测算红利可买股数（绝不复用上午余额，防止重复计算已花资金）。</span>`;
+      } else {
+        const hlCash = hlCashNum;
+        const hlPoolLots = Math.floor(hlPoolLotsNum);
+        const availForHl = hlCash + (hasPoolPx ? hlPoolLots * poolLotNetRmb : 0);
         const idealShares = Math.floor(diffVal / (hlPx * (1 + hlFee) * 100)) * 100;
         const affordableShares = Math.floor(Math.min(diffVal, availForHl) / (hlPx * (1 + hlFee) * 100)) * 100;
         const hlOutlay = affordableShares * hlPx * (1 + hlFee);
-        const needPoolRmb = Math.max(0, hlOutlay - remCash);
-        const sellPoolForHl = (needPoolRmb > 0 && poolLotNetRmb > 0) ? Math.ceil(needPoolRmb / poolLotNetRmb) : 0;
+        const needPoolRmb = Math.max(0, hlOutlay - hlCash);
+        const sellPoolForHl = (needPoolRmb > 0 && poolLotNetRmb > 0) ? Math.min(hlPoolLots, Math.ceil(needPoolRmb / poolLotNetRmb)) : 0;
         const cappedWarn = affordableShares < idealShares
-          ? `<br><span class="warn">⚠️ 受上午趋势舱占资约束（两舱绝不互相强平）：理论差额需买 ${idealShares.toLocaleString()} 股，按实际剩余可用资金截断为 <b>${affordableShares.toLocaleString()} 股</b>（允许少买或 0 成交，绝不卖趋势仓）。</span>`
+          ? `<br><span class="warn">⚠️ 受 14:50 实盘可用余额约束（两舱绝不互相强平）：理论差额需买 ${idealShares.toLocaleString()} 股，按实际余额截断为 <b>${affordableShares.toLocaleString()} 股</b>（允许少买或 0 成交，绝不卖趋势仓）。</span>`
           : '';
-        $('hlCalcOut').innerHTML = `🟢 <b>14:51–14:55 红利加至 ${tierNum} 档 (${(tierNum*7.5).toFixed(1)}%)</b>：理论目标 ¥${Math.round(tgtVal).toLocaleString()} − 现持 ¥${Math.round(curHlVal).toLocaleString()} = 差额 ¥${Math.round(diffVal).toLocaleString()} → ` +
+        $('hlCalcOut').innerHTML = `🟢 <b>14:51–14:55 单向加档至 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()} − 现持 ¥${Math.round(curHlVal).toLocaleString()} = 差额 ¥${Math.round(diffVal).toLocaleString()} → ` +
           `<b>实盘可买 515180 共 ${affordableShares.toLocaleString()} 股</b>` +
-          (sellPoolForHl > 0 ? `（需在 14:55 前先卖 <b>${sellPoolForHl} 手</b> 511580 回款）` : `（直接用剩余可用现金买入）`) +
+          (sellPoolForHl > 0 ? `（需在 14:55 前先卖 <b>${sellPoolForHl} 手</b> 511580 回款）` : (affordableShares > 0 ? `（直接用 14:50 可用现金买入）` : `（14:50 余额不足 1 手）`)) +
           cappedWarn;
+      }
+    } else if(hlDir === 'reduce'){
+      const tgtVal = equityRmb * 0.075 * hlTierNum;
+      const excessVal = curHlVal - tgtVal;
+      if(excessVal < hlPx * 100 || hlShares <= 0){
+        $('hlCalcOut').innerHTML = `✅ <b>减档日单向铁律（只卖不买）</b>：当前持仓市值 <b>¥${Math.round(curHlVal).toLocaleString()}</b> 已低于或等于 ${hlTierNum} 档目标 <b>¥${Math.round(tgtVal).toLocaleString()}</b>，今日卖 <b>0 股</b>（严禁在减档日反手加买）。`;
       } else {
-        const sellShares = Math.min(hlShares, Math.floor(Math.abs(diffVal) / (hlPx * 100)) * 100);
-        $('hlCalcOut').innerHTML = `🟠 <b>14:51–14:55 红利减至 ${tierNum} 档 (${(tierNum*7.5).toFixed(1)}%)</b>：理论目标 ¥${Math.round(tgtVal).toLocaleString()}，请单向卖出 <b>${sellShares.toLocaleString()} 股</b> 515180（14:56 前将回款整手买回 511580）。`;
+        const sellShares = Math.min(hlShares, Math.floor(excessVal / (hlPx * 100)) * 100);
+        $('hlCalcOut').innerHTML = `🟠 <b>14:51–14:55 单向减档至 ${hlTierNum} 档 (${(hlTierNum*7.5).toFixed(1)}%)</b>：目标 ¥${Math.round(tgtVal).toLocaleString()}，请单向卖出 <b>${sellShares.toLocaleString()} 股</b> 515180（14:56 前将回款整手买回 511580）。`;
       }
     }
   }
@@ -1347,10 +1468,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
   function renderAll(){
     if(!DATA) return;
-    $('orderZone').classList.toggle('stale-lock', Boolean(LOAD_ERROR));
+    const plan = buildAccountOrderPlan();
+    $('orderZone').classList.toggle('stale-lock', Boolean(plan.lockReason));
     const modeTag = DATA.run_mode === 'premarket' ? '08:55 盘前原油/QQQ刷新' : '盘后全量巡检';
     $('datePill').textContent = `行情 ${DATA.trade_date} · ${modeTag}`;
-    const plan = buildAccountOrderPlan();
     renderEnginePill();
     renderBanners(plan);
     renderHero(plan);
@@ -1472,11 +1593,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     } catch(err){
       const msg = String(err.message || err);
       if(msg.includes('NEED_TOKEN')){
-        $('heroTitle').textContent = '请点击右上角「⚙ 连接」输入您的私有库只读口令';
-        $('heroSub').textContent = '连接 binbin1555/trendtrader-system 后即可实时同步每日 G1+ 七极右侧信号、纳指12只择低与原油盘前 103% 限价。';
+        LOAD_ERROR = '未连接私有库只读口令 (NEED_TOKEN)';
         $('connectBtn').className = 'pill warn';
         $('connectBtn').textContent = '⚙ 待连接';
-        openModal('新设备首次打开，请粘贴您的 GitHub 只读口令（Contents: Read-only）');
+        if(DATA){
+          renderAll();
+        } else {
+          $('heroTitle').textContent = '请点击右上角「⚙ 连接」输入您的私有库只读口令';
+          $('heroSub').textContent = '连接 binbin1555/trendtrader-system 后即可实时同步每日 G1+ 七极右侧信号、纳指12只择低与原油盘前 103% 限价。';
+        }
+        openModal('新设备首次打开或已清除口令，请粘贴您的 GitHub 只读口令（Contents: Read-only）');
       } else {
         LOAD_ERROR = msg;
         $('connectBtn').className = 'pill bad';
@@ -1501,11 +1627,15 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   if(savedCfg.equityWanRaw !== undefined && savedCfg.equityWanRaw !== '') $('inpEquityWan').value = savedCfg.equityWanRaw;
   if(savedCfg.availCashRaw !== undefined) $('inpAvailCash').value = savedCfg.availCashRaw;
   if(savedCfg.poolLotsRaw !== undefined) $('inpPoolLots').value = savedCfg.poolLotsRaw;
-  if(savedCfg.hlTier !== undefined) $('inpHlTier').value = savedCfg.hlTier;
+  if(savedCfg.hlDir !== undefined) $('inpHlDir').value = savedCfg.hlDir;
+  if(savedCfg.hlTier !== undefined && savedCfg.hlTier !== '') $('inpHlTier').value = savedCfg.hlTier;
   if(savedCfg.hlSharesRaw !== undefined) $('inpHlShares').value = savedCfg.hlSharesRaw;
+  if(savedCfg.hlCashRaw !== undefined) $('inpHlCash').value = savedCfg.hlCashRaw;
+  if(savedCfg.hlPoolLotsRaw !== undefined) $('inpHlPoolLots').value = savedCfg.hlPoolLotsRaw;
 
-  ['inpEquityWan','inpAvailCash','inpPoolLots','inpHlTier','inpHlShares'].forEach(id => {
-    $(id).addEventListener('input', ()=>{ saveCfg(); saveGhState(); if(DATA) renderCalc(buildAccountOrderPlan()); });
+  ['inpEquityWan','inpAvailCash','inpPoolLots','inpHlDir','inpHlTier','inpHlShares','inpHlCash','inpHlPoolLots'].forEach(id => {
+    const evType = $(id).tagName === 'SELECT' ? 'change' : 'input';
+    $(id).addEventListener(evType, ()=>{ saveCfg(); saveGhState(); if(DATA) renderCalc(buildAccountOrderPlan()); });
   });
   $('inpPoolPx').addEventListener('input', ()=>{ $('inpPoolPx').dataset.userEdited = '1'; if(DATA) renderCalc(buildAccountOrderPlan()); });
   $('inpHlPx').addEventListener('input', ()=>{ $('inpHlPx').dataset.userEdited = '1'; if(DATA) renderCalc(buildAccountOrderPlan()); });
