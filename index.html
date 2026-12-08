@@ -361,7 +361,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <p id="bhSummary" class="dm" style="font-size:12.5px;margin:0 0 10px"></p>
     <div class="oil-grid" id="bhGrid"></div>
     <div class="oil-formula" id="bhRuleNote" style="margin-top:8px">
-      <b>冻结纪律（v2.6）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 三锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高）时，<b>只动用 511580 短债闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，每批间隔 ≥40 交易日或再深跌 5%，绝不卖黄金/美股/红利老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞并吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
+      <b>冻结纪律（v2.6）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 三锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高）时，<b>绝对第 1 优先动用 511580 短债闲钱</b>（优先于红利加仓与常规趋势买单）分 3 批（<b>20% → 40% → 60%</b>，每批间隔 ≥40 交易日或再深跌 5%，绝不卖黄金/美股/红利老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞并吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
     </div>
   </details>
 
@@ -1218,11 +1218,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
 
     const buyParts = [];
-    if(hlHasPosBuy){
-      buyParts.push(`<b>515180</b> 红利ETF[优先#1] <b>${hlBuyDispSh.toLocaleString()}股</b> (参考${fmt(exec.hlRes.px,3)})`);
-    }
     if(bhHasBuy && plan.bh){
-      buyParts.push(`<b>159915</b> 创业板ETF[🐻熊底猎手第${plan.bh.next_tranche_num||1}/3批·目标全账${fmt(plan.bh.target_equity_pct,0)}%] (请发截图用 order_planner.py 算单记账)`);
+      buyParts.push(`<b>159915</b> 创业板ETF[🐻熊底猎手绝对优先#1·第${plan.bh.next_tranche_num||1}/3批·目标全账${fmt(plan.bh.target_equity_pct,0)}%] (请发截图用 order_planner.py 算单记账)`);
+    }
+    if(hlHasPosBuy){
+      buyParts.push(`<b>515180</b> 红利ETF[顺位#2] <b>${hlBuyDispSh.toLocaleString()}股</b> (参考${fmt(exec.hlRes.px,3)})`);
     }
     exec.positiveTrendBuys.forEach(b => {
       const lim = b.isLimit ? ` ≤${fmt(b.orderPx,3)}` : ` 参考${fmt(b.orderPx,3)}`;
@@ -1246,10 +1246,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         });
       }
       if(!exec.hlVerified){
+        if(bhHasBuy && plan.bh){
+          steps.push({
+            cls: exec.windowPreviewOnly ? 'wait' : 'buy',
+            title: `${exec.windowPreviewOnly?'预览优先买':'绝对优先#1买入'}：<b>159915</b> 创业板ETF[🐻熊底猎手第${plan.bh.next_tranche_num||1}/3批·目标全账${fmt(plan.bh.target_equity_pct,0)}%]`,
+            note: '五年一遇熊底猎手居绝对第 1 顺位，不受红利接口阻塞；请发持仓截图用 order_planner.py 算单记账',
+          });
+        }
         steps.push({
           cls: 'warn',
-          title: `优先买单待核：红利状态未自动确认（${esc(exec.autoHl.note)}）`,
-          note: '请点右上角「红利看板 ↗」核对今日是否有调档，再在下方下拉框手动选择红利动作以解锁趋势买单与短债归集',
+          title: `红利顺位#2待核：红利状态未自动确认（${esc(exec.autoHl.note)}）`,
+          note: '请点右上角「红利看板 ↗」核对今日是否有调档，再在下方下拉框手动选择红利动作以解锁第3顺位趋势买单与短债归集',
         });
       } else if(exec.balDirty && (rawBuyIntentCount > 0 || exec.initCash > 12000)){
         steps.push({
@@ -1259,7 +1266,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         });
       } else if(waitingBalanceInput){
         const candNames = [];
-        if(exec.hlRes.dir === 'add') candNames.push('<b>515180</b> 红利ETF[优先#1]');
+        if(bhHasBuy && plan.bh) candNames.push(`<b>159915</b> 创业板ETF[🐻熊底猎手绝对优先#1]`);
+        if(exec.hlRes.dir === 'add') candNames.push('<b>515180</b> 红利ETF[顺位#2]');
         plan.approvedBuys.forEach(p => {
           const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code};
           candNames.push(`<b>${esc(rec.code)}</b> ${esc(p.name)}`);
