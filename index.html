@@ -352,6 +352,19 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     </section>
   </div>
 
+  <!-- G1+ Layer 4 Super Bear-Bottom Hunter Relay Protocol -->
+  <details class="fold" id="bhFold">
+    <summary>
+      <span>🐻 第四层战略预案 · 超级熊底猎手大周期接力（159915 创业板ETF · 约5年一遇）</span>
+      <span id="bhBadge" class="badge flat">待同步</span>
+    </summary>
+    <p id="bhSummary" class="dm" style="font-size:12.5px;margin:0 0 10px"></p>
+    <div class="oil-grid" id="bhGrid"></div>
+    <div class="oil-formula" id="bhRuleNote" style="margin-top:8px">
+      <b>冻结纪律（v2.6）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 三锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高）时，<b>只动用 511580 短债闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，每批间隔 ≥40 交易日或再深跌 5%，绝不卖黄金/美股/红利老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞并吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
+    </div>
+  </details>
+
   <!-- G1+ Nasdaq 12-ETF Pool Overview -->
   <details class="fold" id="ndxFold">
     <summary>
@@ -736,10 +749,26 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const continuingHold = [];// 已持有且继续处于右侧（正常占槽）
     const premarketBlocked = []; // QQQ/原油因当日盘前未刷新而暂缓开新仓
 
+    const bh = (DATA && DATA.bear_hunter && typeof DATA.bear_hunter === 'object') ? DATA.bear_hunter : null;
+    const bhActive = Boolean(bh && bh.active && Number(bh.shares || 0) > 0);
+    const bhHandoffExit = Boolean(bhActive && bh.should_handoff_exit);
+    const bhShield = Boolean(bhActive && !bhHandoffExit);
+    const bhBuyReady = Boolean(!lockReason && bh && bh.tranche_buy_ready);
+
     poles.forEach(p => {
       const h = holds[p.code] || { held: false, carrier: '', sellBlocked: false };
       const carrier = defaultCarrierForPole(p, h);
       const unk = isPoleUnknown(p);
+      if(p.code === '159915' && bhActive){
+        if(unk){
+          unknownHold.push({ pole: p, carrier: '159915', carrierMissing: false });
+        } else if(bhHandoffExit){
+          mustSell.push({ pole: p, carrier: '159915', carrierMissing: false, sellBlocked: !!h.sellBlocked, isBearHunterExit: true, bhShares: Number(bh.shares || 0) });
+        } else {
+          continuingHold.push({ pole: p, carrier: '159915', carrierMissing: false, isBearHunterHold: true, bhShares: Number(bh.shares || 0) });
+        }
+        return;
+      }
       if(unk){
         if(h.held) unknownHold.push({ pole: p, carrier, carrierMissing: isCarrierMissing(p, h) });
         return;
@@ -756,12 +785,15 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const lockedExitCount = mustSell.filter(x => x.sellBlocked).length;
     const occupiedSlots = continuingHold.length + mustSell.length + unknownHold.length;
     const freeSlots = Math.max(0, maxSlots - occupiedSlots);
+    const effectiveBhBuy = Boolean(bhBuyReady && (bhActive || (holds['159915'] && holds['159915'].held) || freeSlots > 0));
+    const trendFreeSlots = (effectiveBhBuy && !bhActive && !(holds['159915'] && holds['159915'].held)) ? Math.max(0, freeSlots - 1) : freeSlots;
     const pendingReleaseSlots = mustSell.filter(x => !x.sellBlocked).length;
 
     const rawBuyCands = lockReason ? [] : poles
       .filter(p => {
         const h = holds[p.code];
         if((h && h.held) || isPoleUnknown(p)) return false;
+        if(p.code === '159915' && (bhActive || effectiveBhBuy)) return false;
         if(!(p.is_right_side === true && p.scheme_b && p.scheme_b.premium_ok)) return false;
         if(isOvernightPremarketBlocked(p)){
           premarketBlocked.push(p);
@@ -771,13 +803,18 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       })
       .sort((a, b) => (a.slot_rank || 99) - (b.slot_rank || 99));
 
-    const approvedBuys = rawBuyCands.slice(0, freeSlots);
-    const pendingAfterExitBuys = rawBuyCands.slice(freeSlots, freeSlots + pendingReleaseSlots);
-    const overflowWaitlist = rawBuyCands.slice(freeSlots + pendingReleaseSlots);
+    const approvedBuys = rawBuyCands.slice(0, trendFreeSlots);
+    const pendingAfterExitBuys = rawBuyCands.slice(trendFreeSlots, trendFreeSlots + pendingReleaseSlots);
+    const overflowWaitlist = rawBuyCands.slice(trendFreeSlots + pendingReleaseSlots);
 
     return {
       maxSlots,
       lockReason,
+      bh,
+      bhActive,
+      bhShield,
+      bhHandoffExit,
+      bhBuyReady: effectiveBhBuy,
       mustSell,
       unknownHold,
       backendExits,
@@ -1117,8 +1154,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     const hlBuyDispSh = exec.windowPreviewOnly ? exec.hlRes.previewBuyShares : exec.hlRes.execBuyShares;
     const hlHasPosBuy = hlBuyDispSh > 0;
-    const posBuyCount = (hlHasPosBuy ? 1 : 0) + exec.positiveTrendBuys.length;
-    const rawBuyIntentCount = ((exec.hlVerified && exec.hlRes.dir === 'add' && exec.hlRes.status !== 'unidirectional_zero_buy' && exec.hlRes.status !== 'step_quota_filled') ? 1 : 0) + plan.approvedBuys.length;
+    const bhHasBuy = Boolean(plan.bhBuyReady);
+    const posBuyCount = (hlHasPosBuy ? 1 : 0) + (bhHasBuy ? 1 : 0) + exec.positiveTrendBuys.length;
+    const rawBuyIntentCount = ((exec.hlVerified && exec.hlRes.dir === 'add' && exec.hlRes.status !== 'unidirectional_zero_buy' && exec.hlRes.status !== 'step_quota_filled') ? 1 : 0) + (bhHasBuy ? 1 : 0) + plan.approvedBuys.length;
     const waitingBalanceInput = !exec.poolLotsValid && exec.initCash === 0 && rawBuyIntentCount > 0;
     const dispSweepLots = exec.windowPreviewOnly ? exec.rawSweepLots : exec.execSweepLots;
 
@@ -1167,6 +1205,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const steps = [];
     const sellParts = [];
     plan.mustSell.forEach(x => {
+      if(x.isBearHunterExit){
+        sellParts.push(`<b>159915</b> 创业板ETF[🏆熊底猎手止盈并轨 ${x.bhShares.toLocaleString()}股]`);
+        return;
+      }
       const cTxt = x.carrierMissing ? '<b>(请先在卡片选所持代码)</b>' : `<b>${esc(x.carrier)}</b>`;
       sellParts.push(`${cTxt} ${esc(x.pole.name)}${x.sellBlocked?' [没卖掉]':''}`);
     });
@@ -1178,6 +1220,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const buyParts = [];
     if(hlHasPosBuy){
       buyParts.push(`<b>515180</b> 红利ETF[优先#1] <b>${hlBuyDispSh.toLocaleString()}股</b> (参考${fmt(exec.hlRes.px,3)})`);
+    }
+    if(bhHasBuy && plan.bh){
+      buyParts.push(`<b>159915</b> 创业板ETF[🐻熊底猎手第${plan.bh.next_tranche_num||1}/3批·目标全账${fmt(plan.bh.target_equity_pct,0)}%] (请发截图用 order_planner.py 算单记账)`);
     }
     exec.positiveTrendBuys.forEach(b => {
       const lim = b.isLimit ? ` ≤${fmt(b.orderPx,3)}` : ` 参考${fmt(b.orderPx,3)}`;
@@ -1348,11 +1393,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const cards = (DATA.poles || []).map(p => {
       const sb = p.scheme_b;
       const h = holds[p.code] || { held: false, carrier: '', sellBlocked: false };
-      const isHeld = !!h.held;
+      const isHeld = !!h.held || (p.code === '159915' && plan.bhActive);
       const isUnknown = isPoleUnknown(p);
       const carrierMissing = isCarrierMissing(p, h);
       const carrier = defaultCarrierForPole(p, h);
-      const isMustSell = isHeld && !isUnknown && p.is_right_side === false;
+      const isBhShielded = Boolean(p.code === '159915' && plan.bhShield);
+      const isMustSell = (p.code === '159915' && plan.bhHandoffExit) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
       const isPremarketHold = !isHeld && !isUnknown && p.is_right_side === true && isOvernightPremarketBlocked(p);
       const isPendingExitSlot = pendingSet.has(p.code);
       const isUserOverflow = overflowSet.has(p.code);
@@ -1380,6 +1426,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       if(isUnknown){
         recHtml = `<div class="rec-strip warn">⚠️ <b>数据缺失 · 信号未知</b> · ${isHeld?'请人工核对持仓(不自动卖出)':'先别动'}</div>`;
+      } else if(p.code === '159915' && plan.bhHandoffExit){
+        recHtml = `<div class="rec-strip sell">🏆 <b>熊底猎手破右侧止盈并轨</b> · 全卖 ${(plan.bh.shares||0).toLocaleString()} 股归位 G1+</div>`;
+      } else if(isBhShielded){
+        const bhLbl = (plan.bh && plan.bh.unlocked) ? '🚀 <b>熊底猎手已解锁牛市保护伞</b> · 继续重仓拿稳吃满主升浪' : '🛡️ <b>熊底猎手潜伏死拿中</b> · 未达+50%解锁线前免除破位止损';
+        recHtml = `<div class="rec-strip">${bhLbl}</div>`;
+      } else if(p.code === '159915' && plan.bhBuyReady){
+        recHtml = `<div class="rec-strip">🐻 <b>超级熊底猎手触发第 ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批</b> · 目标全账 ${fmt(plan.bh && plan.bh.target_equity_pct,0)}%</div>`;
       } else if(isMustSell){
         recHtml = carrierMissing
           ? `<div class="rec-strip sell">📤 <b>待卖出</b> · 请先在左下角选您实际买的代码</div>`
@@ -1862,11 +1915,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     orderedPoles.forEach(p => {
       const sb = p.scheme_b;
       const h = holds[p.code] || { held: false, carrier: '', sellBlocked: false };
-      const isHeld = !!h.held;
+      const isHeld = !!h.held || (p.code === '159915' && plan.bhActive);
       const isUnknown = isPoleUnknown(p);
       const carrierMissing = isCarrierMissing(p, h);
       const carrier = defaultCarrierForPole(p, h);
-      const isMustSell = isHeld && !isUnknown && p.is_right_side === false;
+      const isBhShielded = Boolean(p.code === '159915' && plan.bhShield);
+      const isMustSell = (p.code === '159915' && plan.bhHandoffExit) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
       const isPremarketHold = !isHeld && !isUnknown && p.is_right_side === true && isOvernightPremarketBlocked(p);
       const isApproved = approvedMap.has(p.code);
       const isPendingExit = pendingSet.has(p.code);
@@ -1896,6 +1950,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             ? `<b class="warn">请先选实持代码再卖</b>`
             : `<b class="dn">${exec.windowPreviewOnly?'预览全卖':'全部卖出'} ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(没卖掉占名额)</span>':' <span class="dm">(卖完再取消勾选)</span>'}`);
         poolCell = `<span class="dn">${plan.lockReason?'--':'10:00前卖款买回511580'}</span>`;
+      } else if(isBhShielded){
+        statusBadge = `<span class="badge ${(plan.bh && plan.bh.unlocked)?'buy':'warn'}">${(plan.bh && plan.bh.unlocked)?'🚀 猎手已解锁持仓':'🛡️ 熊底猎手死拿中'}</span>`;
+        actionCell = `<span class="dm">猎手护盾持有 ${(plan.bh && plan.bh.shares || 0).toLocaleString()} 股 · 0 股</span>`;
+      } else if(p.code === '159915' && plan.bhBuyReady){
+        statusBadge = `<span class="badge buy">🐻 猎手第 ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批</span>`;
+        actionCell = `<b class="up">发截图用 order_planner.py 算单</b>`;
+        poolCell = `<span class="ac">仅用 511580 现金池</span>`;
       } else if(isHeld && p.is_right_side){
         statusBadge = `<span class="badge buy">🛡️ 持有中 (${esc(carrier)})</span>`;
         actionCell = `<span class="dm">继续拿着 · 0 股</span>`;
@@ -2005,6 +2066,80 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     $('hlCalcOut').innerHTML = summaryLines.join('<br>');
   }
 
+  function renderBearHunter(){
+    const fold = $('bhFold');
+    const badge = $('bhBadge');
+    const sumEl = $('bhSummary');
+    const grid = $('bhGrid');
+    if(!fold || !badge || !sumEl || !grid) return;
+
+    const bh = DATA && DATA.bear_hunter;
+    if(!bh || typeof bh !== 'object' || !bh.data_sufficient){
+      badge.className = 'badge flat';
+      badge.textContent = (bh && bh.active) ? '🛡️ 猎手持仓中 · 待同步日线' : '休眠待命 · 待晚检写入读数';
+      sumEl.textContent = (bh && bh.status_summary)
+        ? bh.status_summary
+        : '策略已升级至 v2.6，将在下一次 21:00 晚间巡检（或终端运行 order_planner.py status）自动写入 159915 近 6 年前复权三锁实时指标。';
+      grid.innerHTML = '';
+      return;
+    }
+
+    const active = Boolean(bh.active);
+    const buyReady = Boolean(bh.tranche_buy_ready);
+    const exitReady = Boolean(bh.should_handoff_exit);
+    if(exitReady){
+      badge.className = 'badge sell';
+      badge.textContent = '🏆 破右侧止盈并轨';
+      fold.open = true;
+    } else if(buyReady){
+      badge.className = 'badge buy';
+      badge.textContent = `🐻 触发第 ${bh.next_tranche_num}/3 批建仓`;
+      fold.open = true;
+    } else if(active && bh.unlocked){
+      badge.className = 'badge buy';
+      badge.textContent = `🚀 已解锁牛市主升浪 (${fmtSigned(bh.gain_pct,1)})`;
+      fold.open = true;
+    } else if(active){
+      badge.className = 'badge warn';
+      badge.textContent = `🛡️ 潜伏死拿 ${bh.tranches_filled}/${bh.max_tranches||3} 批`;
+      fold.open = true;
+    } else {
+      badge.className = 'badge flat';
+      badge.textContent = `休眠待命 · 三锁 ${bh.locks_open_count ?? 0}/3`;
+    }
+
+    sumEl.textContent = bh.status_summary || '';
+    const l1Ok = Boolean(bh.space_lock_open);
+    const l2Ok = Boolean(bh.time_ice_lock_open);
+    const l3Ok = Boolean(bh.cycle_reset_lock_open);
+
+    const boxes = [
+      `<div class="oil-box ${l1Ok?'hi':''}">
+        <div class="ol">锁① 空间锁 (4年回撤 ≤ -50%)</div>
+        <div class="ov ${l1Ok?'up':''}">${fmtSigned(bh.dd_4y_pct,1)} ${l1Ok?'✅':'⏳'}</div>
+        <div class="os">4年高点 ${fmt(bh.high_4y_qfq,3)} (${esc(bh.high_4y_date||'--')})</div>
+      </div>`,
+      `<div class="oil-box ${l2Ok?'hi':''}">
+        <div class="ol">锁② 时间冰封锁 (250日&lt;年线 ≥ 80%)</div>
+        <div class="ov ${l2Ok?'up':''}">${fmt(bh.below_ma250_ratio_250d_pct,1)}% ${l2Ok?'✅':'⏳'}</div>
+        <div class="os">距MA250 ${fmtSigned(bh.vs_ma250_pct,1)} (需≤-10%且非右侧)</div>
+      </div>`,
+      `<div class="oil-box ${l3Ok?'hi':''}">
+        <div class="ol">锁③ 新周期重置锁 (重创2年新高)</div>
+        <div class="ov ${l3Ok?'dn':'warn'}">${l3Ok?'已开启 ✅':'冷却中 ⏳'}</div>
+        <div class="os">${bh.last_handoff_date ? '上轮交回 ' + esc(bh.last_handoff_date) : '首次周期已就绪'}</div>
+      </div>`,
+    ];
+    if(active){
+      boxes.push(`<div class="oil-box hi">
+        <div class="ol">猎手持仓 (${bh.tranches_filled}/${bh.max_tranches||3} 批 · +50%右侧解锁)</div>
+        <div class="ov ${(bh.gain_pct||0)>=0?'up':'dn'}">${fmtSigned(bh.gain_pct,1)}</div>
+        <div class="os">${Number(bh.shares||0).toLocaleString()}股 @ 均价${fmt(bh.avg_cost,4)} ${bh.unlocked?'(已解锁)':'(护盾保护中)'}</div>
+      </div>`);
+    }
+    grid.innerHTML = boxes.join('');
+  }
+
   function renderNasdaq(){
     const ndx = DATA.nasdaq_sentinel;
     const pool = DATA.nasdaq_peer_pool;
@@ -2109,6 +2244,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     renderHeroAndCalc(plan);
     renderPoles(plan);
     renderOil();
+    renderBearHunter();
     renderNasdaq();
     renderHistory();
     renderHealth();
