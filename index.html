@@ -362,7 +362,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <div id="bhManualReviewBox" style="display:none;margin:0 0 10px"></div>
     <div class="oil-grid" id="bhGrid"></div>
     <div class="oil-formula" id="bhRuleNote" style="margin-top:8px">
-      <b>冻结纪律（v2.6+PB双保险）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 四锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高 + <b>④估值保险栓：创业板指 399006 近10年PB分位 ≤ 30%</b>，防2016年底式高估半山腰接飞刀）时触发提醒。<b>方案B+方案A双保险</b>：看板与 Bark 自动监测提醒（接口断流自动降级读缓存不阻塞主流程），<b>真正操作买入前必须先执行方案A人工10秒复核</b>（在支付宝指数红绿灯 / 雪球 / 理杏仁核实创业板指近10年PB分位确 ≤ 30% 后再确认下单）；确认后<b>绝对第 1 优先动用 511580 短债闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，间隔 ≥40 交易日或再深跌 5%，绝不卖他舱老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
+      <b>终极定稿纪律（v2.6 · 3批60%高弹性 + PB双重≤30%门禁）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 四锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高 + <b>④估值保险栓：创业板指 399006 滚动10年PB分位 ≤ 30.0%</b>）时触发。<b>固定人工复核口径（方案B+方案A双重过线）</b>：首选查<b>韭圈儿 / 理杏仁 399006 滚动10年日频PB分位</b>（备选支付宝指数红绿灯），<b>必须系统自动读数与人工日频读数双双 ≤ 30.0% 才放行</b>（若一端 &lt; 30%、另一端 &gt; 30% 如 29.72% vs 30.64%，严格按未过线等待下次信号，绝不擦边抢跑），成交记账留存当日「估值日期、PB、分位与确认结果」；确认后<b>绝对第 1 优先动用 511580 短债闲钱</b>分 3 批（<b>20% → 40% → 60%</b> 满额高弹性，间隔 ≥40 交易日或再深跌 5%，绝不卖他舱老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
     </div>
   </details>
 
@@ -465,17 +465,41 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   const LS_HOLD = 'etf_trend_panel_holdings_v1';
   const LS_CFG  = 'etf_trend_panel_cfg_v1';
   const LS_THEME = 'etf_trend_panel_theme_v1';
-  const LS_BH_PB_REV = 'etf_trend_panel_bh_pb_reviewed_date_v1';
+  const LS_BH_PB_REV = 'etf_trend_panel_bh_pb_review_v2';
   const LEGACY_CFG_KEY = 'tt_board_cfg_v2';
 
-  function isBhPbReviewedToday(){
-    try { return localStorage.getItem(LS_BH_PB_REV) === bjtTodayStr(); } catch { return false; }
-  }
-  function setBhPbReviewedToday(checked){
+  function getBhPbReviewState(){
+    const td = bjtTodayStr();
     try {
-      if(checked) localStorage.setItem(LS_BH_PB_REV, bjtTodayStr());
-      else localStorage.removeItem(LS_BH_PB_REV);
-    } catch {}
+      const o = JSON.parse(localStorage.getItem(LS_BH_PB_REV) || '{}') || {};
+      if(o.date !== td) return { date: td, confirmed: false, manualPctRaw: '', manualPbRaw: '' };
+      const pctStr = String(o.manualPctRaw ?? '').trim();
+      const pctNum = pctStr === '' ? null : Number(pctStr);
+      const veto = (pctNum !== null && Number.isFinite(pctNum) && pctNum > 30.000001);
+      return {
+        date: td,
+        confirmed: Boolean(o.confirmed && !veto),
+        manualPctRaw: pctStr,
+        manualPbRaw: String(o.manualPbRaw ?? '').trim(),
+        manualPctNum: (pctNum !== null && Number.isFinite(pctNum)) ? pctNum : null,
+        manualVeto: veto,
+      };
+    } catch {
+      return { date: td, confirmed: false, manualPctRaw: '', manualPbRaw: '', manualPctNum: null, manualVeto: false };
+    }
+  }
+  function saveBhPbReviewPatch(patch){
+    const cur = getBhPbReviewState();
+    const next = Object.assign({ date: bjtTodayStr() }, cur, patch);
+    const pStr = String(next.manualPctRaw ?? '').trim();
+    const pNum = pStr === '' ? null : Number(pStr);
+    if(pNum !== null && Number.isFinite(pNum) && pNum > 30.000001){
+      next.confirmed = false;
+    }
+    try { localStorage.setItem(LS_BH_PB_REV, JSON.stringify(next)); } catch {}
+  }
+  function isBhPbReviewedToday(){
+    return getBhPbReviewState().confirmed;
   }
 
   let DATA = null;
@@ -762,12 +786,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const premarketBlocked = []; // QQQ/原油因当日盘前未刷新而暂缓开新仓
 
     const bh = (DATA && DATA.bear_hunter && typeof DATA.bear_hunter === 'object') ? DATA.bear_hunter : null;
+    const bhRevState = getBhPbReviewState();
+    const bhManualVeto = Boolean(!lockReason && bh && bh.tranche_buy_ready && bhRevState.manualVeto);
     const bhActive = Boolean(bh && bh.active && Number(bh.shares || 0) > 0);
     const bhHandoffExit = Boolean(bhActive && bh.should_handoff_exit);
     const bhShield = Boolean(bhActive && !bhHandoffExit);
-    const bhBuyReady = Boolean(!lockReason && bh && bh.tranche_buy_ready);
-    const bhPbBlocked = Boolean(!lockReason && bh && bh.pb_blocked_buy);
-    const bhPbReviewed = isBhPbReviewedToday();
+    const bhBuyReady = Boolean(!lockReason && bh && bh.tranche_buy_ready && !bhManualVeto);
+    const bhPbBlocked = Boolean(!lockReason && bh && (bh.pb_blocked_buy || bhManualVeto));
+    const bhPbReviewed = Boolean(bhRevState.confirmed && !bhManualVeto);
 
     poles.forEach(p => {
       const h = holds[p.code] || { held: false, carrier: '', sellBlocked: false };
@@ -830,6 +856,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       bhHandoffExit,
       bhBuyReady: effectiveBhBuy,
       bhPbBlocked,
+      bhManualVeto,
+      bhRevState,
       bhPbReviewed,
       mustSell,
       unknownHold,
@@ -1332,10 +1360,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     // 3) 一行轻量补充标签（满5只排队 / 太贵不买 / 盘前未刷新 / 0股截断）
     const tags = [];
     if(plan.bhPbBlocked && plan.bh){
-      tags.push(`<span class="mini-tag warn">🛡️ 熊底猎手防泡沫拦截(方案B)：价格三锁已开，但创业板指PB10年分位 ${fmt(plan.bh.pb_pct_10y,1)}% &gt; 30% 暂缓抄底</span>`);
+      const blkReason = plan.bhManualVeto
+        ? `人工日频复核 ${esc(plan.bhRevState.manualPctRaw)}% &gt; 30.0%（双重过线否决擦边抢跑）`
+        : `创业板指PB10年分位 ${fmt(plan.bh.pb_pct_10y,1)}% &gt; 30.0%`;
+      tags.push(`<span class="mini-tag warn">🛡️ 熊底猎手防泡沫拦截：价格三锁已开，但${blkReason}，暂缓抄底等待下次信号</span>`);
     }
     if(plan.bhBuyReady && !plan.bhPbReviewed){
-      tags.push(`<span class="mini-tag warn">⚠️ 方案A人工复核未勾选：操作熊底猎手买入前请先在支付宝/雪球核实创业板指近10年PB分位确 ≤ 30%</span>`);
+      tags.push(`<span class="mini-tag warn">⚠️ 方案A双重≤30%人工复核未确认：下单前请查「韭圈儿/理杏仁 399006 十年日频PB分位」确认双双 ≤ 30.0%</span>`);
     }
     if(exec.windowPreviewOnly){
       tags.push(`<span class="mini-tag warn">🕒 当前非 09:31–10:00 窗口：仅展示预览，可执行股数已锁 0 股</span>`);
@@ -2132,21 +2163,28 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
 
     const active = Boolean(bh.active);
-    const buyReady = Boolean(bh.tranche_buy_ready);
-    const pbBlocked = Boolean(bh.pb_blocked_buy);
+    const revSt = getBhPbReviewState();
+    const rawBuyReady = Boolean(bh.tranche_buy_ready);
+    const manualVeto = Boolean(rawBuyReady && revSt.manualVeto);
+    const buyReady = Boolean(rawBuyReady && !manualVeto);
+    const pbBlocked = Boolean(bh.pb_blocked_buy || manualVeto);
     const exitReady = Boolean(bh.should_handoff_exit);
-    const pbReviewed = isBhPbReviewedToday();
+    const pbReviewed = Boolean(revSt.confirmed && !manualVeto);
     const lock4Cnt = (bh.locks_open_count_4 !== undefined && bh.locks_open_count_4 !== null) ? bh.locks_open_count_4 : (bh.locks_open_count ?? 0);
 
     if(exitReady){
       badge.className = 'badge sell';
       badge.textContent = '🏆 破右侧止盈并轨';
       fold.open = true;
+    } else if(manualVeto){
+      badge.className = 'badge warn';
+      badge.textContent = `⛔ 人工日频 ${revSt.manualPctRaw}% > 30% · 双重过线否决`;
+      fold.open = true;
     } else if(buyReady){
       badge.className = pbReviewed ? 'badge buy' : 'badge warn';
       badge.textContent = pbReviewed
-        ? `🐻 已复核 · 触发第 ${bh.next_tranche_num}/3 批建仓`
-        : `⚠️ 待方案A复核PB · 第 ${bh.next_tranche_num}/3 批`;
+        ? `🐻 双重≤30%已复核 · 第 ${bh.next_tranche_num}/3 批`
+        : `⚠️ 待方案A日频复核 · 第 ${bh.next_tranche_num}/3 批`;
       fold.open = true;
     } else if(pbBlocked){
       badge.className = 'badge warn';
@@ -2167,29 +2205,71 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     sumEl.textContent = bh.status_summary || '';
     if(revBox){
-      if(buyReady){
+      if(rawBuyReady){
         revBox.style.display = 'block';
-        const promptTxt = bh.manual_review_prompt || '操作买入前请花10秒在支付宝指数红绿灯 / 雪球 / 理杏仁核实创业板指(399006)近10年PB分位确 ≤ 30% 后再放行下单。';
-        revBox.innerHTML = `<div class="bn ${pbReviewed?'info':'warn'}" style="margin:0"><div class="bm">
-          <div class="bt">${pbReviewed ? '✅ 方案A人工复核今日已确认' : '⚠️ 方案A · 买入前必须人工 10 秒复核 PB 分位'}</div>
+        const promptTxt = bh.manual_review_prompt || '下单前请查首选「韭圈儿/理杏仁 399006 滚动10年日频PB分位」（备选支付宝），须自动与人工两项均 ≤ 30.0% 才买。';
+        const cliFlags = ['--pb-confirmed'];
+        if(revSt.manualPctRaw !== '') cliFlags.push(`--manual-pb-pct ${revSt.manualPctRaw}`);
+        if(revSt.manualPbRaw !== '') cliFlags.push(`--manual-pb ${revSt.manualPbRaw}`);
+        const noteTpl = `PB双保险复核通过(双≤30%): 信号日${DATA.trade_date||''} 自动(${bh.pb_as_of_date||'--'})=${fmt(bh.pb_pct_10y,2)}%(PB=${fmt(bh.pb_val,4)}) & 人工日频(韭圈儿/理杏仁399006)=${revSt.manualPctRaw||'≤30'}%${revSt.manualPbRaw?'(PB='+revSt.manualPbRaw+')':''}`;
+        revBox.innerHTML = `<div class="bn ${manualVeto?'warn':(pbReviewed?'info':'warn')}" style="margin:0"><div class="bm">
+          <div class="bt">${manualVeto
+            ? `⛔ 方案A双重过线否决：人工日频 ${esc(revSt.manualPctRaw)}% &gt; 30.0%，按既定纪律放弃抢跑，等待下次信号！`
+            : (pbReviewed ? '✅ 方案A双重≤30%人工复核今日已确认' : '⚠️ 方案A · 固定口径双重 ≤ 30.0% 人工复核门禁')}</div>
           <div class="bs">${esc(promptTxt)}</div>
-          <label class="hold-toggle" style="margin-top:8px;font-size:12.5px;font-weight:600">
-            <input type="checkbox" id="inpBhPbReviewed" ${pbReviewed?'checked':''}>
-            <span>我已在支付宝 / 雪球 / 理杏仁人工复核确认创业板指(399006)近 10 年 PB 分位 ≤ 30%（终端算单时请同步加 <code>--pb-confirmed</code>）</span>
+          <div class="form-row" style="margin-top:8px">
+            <div class="field">
+              <label>人工日频 10年PB分位 (% · 首选韭圈儿/理杏仁 399006)</label>
+              <input id="inpBhManualPct" type="number" step="0.01" placeholder="如 27.56 (>30自动否决)" value="${esc(revSt.manualPctRaw)}">
+            </div>
+            <div class="field">
+              <label>人工复核当日 PB 值 (选填 · 用于记账留档)</label>
+              <input id="inpBhManualPb" type="number" step="0.0001" placeholder="如 3.8200" value="${esc(revSt.manualPbRaw)}">
+            </div>
+          </div>
+          <label class="hold-toggle" style="margin-top:8px;font-size:12.5px;font-weight:600;${manualVeto?'opacity:0.5':''}">
+            <input type="checkbox" id="inpBhPbReviewed" ${pbReviewed?'checked':''} ${manualVeto?'disabled':''}>
+            <span>我已按固定口径（首选韭圈儿/理杏仁 399006 滚动十年日频 PB 分位，备选支付宝）核实：自动与人工两项均 ≤ 30.0%</span>
           </label>
+          <div id="bhAuditCmdHint" class="dm mono" style="margin-top:6px;font-size:11.5px;line-height:1.5">
+            ${manualVeto
+              ? `终端同步否决参数：<code>--manual-pb-pct ${esc(revSt.manualPctRaw)}</code>（自动锁为 0 股并释放资金池）`
+              : `终端解锁参数：<code>${esc(cliFlags.join(' '))}</code><br>成交记账留档 <code>--note</code>：<code>${esc(noteTpl)}</code>`}
+          </div>
         </div></div>`;
+        const pctInp = $('inpBhManualPct');
+        const pbInp = $('inpBhManualPb');
         const cb = $('inpBhPbReviewed');
+        const onManualInput = () => {
+          const wasVeto = getBhPbReviewState().manualVeto;
+          saveBhPbReviewPatch({
+            manualPctRaw: pctInp ? pctInp.value : '',
+            manualPbRaw: pbInp ? pbInp.value : '',
+          });
+          const nowSt = getBhPbReviewState();
+          if(nowSt.manualVeto !== wasVeto){
+            renderAll();
+          } else {
+            const pNew = buildAccountOrderPlan();
+            renderHeroAndCalc(pNew);
+            renderPoles(pNew);
+          }
+        };
+        if(pctInp) pctInp.addEventListener('change', ()=> renderAll());
+        if(pbInp) pbInp.addEventListener('change', ()=> renderAll());
+        if(pctInp) pctInp.addEventListener('input', onManualInput);
+        if(pbInp) pbInp.addEventListener('input', onManualInput);
         if(cb){
           cb.addEventListener('change', e => {
-            setBhPbReviewedToday(e.target.checked);
+            saveBhPbReviewPatch({ confirmed: e.target.checked });
             renderAll();
           });
         }
       } else if(pbBlocked){
         revBox.style.display = 'block';
         revBox.innerHTML = `<div class="bn warn" style="margin:0"><div class="bm">
-          <div class="bt">🛡️ 方案B排雷拦截生效：价格三锁已全开，但创业板指近10年PB分位 ${fmt(bh.pb_pct_10y,1)}% &gt; 30%</div>
-          <div class="bs">为防止类似 2016 年底泡沫腰斩后仍处于高估半山腰（PB 67%分位）提前接飞刀，系统已自动暂缓本批抄底；您可随时在支付宝 / 雪球 / 理杏仁人工核对最新估值进展。</div>
+          <div class="bt">🛡️ 方案B排雷拦截生效：价格三锁已全开，但创业板指近10年PB分位 ${fmt(bh.pb_pct_10y,1)}% &gt; 30.0%</div>
+          <div class="bs">为防止类似 2016–2017 年泡沫腰斩后仍处于高估半山腰提前接飞刀，系统已自动暂缓本批抄底；您可随时在韭圈儿 / 理杏仁（399006 十年日频PB）人工核对最新估值进展。</div>
         </div></div>`;
       } else {
         revBox.style.display = 'none';
