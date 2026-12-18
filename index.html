@@ -491,20 +491,23 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(!/^\d{4}-\d{2}-\d{2}$/.test(pbAsOf)) return false;
     const asOfMs = Date.parse(pbAsOf + 'T00:00:00Z');
     if(!Number.isFinite(asOfMs)) return false;
+    const isCached = Boolean(pv.cached);
     const wStart = String(pv.hist_start_date || pv.window_start || '').trim().slice(0, 10);
     const wEnd = String(pv.hist_end_date || pv.window_end || '').trim().slice(0, 10);
-    if(wStart || wEnd){
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(wStart) || !/^\d{4}-\d{2}-\d{2}$/.test(wEnd)) return false;
-      const wsMs = Date.parse(wStart + 'T00:00:00Z');
-      const weMs = Date.parse(wEnd + 'T00:00:00Z');
-      if(!Number.isFinite(wsMs) || !Number.isFinite(weMs)) return false;
-      const spanDays = Math.round((weMs - wsMs) / 86400000);
-      const tailGap = Math.round((asOfMs - weMs) / 86400000);
-      const maxGap = Number(pv.max_gap_days || 0);
-      if(spanDays < 3200 || tailGap < 0 || tailGap > 21 || maxGap > 45) return false;
-    } else if(pv.window_verified !== true){
-      return false;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(wStart) || !/^\d{4}-\d{2}-\d{2}$/.test(wEnd)) return false;
+    const wsMs = Date.parse(wStart + 'T00:00:00Z');
+    const weMs = Date.parse(wEnd + 'T00:00:00Z');
+    if(!Number.isFinite(wsMs) || !Number.isFinite(weMs)) return false;
+    const spanDays = Math.round((weMs - wsMs) / 86400000);
+    const tailGap = Math.round((asOfMs - weMs) / 86400000);
+    let gapOk = false;
+    if(pv.max_gap_days !== null && pv.max_gap_days !== undefined && typeof pv.max_gap_days !== 'boolean' && String(pv.max_gap_days).trim() !== ''){
+      const maxGap = Number(pv.max_gap_days);
+      gapOk = Number.isFinite(maxGap) && maxGap >= 0 && maxGap <= 45;
+    } else {
+      gapOk = Boolean(isCached && !('max_gap_days' in pv));
     }
+    if(spanDays < 3200 || tailGap < 0 || tailGap > 21 || !gapOk) return false;
     if(signalTd && signalTd.length === 10){
       const sigMs = Date.parse(signalTd + 'T00:00:00Z');
       if(!Number.isFinite(sigMs)) return false;
@@ -1314,6 +1317,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       jumpConfirmed: bhJumpConfirmed,
       needsJumpConfirm: false,
       shrunkByLive: false,
+      quoteUnverified: !(liveCybPx > 0),
       planSharesBeforeShrink: 0,
       orderPx: effCybPx > 0 ? effCybPx : 0,
       planRefPx: planCybPx > 0 ? planCybPx : 0,
@@ -1337,6 +1341,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const idealBhSh = Math.floor(needRmb / (effCybPx * (1 + bhFee) * 100)) * 100;
       const affBhShLive = Math.floor(effBud / (effCybPx * (1 + bhFee) * 100)) * 100;
       const calcBhSh = liveCybPx > 0 ? Math.min(planShAtRef, affBhShLive) : affBhShLive;
+      const plannedAddRmb = Math.round(calcBhSh * effCybPx * 100) / 100;
+      const plannedAddPct = equityRmb > 0 ? (Math.round((plannedAddRmb / equityRmb * 100) * 100) / 100) : 0;
+      const largeJumpWarn = calcBhSh > 0 && plannedAddPct > 25.000001;
+      const needsJumpConfirm = Boolean(largeJumpWarn && !bhJumpConfirmed);
+      const isReviewHold = Boolean(calcBhSh > 0 && (!plan.bhPbReviewed || needsJumpConfirm));
       let bhSellLots = 0;
       if(calcBhSh > 0){
         const bhOutlay = calcBhSh * effCybPx * (1 + bhFee);
@@ -1347,13 +1356,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           remCash = 0;
           bhSellLots = poolLotNetRmb > 0 ? Math.min(remPoolLots, Math.ceil(shortfall / poolLotNetRmb)) : 0;
           remPoolLots -= bhSellLots;
-          remCash = Math.max(0, bhSellLots * poolLotNetRmb - shortfall);
+          // P0 找零隔离：待确认态（REVIEW_BUY）仅冻结预留短债手数，绝不将未执行卖债的整手找零计入下游可用现金！
+          if(!isReviewHold){
+            remCash = Math.max(0, bhSellLots * poolLotNetRmb - shortfall);
+          }
         }
       }
-      const plannedAddRmb = calcBhSh * effCybPx;
-      const plannedAddPct = equityRmb > 0 ? (plannedAddRmb / equityRmb * 100) : 0;
-      const largeJumpWarn = calcBhSh > 0 && plannedAddPct > 25.000001;
-      const needsJumpConfirm = Boolean(largeJumpWarn && !bhJumpConfirmed);
       bhRes.idealShares = idealBhSh;
       bhRes.previewShares = calcBhSh;
       bhRes.planSharesBeforeShrink = planShAtRef;
@@ -1496,7 +1504,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       const alloc = {
         pole: p, cnyCode, cnyName, orderPx, planRefPx, liveQuotePx: liveCandPx > 0 ? liveCandPx : null,
-        isLimit: hasHardLimit, liveOverLimit, shrunkByLive: false, planSharesBeforeShrink: 0,
+        isLimit: hasHardLimit, liveOverLimit, shrunkByLive: false, quoteUnverified: Boolean(!hasHardLimit && !(liveCandPx > 0)),
+        planSharesBeforeShrink: 0,
         bud, validCnyOrder, execShares: 0, previewShares: 0, sellLots: 0, previewSellLots: 0,
         remCashAfter: remCash, truncated: false, state: 'zero',
       };
@@ -1548,8 +1557,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     });
 
     const totalPreviewSellPoolLots = bhRes.previewSellPoolLots + hlRes.previewSellPoolLots + positiveTrendBuys.reduce((s, x) => s + x.previewSellLots, 0);
-    const rawSweepLots = (!plan.lockReason && hlVerified && !balDirty && inputValid && hasPoolPx && !poolPriceAnomaly && remCash > 12000)
-      ? Math.floor(remCash / (poolPx * 100 * (1 + 0.00015)))
+    const sweepSizingPx = (sweepMaxLimitPx && sweepMaxLimitPx > 0) ? Math.max(poolPx, sweepMaxLimitPx) : poolPx;
+    const rawSweepLots = (!plan.lockReason && hlVerified && !balDirty && inputValid && hasPoolPx && !poolPriceAnomaly && remCash > 12000 && sweepSizingPx > 0)
+      ? Math.floor(remCash / (sweepSizingPx * 100 * (1 + 0.00015)))
       : 0;
     const execSweepLots = windowPreviewOnly ? 0 : rawSweepLots;
 
@@ -2453,9 +2463,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             : `<span class="ac">已预留现金 (绝对优先#1)</span>`;
         } else {
           const shrinkNote = bhR.shrunkByLive ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(bhR.orderPx,3)}缩量${(bhR.planSharesBeforeShrink-bhR.previewShares).toLocaleString()}股防超支)</span>` : '';
+          const uvBhNote = (!bhR.shrunkByLive && bhR.quoteUnverified) ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防废单</div>` : '';
           actionCell = exec.windowPreviewOnly
-            ? `<span class="warn"><b>0 股</b> (窗口内预览买 ${bhR.previewShares.toLocaleString()} 股 159915)</span>${shrinkNote}`
-            : `<b class="up">买 ${bhR.execShares.toLocaleString()} 股</b> (159915)${shrinkNote}`;
+            ? `<span class="warn"><b>0 股</b> (窗口内预览买 ${bhR.previewShares.toLocaleString()} 股 159915)</span>${shrinkNote}${uvBhNote}`
+            : `<b class="up">买 ${bhR.execShares.toLocaleString()} 股</b> (159915)${shrinkNote}${uvBhNote}`;
           const bhLots = exec.windowPreviewOnly ? bhR.previewSellPoolLots : bhR.sellPoolLots;
           poolCell = bhLots > 0
             ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${bhLots} 手</b> (${(bhLots*100).toLocaleString()}份)`
@@ -2504,10 +2515,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           const shrinkNote = alloc.shrunkByLive
             ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(alloc.orderPx,3)}缩量${(alloc.planSharesBeforeShrink-alloc.previewShares).toLocaleString()}股防超支)</span>`
             : '';
+          const uvTrNote = (!alloc.shrunkByLive && alloc.quoteUnverified)
+            ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防废单</div>`
+            : '';
           const shVal = exec.windowPreviewOnly ? alloc.previewShares : alloc.execShares;
           actionCell = exec.windowPreviewOnly
-            ? `<span class="warn"><b>0 股</b> (窗口内预览买 ${shVal.toLocaleString()} 股 ${esc(cnyCode)})</span>${truncNote}${shrinkNote}`
-            : `<b>买 ${shVal.toLocaleString()} 股</b> (${esc(cnyCode)})${truncNote}${shrinkNote}`;
+            ? `<span class="warn"><b>0 股</b> (窗口内预览买 ${shVal.toLocaleString()} 股 ${esc(cnyCode)})</span>${truncNote}${shrinkNote}${uvTrNote}`
+            : `<b>买 ${shVal.toLocaleString()} 股</b> (${esc(cnyCode)})${truncNote}${shrinkNote}${uvTrNote}`;
           if(p.code === '501018' && shVal >= 300){
             const part = Math.floor(shVal / 300) * 100;
             const rem = shVal - part * 2;
@@ -2581,17 +2595,36 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     } else {
       summaryLines.push(`🏦 <b>短债现金池 (511580)</b>：预计剩余现金 ¥${Math.round(exec.remCash).toLocaleString()}（不超过 1.2 万元零头不用管），剩余短债 <b>${exec.poolLotsValid ? exec.remPoolLots.toLocaleString()+' 手' : '待填手数'}</b> 继续生息。`);
     }
-    // 4) 真实持仓极端同跌日压力估算（对标 2025-04-07 历史最差日内普跌样本：159915 -9.53%、515180 -3.59%）
-    const postHlVal = Math.max(0, hlR.curVal + (hlR.dir==='add' ? (hlR.previewBuyShares * (hlR.px||0)) : -(hlR.previewSellShares * (hlR.px||0))));
-    const bhCurSh = Number((plan.bh && plan.bh.shares) || 0) + (plan.bhBuyReady ? exec.bhRes.previewShares : 0);
+    // 4) 真实持仓极端同跌日压力估算（严格对齐 2025-04-07 原始不复权 ETF 真实行情，仅覆盖 A 股 159915 + 515180 双腿，区分当前实持与预计成交后）
     const bhCurPx = exec.bhRes.orderPx || Number(((DATA.poles||[]).find(x=>x.code==='159915')||{}).close || 0);
-    const postCybVal = bhCurSh > 0 ? (bhCurSh * bhCurPx) : ((holds['159915'] && holds['159915'].held) ? exec.equityRmb * 0.22 : 0);
-    if(exec.equityRmb > 0 && (postHlVal > 0 || postCybVal > 0)){
-      const cybW = Math.min(1, postCybVal / exec.equityRmb);
-      const hlW = Math.min(1, postHlVal / exec.equityRmb);
-      const stressPct = -(cybW * 9.53 + hlW * 3.59);
-      const stressWan = (exec.equityRmb * stressPct / 100) / 10000;
-      summaryLines.push(`<span class="dm" style="font-size:11.5px">📊 <b>同跌极端日压力参考</b>（按当前/预计创业板 ${(cybW*100).toFixed(1)}% + 红利 ${(hlW*100).toFixed(1)}% 套用 2025-04-07 极端普跌日内振幅）：约 <b>${stressPct.toFixed(2)}%</b>（约 <b>${stressWan.toFixed(2)} 万元</b>，仅作心理承压参考，非回撤预测）。</span>`);
+    const hold159915Sh = Number((holds['159915'] && holds['159915'].held && holds['159915'].shares) || (plan.bh && plan.bh.shares) || 0);
+    const curCybVal = hold159915Sh > 0 ? (hold159915Sh * bhCurPx) : ((holds['159915'] && holds['159915'].held) ? exec.equityRmb * 0.22 : 0);
+    const curHlValNow = Math.max(0, hlR.curVal);
+    const cybAlloc = exec.trendAllocByCode.get('159915');
+    const plannedCybAddSh = (plan.bhBuyReady && exec.bhRes.execShares > 0)
+      ? exec.bhRes.execShares
+      : ((cybAlloc && cybAlloc.execShares > 0) ? cybAlloc.execShares : 0);
+    const postCybVal = Math.max(0, curCybVal + plannedCybAddSh * bhCurPx - (plan.mustSell.some(m => m.pole.code === '159915') ? curCybVal : 0));
+    const postHlVal = Math.max(0, curHlValNow + (hlR.dir === 'add' ? (hlR.execBuyShares * (hlR.px || 0)) : -(hlR.sellShares * (hlR.px || 0))));
+    if(exec.equityRmb > 0 && (curHlValNow > 0 || curCybVal > 0 || postHlVal > 0 || postCybVal > 0)){
+      const fmtPairStress = (cVal, hVal) => {
+        const cW = Math.min(1, cVal / exec.equityRmb);
+        const hW = Math.min(1, hVal / exec.equityRmb);
+        // 2025-04-07 原始不复权真实跌幅：159915 昨收2.027→开1.930→收1.775 (-12.432% / 日内-8.031%)；515180 昨收1.360→开1.330→收1.272 (-6.471% / 日内-4.361%)
+        const ccPct = -(cW * 12.4322 + hW * 6.4706);
+        const ocPct = -(cW * 8.0311 + hW * 4.3609);
+        const ccWan = (exec.equityRmb * ccPct / 100) / 10000;
+        const ocWan = (exec.equityRmb * ocPct / 100) / 10000;
+        return { cW, hW, ccPct, ocPct, ccWan, ocWan };
+      };
+      const curS = fmtPairStress(curCybVal, curHlValNow);
+      const postS = fmtPairStress(postCybVal, postHlVal);
+      const changed = Math.abs(postS.cW - curS.cW) > 0.005 || Math.abs(postS.hW - curS.hW) > 0.005;
+      const curTxt = `当前实持（159915 ${(curS.cW*100).toFixed(1)}% + 515180 ${(curS.hW*100).toFixed(1)}%）含隔夜昨收→今收约 <b>${curS.ccPct.toFixed(2)}%</b>（<b>${curS.ccWan.toFixed(2)} 万</b>）、当日开→收约 <b>${curS.ocPct.toFixed(2)}%</b>（<b>${curS.ocWan.toFixed(2)} 万</b>）`;
+      const postTxt = changed
+        ? `；今日预计成交后（159915 ${(postS.cW*100).toFixed(1)}% + 515180 ${(postS.hW*100).toFixed(1)}%）含隔夜约 <b>${postS.ccPct.toFixed(2)}%</b>（<b>${postS.ccWan.toFixed(2)} 万</b>）、日内开→收约 <b>${postS.ocPct.toFixed(2)}%</b>（<b>${postS.ocWan.toFixed(2)} 万</b>）`
+        : '';
+      summaryLines.push(`<span class="dm" style="font-size:11.5px">📊 <b>2025-04-07 历史同跌日压力参考</b>（仅统计 A 股 159915+515180 双腿：当日原始昨收→今收 -12.43%/-6.47%，开盘→收盘 -8.03%/-4.36%）：${curTxt}${postTxt}。</span>`);
     }
     $('hlCalcOut').innerHTML = summaryLines.join('<br>');
   }
