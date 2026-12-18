@@ -385,7 +385,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <th>名称</th>
             <th class="num">现价</th>
             <th class="num">真实净值</th>
-            <th class="num">买贵了多少</th>
+            <th class="num">折溢价</th>
             <th class="num">最高出价</th>
             <th class="num">日成交(亿)</th>
             <th>能不能买 (≤+5%)</th>
@@ -405,7 +405,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <div class="tbl-wrap">
       <table>
         <thead>
-          <tr><th>日期</th><th>ETF</th><th>信号</th><th class="num">收盘价</th><th class="num">买贵了多少</th><th class="num">最高出价</th><th>说明</th></tr>
+          <tr><th>日期</th><th>ETF</th><th>信号</th><th class="num">收盘价</th><th class="num">折溢价</th><th class="num">最高出价</th><th>说明</th></tr>
         </thead>
         <tbody id="histBody"></tbody>
       </table>
@@ -1259,16 +1259,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(eng){
       if(eng.switched_from_prev === 'failover_to_fallback'){
         html.push(`<div class="bn warn"><div class="bm">
-          <div class="bt">⚠️ 官方信号通道暂时未连上，已自动切换到本地备用算法（买卖信号照常有效）</div>
+          <div class="bt">⚠️ 官方API暂时未连上，已自动切换到趋势动物逆向备用系统（买卖信号照常有效）</div>
         </div></div>`);
       } else if(eng.switched_from_prev === 'recovered_to_official'){
         html.push(`<div class="bn info"><div class="bm">
-          <div class="bt">✅ 官方信号通道已恢复正常</div>
+          <div class="bt">✅ 官方API已恢复正常</div>
         </div></div>`);
       }
       if(eng.balance && eng.balance.ok && eng.balance.low_balance){
         html.push(`<div class="bn warn"><div class="bm">
-          <div class="bt">💳 官方信号余额只剩 ¥${fmt(eng.balance.balance,2)}，有空记得充值（没充也会自动用本地备用算法）</div>
+          <div class="bt">💳 官方API余额只剩 ¥${fmt(eng.balance.balance,2)}，有空记得充值（没充也会自动切换到趋势动物逆向备用系统）</div>
         </div></div>`);
       }
     }
@@ -2070,7 +2070,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
     const blocked = poles.filter(p => !isPoleUnknown(p) && p.is_right_side && (p.scheme_b.status === 'blocked_premium' || p.scheme_b.status === 'blocked_valuation_stale'));
     if(blocked.length){
-      tags.push(`<span class="mini-tag warn">🟡 比净值太贵先不买：${blocked.map(p=>`${esc(p.name)}(${p.scheme_b.valuation_stale?'缺估值':fmtSigned(p.scheme_b.effective_premium_pct)})`).join('、')}</span>`);
+      tags.push(`<span class="mini-tag warn">🟡 折溢价过高先不买：${blocked.map(p=>`${esc(p.name)}(${p.scheme_b.valuation_stale?'缺估值':fmtSigned(p.scheme_b.effective_premium_pct)})`).join('、')}</span>`);
     }
 
     if(steps.length){
@@ -2161,7 +2161,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const chgCls = p.day_chg_pct >= 0 ? 'up' : 'dn';
       const premCls = sb.effective_premium_pct === null ? 'dm'
         : (!sb.premium_ok ? 'warn' : (sb.effective_premium_pct > 2.5 ? 'warn' : 'dn'));
-      const capStr = p.prem_cap_pct ? `别贵超 +${fmt(p.prem_cap_pct,1)}%` : '国内基金不用比净值差价';
+      const capStr = p.prem_cap_pct ? `上限 ≤ +${fmt(p.prem_cap_pct,1)}%` : '国内基金无折溢价限制';
       const limStr = sb.max_buy_limit ? `别超过 ${fmt(sb.max_buy_limit,3)} 元` : '按开盘价直接买';
       const coordLabel = p.is_right_side ? (isUsd ? 'QQQ 收盘跌破此线次日卖' : '收盘跌破此线次日卖') : (isUsd ? 'QQQ 收盘突破此线次日买' : '收盘突破此线次日买');
       const coordVal = p.is_right_side
@@ -2225,7 +2225,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         recHtml += `<details class="peer-fold">
           <summary>查看同款基金比价 (${peers.length} 只里挑最便宜)</summary>
           <table class="peer-mini">
-            <thead><tr><th>代码/名称</th><th class="num">现价</th><th class="num">贵了多少</th><th class="num">最高出价</th><th>结果</th></tr></thead>
+            <thead><tr><th>代码/名称</th><th class="num">现价</th><th class="num">折溢价</th><th class="num">最高出价</th><th>结果</th></tr></thead>
             <tbody>${peers.map(x=>`<tr class="${(p.is_right_side && x.recommended)?'win':''}">
               <td><b>${esc(x.code)}</b> ${esc(String(x.name||'').replace(/ETF|LOF/g,'').slice(0,6))}</td>
               <td class="num">${fmt(x.price,3)}</td>
@@ -2306,7 +2306,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
         <div class="kv-list">
           <div class="kv">
-            <span>真实净值 / 买贵了多少 (${capStr})</span>
+            <span>真实净值 / 折溢价 (${capStr})</span>
             <b class="${premCls}">${sb.ref_nav ? fmt(sb.ref_nav,4) : '--'} ｜ ${fmtSigned(sb.effective_premium_pct,2)}</b>
           </div>
           <div class="kv">
@@ -2332,7 +2332,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             ${carrierCtrl}
             ${haltCtrl}
           </div>
-          <span class="dm" style="font-size:11px;text-align:right">${p.signal_source==='official_api'?'信号:官方通道':'信号:本地备用'} · ${p.score_source==='official_global'?'强弱分:官方':(p.score_source==='estimated_global'?'强弱分:估算':'强弱分:--')}</span>
+          <span class="dm" style="font-size:11px;text-align:right">${p.signal_source==='official_api'?'信号:官方API':'信号:趋势动物逆向备用系统'} · ${p.score_source==='official_global'?'强弱分:官方':(p.score_source==='estimated_global'?'强弱分:估算':'强弱分:--')}</span>
         </div>
       </article>`;
     });
@@ -2418,7 +2418,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     if(pool && pool.peers && pool.peers.length){
       $('oilPeersWrap').innerHTML = `<table>
-        <thead><tr><th>原油基金</th><th class="num">参考价</th><th class="num">净值(日期)</th><th class="num">大约值多少</th><th class="num">买贵了多少</th><th class="num">最高出价</th><th class="num">日成交</th><th>能不能买</th></tr></thead>
+        <thead><tr><th>原油基金</th><th class="num">参考价</th><th class="num">净值(日期)</th><th class="num">大约值多少</th><th class="num">折溢价</th><th class="num">最高出价</th><th class="num">日成交</th><th>能不能买</th></tr></thead>
         <tbody>${pool.peers.map(x=>`<tr style="${(isOilRs && x.recommended)?'background:var(--dn-bg)':''}">
           <td><b>${esc(x.code)}</b> ${esc(x.name)}</td>
           <td class="num">${fmt(x.price,3)}</td>
@@ -3227,14 +3227,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const isOff = eng.active_engine === 'official';
     const isPart = eng.active_engine === 'official_partial';
     $('enginePill').className = 'pill ' + (isOff ? 'ok' : (isPart ? 'ac' : 'warn'));
-    $('enginePill').innerHTML = `<i class="dot"></i><span>${esc(eng.active_engine_label || '本地备用信号')}</span>`;
+    $('enginePill').innerHTML = `<i class="dot"></i><span>${esc(eng.active_engine_label || '趋势动物逆向备用系统')}</span>`;
     $('enginePill').title = eng.reason || '';
 
     const bal = eng.balance;
     if(bal && bal.ok){
       $('balPill').style.display = 'inline-flex';
       $('balPill').className = 'pill mono ' + (bal.low_balance ? 'bad' : 'ok');
-      $('balPill').textContent = `接口余额 ¥${fmt(bal.balance,2)}` + (bal.cached ? '(缓存)' : '');
+      $('balPill').textContent = `官方API余额 ¥${fmt(bal.balance,2)}` + (bal.cached ? '(缓存)' : '');
     } else {
       $('balPill').style.display = 'none';
     }
