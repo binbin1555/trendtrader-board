@@ -199,7 +199,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <span id="healthPill" class="pill"><i class="dot"></i><span>检查中</span></span>
     <button id="refreshBtn" class="pill" type="button" title="从云端刷新最新行情与信号">↻ 刷新</button>
     <button id="connectBtn" class="pill" type="button" title="连接您的数据仓库">⚙ 连接</button>
-    <span id="hlStatusPill" class="pill" title="第二层红利 MA30 防守舱最新状态">红利同步中</span>
+    <span id="hlStatusPill" class="pill" title="红利基金 515180 最新买卖状态">红利同步中</span>
     <a class="pill" href="https://binbin1555.github.io/hongli-ma30/" target="_blank" rel="noopener">红利看板 ↗</a>
     <button id="themeBtn" class="pill" type="button" title="切换深浅色">主题</button>
   </header>
@@ -229,8 +229,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <div>
-          <div class="k">一键算买几股 / 卖几股（早盘 09:31–10:00 猎手 + 红利 + 趋势 + 短债一次做完）</div>
-          <div style="font-size:12.5px;color:var(--dm)">填入早盘资金，自动按「先卖 → 熊底猎手优先#1 → 红利顺位#2 → 趋势顺位#3 → 10:00前余钱买回511580」算出精确股数（下午不用盯盘，数据只存本机）</div>
+          <div class="k">一键算买几股 / 卖几股（早盘 09:31–10:00 创业板抄底 + 红利 + 趋势 + 短债一次做完）</div>
+          <div style="font-size:12.5px;color:var(--dm)">填入早盘资金，自动按「先卖 → 第1优先：创业板大熊市抄底 → 第2优先：红利加仓 → 第3优先：趋势基金 → 10:00前闲钱买回短债511580吃利息」算出精确股数（下午不用看盘，数据只存本机）</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <label class="hold-toggle" style="font-size:11.5px" title="默认仅在执行日 09:31–10:00 内解锁可执行股数；若稍晚几分钟补单且已核实盘口未超限价，可勾选此项">
@@ -259,8 +259,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <input id="inpPoolPx" type="number" step="0.001">
         </div>
         <div class="field">
-          <label>09:31 实时卖一价覆盖（可选·防高开废单）</label>
-          <input id="inpLiveQuotes" type="text" placeholder="如 159915=2.00, 518880=6.12" title="对无溢价硬限价的标的填入09:31实时卖一价，系统自动按 min(计划量, 实时含费可买量) 缩量防超预算废单；硬限价品种超限自动禁买">
+          <label>09:31 实时卖一价（可选·防开盘涨了钱不够）</label>
+          <input id="inpLiveQuotes" type="text" placeholder="如 159915=2.00, 518880=6.12" title="填入09:31开盘后的实时卖一价：国内基金若高开会自动少买几百股，防止钱不够变成废单；跨境基金若超过最高出价会自动暂停买入">
         </div>
       </div>
       <div class="form-row" style="margin-top:8px;padding-top:10px;border-top:1px dashed var(--ln)">
@@ -315,7 +315,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       <div id="hlCalcOut" class="oil-formula" style="margin-top:10px"></div>
 
       <p class="dm" style="font-size:12px;margin:10px 0 0">
-        操作口诀：每天只看早上 <b>09:31–10:00</b> 一次做完（全账户闲钱统一放场内 T+0 短债 <b>511580 国债ETF招商</b>，不用场外 008204）。第 1 步把要卖的趋势和红利全卖掉 → 第 2 步钱不够就先卖对应手数 511580，按「熊底猎手优先#1 → 红利顺位#2 → 趋势顺位#3」依次买入（原油仅空仓入槽时拆 2~3 笔买；钱不够就按余钱少买，<b>各舱绝不互相卖老仓凑钱</b>）→ <b>10:00 前</b>把超过 1.2 万的余钱顺手整手买回 511580，全天收工！
+        操作口诀：每天只看早上 <b>09:31–10:00</b> 一次做完（全账户闲钱统一放场内当天可买卖的短债 <b>511580 国债ETF招商</b> 吃利息）。第 1 步把要卖的趋势基金和红利基金全卖掉 → 第 2 步钱不够就先卖对应手数的短债 511580，按「第1优先：创业板大熊市抄底 → 第2优先：红利加仓 → 第3优先：趋势基金」依次买入（原油第一次买进时拆 2~3 笔买；钱不够就剩多少钱买多少股，<b>绝不卖掉手里其他基金凑钱</b>）→ <b>10:00 前</b>把超过 1.2 万的闲钱顺手整手买回短债 511580，全天收工！
       </p>
     </section>
 
@@ -359,14 +359,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   <!-- G1+ Layer 4 Super Bear-Bottom Hunter Relay Protocol -->
   <details class="fold" id="bhFold">
     <summary>
-      <span>🐻 第四层战略预案 · 超级熊底猎手大周期接力（159915 创业板ETF · 四锁含PB分位 · 约5年一遇）</span>
+      <span>🐻 创业板大熊市抄底计划（159915 创业板ETF · 4个抄底条件 · 约5年一遇）</span>
       <span id="bhBadge" class="badge flat">待同步</span>
     </summary>
     <p id="bhSummary" class="dm" style="font-size:12.5px;margin:0 0 10px"></p>
     <div id="bhManualReviewBox" style="display:none;margin:0 0 10px"></div>
     <div class="oil-grid" id="bhGrid"></div>
     <div class="oil-formula" id="bhRuleNote" style="margin-top:8px">
-      <b>终极定稿纪律（v2.8 · 五槽22%/油16% + 红利40% + 猎手3批60% + 恒生3只池 + 同池≥5%套利换马 + 先卖后买两步重算）</b>：常态 99% 时间静默休眠，不干扰 G1+；仅当 <b>159915 四锁齐开</b>（①近4年最高收盘回撤 <b>≤ -50%</b> + ②过去250日低于年线占比 <b>≥ 80%</b> 且低于年线 ≤ -10% 且非右侧 + ③上轮止盈后曾重创2年新高 + <b>④估值保险栓：创业板指 399006 滚动10年PB分位 ≤ 30.0%</b>）时触发。<b>固定人工复核口径（方案B+方案A双重过线）</b>：首选查<b>韭圈儿 / 理杏仁 399006 滚动10年日频PB分位</b>（备选支付宝指数红绿灯），<b>必须系统自动读数（含真实10年首末样本跨度验证）与人工日频读数双双 ≤ 30.0% 才放行</b>（若一端 &lt; 30%、另一端 &lt; 30% 如 29.72% vs 30.64%，严格按未过线等待下次信号，绝不擦边抢跑），成交记账留存当日「估值日期、PB、分位与确认结果」；确认后<b>绝对第 1 优先动用 511580 短债闲钱</b>分 3 批（<b>20% → 40% → 60%</b> 满额高弹性，同屏核对已投比例，单次跨档净增 &gt;25% 须二次人工确认，绝不卖他舱老仓）抄底死拿；未达「<b>上升右侧 + 浮盈 ≥ +50%</b>」前屏蔽破右侧止损，达标永久解锁保护伞吃满整轮牛市，首次破右侧一键清仓 100% 归位 G1+。
+      <b>创业板大熊市抄底规则说明</b>：平时 99% 的时间都在休息，不影响日常买卖；只有当 <b>159915 同时满足 4 个抄底条件</b>（①近4年最高点跌下来 <b>超过 50%</b> + ②近1年有 <b>80% 以上</b>交易日低于年线且比年线低 10% 以上 + ③上一轮大牛市止盈后曾重新创出 2 年新高 + <b>④近10年估值够便宜：创业板指 399006 近10年市净率 PB 排在最便宜 30.0% 以内</b>）时才会提醒抄底。<b>下单前 10 秒人工核对估值</b>：请打开<b>韭圈儿或理杏仁（查 399006 近10年市净率 PB 分位，备选支付宝指数红绿灯）</b>看一眼，<b>只有系统自动读数和您查到的数字都 ≤ 30.0% 才买</b>（如果有一边超过 30%，就先不买等下次，防止买在半山腰）；确认后<b>第 1 优先只用短债 511580 里的闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，绝不卖其他基金凑钱）在底部买入长线拿着；没赚到 <b>50% 且处于上涨趋势</b> 之前，中途回调也不卖出；一旦赚超 50% 就跟着大牛市一直拿稳，等哪天跌破卖出线再一次性全部止盈落袋。
     </div>
   </details>
 
@@ -421,12 +421,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <div class="chk-grid" id="chkGrid"></div>
     <div style="margin-top:12px;font-size:12.5px;color:var(--dm);line-height:1.7">
       <b>每天只需要早上花 2 分钟（下午完全不用管）：</b><br>
-      • <b>前一晚 21:05 后</b>：趋势与红利信号均已生成；如果两边都写「无调仓」，第二天根本不用打开证券 App。<br>
-      • <b>次日 08:55</b>：如果昨晚原油或美股纳指有变动，系统会自动刷新最新买入最高价。<br>
-      • <b>早上 09:31–10:00（全天唯一操作窗口）</b>：<br>
-        &nbsp;&nbsp;① <b>先卖（及同早必做二次重算）</b>：把出现卖出信号的趋势 ETF 和红利减仓股数一次性全卖掉（趋势卖完取消勾选「我已持有」；<b>若同早既有第1步卖出又有第2步买入，卖完立即把最新可用现金填回计算器重算第2步股数，切勿先把回款买回 511580</b>）；<br>
-        &nbsp;&nbsp;② <b>同池套利换马 &amp; 再买</b>：若持仓池（恒生3只/日经5只/纳指12只/原油3只）中实持载体比同池最低溢价推荐载体贵出 <b>≥ 5.0%</b>，按提示先平高溢价老载体并用同笔回款限价秒换低溢价载体（换完将卡片持仓代码切为新代码）；其余新买单钱不够先卖对应手数短债 <b>511580</b>，按「熊底猎手 #1 → 红利 515180 #2 → 趋势按顺位 #3」挂限价单买入（绝不市价盲扫）；<br>
-        &nbsp;&nbsp;③ <b>顺手收尾</b>：<b>10:00 前</b>完成全部买单后，若账上剩下的可用现金超过 1.2 万元，顺手整手限价买回短债 <b>511580</b> 吃利息，全天结束！
+      • <b>前一晚 21:05 后</b>：趋势与红利信号都已生成；如果两边都写「不用操作」，第二天根本不用打开炒股软件。<br>
+      • <b>次日 08:55</b>：如果昨晚国际油价或美股纳指有变动，系统会自动更新最新买入最高价并推送到手机。<br>
+      • <b>早上 09:31–10:00（全天唯一操作时段）</b>：<br>
+        &nbsp;&nbsp;① <b>先卖（有卖又有买时请分两步）</b>：把出现卖出信号的趋势基金和红利减仓股数一次性全卖掉（趋势卖完取消勾选「我已持有」；<b>如果今早既有第1步卖出又有第2步买入，卖完马上把新的可用现金填回计算器重算第2步买几股，千万别先把卖出的钱买回短债 511580</b>）；<br>
+        &nbsp;&nbsp;② <b>同款基金卖贵换便宜 &amp; 再买</b>：如果手里拿的基金代码比同款最便宜的代码贵出 <b>5.0% 以上</b>（恒生3只/日经5只/纳指12只/原油3只），按提示先把买贵的老代码卖掉，马上用这笔钱在最高出价以内换买同款便宜代码（换完把卡片左下角持仓代码改成新代码）；其他新买单钱不够就先卖对应手数的短债 <b>511580</b>，按「第1优先：创业板大熊市抄底 → 第2优先：红利 515180 → 第3优先：趋势基金」挂限价单买入（别直接用市价单买）；<br>
+        &nbsp;&nbsp;③ <b>顺手收尾</b>：<b>10:00 前</b>完成全部买单后，如果账上剩下的可用现金超过 1.2 万元，顺手整手挂限价单买回短债 <b>511580</b> 吃利息，全天结束！
     </div>
   </details>
 
@@ -961,25 +961,25 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(auto.ok && auto.dir === 'add'){
       el.className = 'pill bad';
       el.textContent = `📈 红利今早加至 ${auto.tier} 档`;
-      el.title = `红利 MA30 (${HONGLI_DATA.asof}) 触发买入：${auto.curTier}→${auto.tier} 档（单次上限10.0%）`;
+      el.title = `红利基金 (${HONGLI_DATA.asof}) 出现加仓信号：${auto.curTier}→${auto.tier} 档（单次最多买10.0%）`;
     } else if(auto.ok && (auto.dir === 'reduce' || auto.dir === 'clear')){
       el.className = 'pill ok';
       el.textContent = auto.dir === 'clear' ? '📤 红利今早清仓' : `📤 红利今早减至 ${auto.tier} 档`;
-      el.title = `红利 MA30 (${HONGLI_DATA.asof}) 触发卖出：${auto.curTier}→${auto.tier} 档`;
+      el.title = `红利基金 (${HONGLI_DATA.asof}) 出现卖出信号：${auto.curTier}→${auto.tier} 档`;
     } else if(auto.ok && auto.blockedToday){
       el.className = 'pill warn';
-      el.textContent = `🛡️ 红利 ${auto.curTier ?? 0} 档 · 风控拦截不买`;
+      el.textContent = `🛡️ 红利 ${auto.curTier ?? 0} 档 · 风控保护暂不加`;
       el.title = auto.note;
     } else if(auto.ok){
       el.className = 'pill';
       const dist = (idx.pctToBuy !== undefined && idx.pctToBuy !== null) ? ` (距买线 ${fmtSigned(idx.pctToBuy,1)})` : '';
       const bkTag = auto.usingBackup ? ' · 雪球备用源' : '';
       el.textContent = `红利 ${auto.curTier ?? 0} 档 · 今日不动${dist}${bkTag}`;
-      el.title = `红利 MA30 (${HONGLI_DATA.asof}) ${auto.note}`;
+      el.title = `红利基金 (${HONGLI_DATA.asof}) ${auto.note}`;
     } else {
       el.className = 'pill warn';
       el.textContent = `⚠️ 红利待核：${auto.note}`;
-      el.title = '红利状态未自动核实通过；请在下方计算器人工确认红利今日动作后再解锁共享资金池';
+      el.title = '红利状态未自动核实通过；请在下方计算器确认红利今日动作后再算趋势买单';
     }
   }
 
@@ -1062,11 +1062,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const cybHasPendingTrendSell = mustSell.some(x => x.pole && x.pole.code === '159915' && !x.isBearHunterExit);
     let bhSignalDirtyReason = '';
     if(!cybPoleChk || isPoleUnknown(cybPoleChk)){
-      bhSignalDirtyReason = '159915 当日趋势信号未知或缺失，已锁定熊底猎手新买单待核';
+      bhSignalDirtyReason = '159915 当日趋势信号缺失，已暂停创业板大熊市抄底买单待核';
     } else if(latestTd && bhAsOfChk && bhAsOfChk !== latestTd){
-      bhSignalDirtyReason = `熊底猎手指标日期(${bhAsOfChk})未对齐信号日(${latestTd})，已锁定新买单待刷新`;
+      bhSignalDirtyReason = `创业板抄底指标日期(${bhAsOfChk})未对齐信号日(${latestTd})，已暂停买单待刷新`;
     } else if(cybHasPendingTrendSell){
-      bhSignalDirtyReason = '159915 尚有待执行常规趋势卖单，请先卖出并更新持仓后再算猎手建仓';
+      bhSignalDirtyReason = '159915 还有待执行的常规趋势卖单，请先卖出并更新持仓后再重算抄底买单';
     }
 
     const bhBuyReady = Boolean(!lockReason && bh && bh.tranche_buy_ready && !bhManualVeto && !bhSignalDirtyReason);
@@ -1251,24 +1251,24 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(plan.unknownHold && plan.unknownHold.length > 0){
       const uNames = plan.unknownHold.map(x => `${esc(x.pole.name)}(${esc(x.carrier)})`).join('、');
       html.push(`<div class="bn warn"><div class="bm">
-        <div class="bt">⚠️ 持仓信号缺失/隔夜未确认：${uNames}</div>
-        <div class="bs">上述持仓本轮最新信号未确认（继续占用槽位，系统不自动发出盲卖或新买单），请人工核实行情后再决定是否操作。</div>
+        <div class="bt">⚠️ 持仓信号未取到/隔夜未确认：${uNames}</div>
+        <div class="bs">以上持仓本次最新信号还没取到（先保留买入名额，不会自动乱报卖出或新买），请人工看一眼行情后再决定是否操作。</div>
       </div></div>`);
     }
     const eng = DATA.engine_status;
     if(eng){
       if(eng.switched_from_prev === 'failover_to_fallback'){
         html.push(`<div class="bn warn"><div class="bm">
-          <div class="bt">⚠️ 官方接口异常，已自动切到备用信号源（买卖照常有效）</div>
+          <div class="bt">⚠️ 官方信号通道暂时未连上，已自动切换到本地备用算法（买卖信号照常有效）</div>
         </div></div>`);
       } else if(eng.switched_from_prev === 'recovered_to_official'){
         html.push(`<div class="bn info"><div class="bm">
-          <div class="bt">✅ 官方信号源已恢复</div>
+          <div class="bt">✅ 官方信号通道已恢复正常</div>
         </div></div>`);
       }
       if(eng.balance && eng.balance.ok && eng.balance.low_balance){
         html.push(`<div class="bn warn"><div class="bm">
-          <div class="bt">💳 信号接口余额仅剩 ¥${fmt(eng.balance.balance,2)}，记得充值（欠费也会自动切备用）</div>
+          <div class="bt">💳 官方信号余额只剩 ¥${fmt(eng.balance.balance,2)}，有空记得充值（没充也会自动用本地备用算法）</div>
         </div></div>`);
       }
     }
@@ -1706,18 +1706,18 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const bhEst = Math.floor(Math.min(bhNeed, simExtraRmb) / (effCybPx * 1.00045 * 100)) * 100;
         simExtraRmb = Math.max(0, simExtraRmb - bhEst * effCybPx * 1.00045);
         unlockedItems.push({
-          code: '159915', name: '创业板ETF(熊底猎手#1)', preShares: 0, postEstShares: bhEst,
-          shortText: `159915 猎手#1(0→约${bhEst.toLocaleString()}股)`,
-          detailText: `159915 创业板ETF(熊底猎手#1)：卖前因满槽锁 0 股 → 第1步卖出腾槽并回款后预计可买约 ${bhEst.toLocaleString()} 股`,
+          code: '159915', name: '创业板ETF(大熊市抄底·第1优先)', preShares: 0, postEstShares: bhEst,
+          shortText: `159915 创业板抄底(0→约${bhEst.toLocaleString()}股)`,
+          detailText: `159915 创业板ETF(大熊市抄底·第1优先)：卖前因已买满5只暂锁 0 股 → 第1步卖完空出名额并回款后预计可买约 ${bhEst.toLocaleString()} 股`,
         });
       } else if(bhRes.triggered && (bhRes.truncatedByFunds || (bhRes.previewShares === 0 && bhRes.idealShares > 0 && poolLotsValid)) && effCybPx > 0){
         const miss = Math.max(0, bhRes.idealShares - bhRes.previewShares);
         const addSh = Math.min(miss, Math.floor(simExtraRmb / (effCybPx * 1.00045 * 100)) * 100);
         simExtraRmb = Math.max(0, simExtraRmb - addSh * effCybPx * 1.00045);
         unlockedItems.push({
-          code: '159915', name: '创业板ETF(熊底猎手#1)', preShares: bhRes.previewShares, postEstShares: bhRes.previewShares + addSh,
-          shortText: `159915 猎手#1(${bhRes.previewShares.toLocaleString()}→约${(bhRes.previewShares + addSh).toLocaleString()}股)`,
-          detailText: `159915 创业板ETF(熊底猎手#1)：卖前仅够买 ${bhRes.previewShares.toLocaleString()} 股 → 卖后回款重算预计可买 ${(bhRes.previewShares + addSh).toLocaleString()} 股 (目标 ${bhRes.idealShares.toLocaleString()} 股)`,
+          code: '159915', name: '创业板ETF(大熊市抄底·第1优先)', preShares: bhRes.previewShares, postEstShares: bhRes.previewShares + addSh,
+          shortText: `159915 创业板抄底(${bhRes.previewShares.toLocaleString()}→约${(bhRes.previewShares + addSh).toLocaleString()}股)`,
+          detailText: `159915 创业板ETF(大熊市抄底·第1优先)：卖前余钱只够买 ${bhRes.previewShares.toLocaleString()} 股 → 卖完回款重算预计可买 ${(bhRes.previewShares + addSh).toLocaleString()} 股 (足额目标 ${bhRes.idealShares.toLocaleString()} 股)`,
         });
       }
       if(hlVerified && hlDir === 'add' && (hlRes.truncatedByFunds || (hlRes.status === 'zero_funds' && poolLotsValid)) && hasHlPx && hlRes.idealStepShares > hlRes.previewBuyShares){
@@ -1725,9 +1725,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const addSh = Math.min(miss, Math.floor(simExtraRmb / (hlPx * (1 + hlFee) * 100)) * 100);
         simExtraRmb = Math.max(0, simExtraRmb - addSh * hlPx * (1 + hlFee));
         unlockedItems.push({
-          code: '515180', name: '红利ETF(顺位#2)', preShares: hlRes.previewBuyShares, postEstShares: hlRes.previewBuyShares + addSh,
-          shortText: `515180 红利#2(${hlRes.previewBuyShares.toLocaleString()}→约${(hlRes.previewBuyShares + addSh).toLocaleString()}股)`,
-          detailText: `515180 红利ETF易方达(顺位#2)：卖前仅够买 ${hlRes.previewBuyShares.toLocaleString()} 股 → 卖后回款重算预计可买 ${(hlRes.previewBuyShares + addSh).toLocaleString()} 股 (本档目标 ${hlRes.idealStepShares.toLocaleString()} 股)`,
+          code: '515180', name: '红利ETF(第2优先)', preShares: hlRes.previewBuyShares, postEstShares: hlRes.previewBuyShares + addSh,
+          shortText: `515180 红利(${hlRes.previewBuyShares.toLocaleString()}→约${(hlRes.previewBuyShares + addSh).toLocaleString()}股)`,
+          detailText: `515180 红利ETF易方达(第2优先)：卖前余钱只够买 ${hlRes.previewBuyShares.toLocaleString()} 股 → 卖完回款重算预计可买 ${(hlRes.previewBuyShares + addSh).toLocaleString()} 股 (本档足额 ${hlRes.idealStepShares.toLocaleString()} 股)`,
         });
       }
       if(hlVerified){
@@ -1746,7 +1746,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             unlockedItems.push({
               code: al.cnyCode, name: p.name, preShares: al.previewShares, postEstShares: al.previewShares + addSh,
               shortText: `${al.cnyCode} ${p.name}(${al.previewShares.toLocaleString()}→约${(al.previewShares + addSh).toLocaleString()}股)`,
-              detailText: `${al.cnyCode} ${p.name}(趋势#${p.slot_rank})：卖前仅够买 ${al.previewShares.toLocaleString()} 股 → 卖后回款重算预计可买 ${(al.previewShares + addSh).toLocaleString()} 股 (满额 ${idealSh.toLocaleString()} 股)`,
+              detailText: `${al.cnyCode} ${p.name}(趋势强弱第${p.slot_rank}名)：卖前余钱只够买 ${al.previewShares.toLocaleString()} 股 → 卖完回款重算预计可买 ${(al.previewShares + addSh).toLocaleString()} 股 (足额 ${idealSh.toLocaleString()} 股)`,
             });
           }
         });
@@ -1770,8 +1770,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         }
         unlockedItems.push({
           code: codePa, name: pa.name, preShares: 0, postEstShares: estPa,
-          shortText: `${codePa} ${pa.name}(腾槽解锁→约${estPa.toLocaleString()}股)`,
-          detailText: `${codePa} ${pa.name}(腾槽递补#${pa.slot_rank})：卖前因满槽锁 0 股 → 第1步卖出腾槽并回款后重算预计可买 ${estPa.toLocaleString()} 股 (目标 ${idealPa.toLocaleString()} 股)`,
+          shortText: `${codePa} ${pa.name}(卖完空出名额→约${estPa.toLocaleString()}股)`,
+          detailText: `${codePa} ${pa.name}(卖完旧的轮到可买·第${pa.slot_rank}名)：卖前因已买满5只暂锁 0 股 → 第1步卖完空出名额并回款后重算预计可买 ${estPa.toLocaleString()} 股 (足额 ${idealPa.toLocaleString()} 股)`,
         });
       });
     }
@@ -1833,72 +1833,72 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const dispSweepLots = exec.windowPreviewOnly ? exec.rawSweepLots : exec.execSweepLots;
     const activeArbOrders = (exec.arbOrders || []).filter(a => a.action !== 'LIVE_OVER_LIMIT_HOLD');
     const pausedArbOrders = (exec.arbOrders || []).filter(a => a.action === 'LIVE_OVER_LIMIT_HOLD');
-    const arbTitleTail = activeArbOrders.length ? ` · 另同池套利换马 ${activeArbOrders.length} 只` : '';
+    const arbTitleTail = activeArbOrders.length ? ` · 另同款卖贵换便宜 ${activeArbOrders.length} 只` : '';
 
-    // 1) 一句话大标题：与下方计算器实际可执行股数/归集手数 100% 同源对齐！
+    // 1) 一句话大标题：与下方计算器实际可执行股数/买回短债手数 100% 同源对齐！
     if(plan.lockReason){
       if(plan.mustSell.length + plan.backendExits.length > 0) hero.classList.add('urgent-sell');
       $('heroTitle').textContent = (plan.mustSell.length + plan.backendExits.length + (hlVerifySellExpired?1:0)) > 0
-        ? `⚠️ 旧数据暂停下单 · 请刷新核实历史退出标的`
+        ? `⚠️ 旧数据暂停下单 · 请刷新核实历史卖出基金`
         : '⚠️ 旧数据 · 已暂停自动下单';
     } else if(!exec.hlVerified){
       $('heroTitle').textContent = totalSells > 0
-        ? `⚠️ 先卖 ${totalSells} 只 · 红利状态待核暂缓买单`
-        : '⚠️ 红利状态待核 · 暂缓新买与短债归集';
+        ? `⚠️ 先卖 ${totalSells} 只 · 红利状态待核暂停买单`
+        : '⚠️ 红利状态待核 · 暂停新买与闲钱买短债';
     } else if(exec.balDirty && (rawBuyIntentCount > 0 || exec.initCash > 12000)){
       $('heroTitle').textContent = `⏸️ 持仓已更新 · 请重填最新${exec.dirtyFields}`;
     } else if(waitingBalanceInput){
       hero.classList.add(totalSells > 0 ? 'urgent-sell' : 'urgent-buy');
       $('heroTitle').textContent = (totalSells > 0
         ? `${pfxPreview}先卖 ${totalSells} 只，下方填好余额算 ${rawBuyIntentCount} 只买单`
-        : `${pfxPreview}今日有 ${rawBuyIntentCount} 只候选可买 · 请在下表填余额算股数`) + arbTitleTail;
+        : `${pfxPreview}今日有 ${rawBuyIntentCount} 只可买 · 请在下表填余额算股数`) + arbTitleTail;
     } else if(totalSells > 0 && posBuyCount > 0){
       hero.classList.add('urgent-sell');
       $('heroTitle').textContent = `${pfxPreview}先卖 ${totalSells} 只，再买 ${posBuyCount} 只` +
-        (exec.zeroTrendBuys.length ? `（另 ${exec.zeroTrendBuys.length} 只因余钱不足买 0 股）` : '') +
-        (exec.postSellRecalc && exec.postSellRecalc.required ? ' · 卖完重算解锁补买' : '') + arbTitleTail;
+        (exec.zeroTrendBuys.length ? `（另 ${exec.zeroTrendBuys.length} 只因余钱不够买 0 股）` : '') +
+        (exec.postSellRecalc && exec.postSellRecalc.required ? ' · 卖完重算补足买单' : '') + arbTitleTail;
     } else if(totalSells > 0){
       hero.classList.add('urgent-sell');
       $('heroTitle').textContent = (plan.pendingAfterExitBuys.length
-        ? `${pfxPreview}先卖 ${totalSells} 只，卖完更新现金解锁 ${plan.pendingAfterExitBuys.length} 只`
+        ? `${pfxPreview}先卖 ${totalSells} 只，卖完更新现金可再买 ${plan.pendingAfterExitBuys.length} 只`
         : ((exec.postSellRecalc && exec.postSellRecalc.required)
-          ? `${pfxPreview}先卖 ${totalSells} 只，卖完更新现金解锁 ${exec.postSellRecalc.unlockedItems.length} 只买单`
-          : `${pfxPreview}今早卖 ${totalSells} 只，余钱买回 511580`)) + arbTitleTail;
+          ? `${pfxPreview}先卖 ${totalSells} 只，卖完更新现金可补买 ${exec.postSellRecalc.unlockedItems.length} 只`
+          : `${pfxPreview}今早卖 ${totalSells} 只，闲钱买回短债 511580`)) + arbTitleTail;
     } else if(posBuyCount > 0){
       hero.classList.add('urgent-buy');
       $('heroTitle').textContent = `${pfxPreview}今早买 ${posBuyCount} 只` +
-        (exec.zeroTrendBuys.length ? `（另 ${exec.zeroTrendBuys.length} 只因余钱不足买 0 股）` : '') + arbTitleTail;
+        (exec.zeroTrendBuys.length ? `（另 ${exec.zeroTrendBuys.length} 只因余钱不够买 0 股）` : '') + arbTitleTail;
     } else if(activeArbOrders.length > 0){
       hero.classList.add('urgent-buy');
-      $('heroTitle').textContent = `${pfxPreview}今早同池无损套利换马 ${activeArbOrders.length} 只（立省≥5%溢价）`;
+      $('heroTitle').textContent = `${pfxPreview}今早同款基金卖贵换便宜 ${activeArbOrders.length} 只（白省≥5%差价）`;
     } else if(rawBuyIntentCount > 0 && posBuyCount === 0){
-      $('heroTitle').textContent = `⚠️ 今日候选 ${rawBuyIntentCount} 只 · 当前余钱不足买 1 手（0 股）`;
+      $('heroTitle').textContent = `⚠️ 今日可买 ${rawBuyIntentCount} 只 · 当前余钱不够买 1 手（0 股）`;
     } else if(dispSweepLots > 0){
       hero.classList.add('urgent-buy');
-      $('heroTitle').textContent = `${pfxPreview}今早买回短债 511580 共 ${dispSweepLots.toLocaleString()} 手`;
+      $('heroTitle').textContent = `${pfxPreview}今早闲钱买回短债 511580 共 ${dispSweepLots.toLocaleString()} 手`;
     } else if(pausedArbOrders.length > 0){
-      $('heroTitle').textContent = `🟡 同池换马目标实时超限价 · 暂保原持仓勿动`;
+      $('heroTitle').textContent = `🟡 要换买的便宜代码开盘超最高价 · 保留原持仓别卖`;
     } else if(plan.unknownHold.length > 0){
       hero.classList.add('urgent-sell');
-      $('heroTitle').textContent = `⚠️ 有 ${plan.unknownHold.length} 只持仓信号缺失/未确认 · 请人工核对`;
+      $('heroTitle').textContent = `⚠️ 有 ${plan.unknownHold.length} 只持仓信号未取到 · 请人工核对`;
     } else if(s.right_side_count === 0){
-      $('heroTitle').textContent = `✅ ${whenTxt}不用操作（空仓躺短债）`;
+      $('heroTitle').textContent = `✅ ${whenTxt}不用操作（空仓放在短债吃利息）`;
     } else {
       $('heroTitle').textContent = `✅ ${whenTxt}不用操作（继续拿着）`;
     }
 
-    // 2) 极简步骤卡片（完全基于真实算出的股数与归集手数）
+    // 2) 极简步骤卡片（完全基于真实算出的股数与买回短债手数）
     const steps = [];
     const sellParts = [];
     plan.mustSell.forEach(x => {
       if(x.isBearHunterExit){
-        sellParts.push(`<b>159915</b> 创业板ETF[🏆熊底猎手止盈并轨 ${x.bhShares.toLocaleString()}股]`);
+        sellParts.push(`<b>159915</b> 创业板ETF[🏆大熊市抄底止盈全卖 ${x.bhShares.toLocaleString()}股]`);
         return;
       }
       const cTxt = x.carrierMissing ? '<b>(请先在卡片选所持代码)</b>' : `<b>${esc(x.carrier)}</b>`;
       sellParts.push(`${cTxt} ${esc(x.pole.name)}${x.sellBlocked?' [没卖掉]':''}`);
     });
-    plan.backendExits.forEach(x => sellParts.push(x.pole.code==='QQQ' ? '<b>所持纳指ETF</b>(有买才卖)' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}(有买才卖)`));
+    plan.backendExits.forEach(x => sellParts.push(x.pole.code==='QQQ' ? '<b>手里的纳指基金</b>(有买才卖)' : `<b>${esc(x.pole.code)}</b> ${esc(x.pole.name)}(有买才卖)`));
     if(hlSellActive){
       sellParts.push(`<b>515180</b> 红利ETF(${exec.hlRes.dir==='clear'?'全卖':'减仓卖'} ${hlSellDispSh.toLocaleString()} 股)`);
     }
@@ -1907,14 +1907,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(bhHasBuy && plan.bh){
       const bhFullyReady = Boolean(plan.bhPbReviewed && !exec.bhRes.needsJumpConfirm);
       const pbRevTag = bhFullyReady
-        ? `✅已复核·买 <b>${bhDispSh.toLocaleString()}股</b>`
+        ? `✅已核对估值·买 <b>${bhDispSh.toLocaleString()}股</b>`
         : (exec.bhRes.needsJumpConfirm
-          ? `⚠️跨档+${fmt(exec.bhRes.plannedAddPct,1)}%待确认·暂锁0股(已预留 ${exec.bhRes.previewShares.toLocaleString()} 股资金)`
-          : `⚠️暂锁0股(已预留 ${exec.bhRes.previewShares.toLocaleString()} 股资金，须双≤30%复核解锁)`);
-      buyParts.push(`<b>159915</b> 创业板ETF[🐻熊底猎手绝对优先#1·第${plan.bh.next_tranche_num||1}/3批·实持${fmt(exec.bhRes.investedPct,1)}%→目标${fmt(plan.bh.target_equity_pct,0)}%] (${pbRevTag})`);
+          ? `⚠️单次加买+${fmt(exec.bhRes.plannedAddPct,1)}%待确认·暂锁0股(已预留 ${exec.bhRes.previewShares.toLocaleString()} 股资金)`
+          : `⚠️暂锁0股(已预留 ${exec.bhRes.previewShares.toLocaleString()} 股资金，核对市净率PB≤30%后解锁)`);
+      buyParts.push(`<b>159915</b> 创业板ETF[🐻大熊市抄底·第1优先·第${plan.bh.next_tranche_num||1}/3批·已持${fmt(exec.bhRes.investedPct,1)}%→目标${fmt(plan.bh.target_equity_pct,0)}%] (${pbRevTag})`);
     }
     if(hlHasPosBuy){
-      buyParts.push(`<b>515180</b> 红利ETF[顺位#2] <b>${hlBuyDispSh.toLocaleString()}股</b> (参考${fmt(exec.hlRes.px,3)})`);
+      buyParts.push(`<b>515180</b> 红利ETF[第2优先] <b>${hlBuyDispSh.toLocaleString()}股</b> (参考${fmt(exec.hlRes.px,3)})`);
     }
     exec.positiveTrendBuys.forEach(b => {
       const lim = b.isLimit ? ` ≤${fmt(b.orderPx,3)}` : ` 参考${fmt(b.orderPx,3)}`;
@@ -1926,7 +1926,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(sellParts.length || hlVerifySellExpired){
         const expParts = [...sellParts];
         if(hlVerifySellExpired) expParts.push(`<b>515180</b> 红利ETF(历史记录 ${exec.hlRes.shares.toLocaleString()} 股待核)`);
-        steps.push({ cls: 'warn', title: `历史过期仅待核实（勿直接照单下）：${expParts.join('、')}`, note: '请先刷新到今日有效快照后，再确认该持仓是否仍需卖出' });
+        steps.push({ cls: 'warn', title: `旧数据仅供参考（先别直接下单）：${expParts.join('、')}`, note: '请先刷新到今天最新数据后，再确认是否真的需要卖出' });
       }
     } else {
       if(sellParts.length){
@@ -1936,8 +1936,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           cls: 'sell',
           title: `${exec.windowPreviewOnly?'预览先卖':'先卖'}：${sellParts.join('、')}`,
           note: (psr && psr.required)
-            ? `必做第1步：先全卖掉（预计回款约 ¥${(psr.estSellProceedsRmb/10000).toFixed(1)}万）→ 趋势卖完取消「我已持有」并立即把最新可用现金填回下方重算第2步买单（解锁：${psr.unlockedItems.map(u=>u.shortText).join('、')}），切勿先把回款买回511580！`
-            : (hasPending ? '全卖掉 → 取消趋势卡片「我已持有」并同时重填最新现金与511580手数以解锁候补' : '一次性全卖掉（趋势卖完取消「我已持有」勾选）'),
+            ? `第1步：先全部卖掉（预计到手约 ¥${(psr.estSellProceedsRmb/10000).toFixed(1)}万）→ 趋势卖完取消「我已持有」，马上把新可用现金填回下方计算器重算第2步买几股（可补买：${psr.unlockedItems.map(u=>u.shortText).join('、')}），千万别先把卖出的钱买回短债511580！`
+            : (hasPending ? '全部卖掉 → 取消趋势卡片「我已持有」并重填最新现金与511580手数，即可算出新买单股数' : '一次性全部卖掉（趋势卖完取消「我已持有」勾选）'),
         });
       }
       if(activeArbOrders.length){
@@ -1945,38 +1945,38 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           const limT = a.toLimitPx > 0 ? ` ≤${fmt(a.toLimitPx,3)}` : '';
           const shT = a.previewSellShares > 0
             ? ` ${a.previewSellShares.toLocaleString()}股 → 换买 <b>${esc(a.toCode)}</b>${exec.windowPreviewOnly ? ` (预览约${a.previewBuyShares.toLocaleString()}股)` : ` 约<b>${a.execBuyShares.toLocaleString()}股</b>`}`
-            : ` 全部份额 → 同笔回款秒换 <b>${esc(a.toCode)}</b>`;
-          return `${esc(a.poleName)}：全卖 <b>${esc(a.fromCode)}</b>(${fmtSigned(a.fromPrem,2)})${shT}(${fmtSigned(a.toPrem,2)} · 省${fmt(a.spreadPct,2)}%${limT})`;
+            : ` 全部份额 → 马上用这笔钱换买 <b>${esc(a.toCode)}</b>`;
+          return `${esc(a.poleName)}：全卖买贵了的 <b>${esc(a.fromCode)}</b>(贵${fmtSigned(a.fromPrem,2)})${shT}(贵${fmtSigned(a.toPrem,2)} · 白省${fmt(a.spreadPct,2)}%${limT})`;
         });
         steps.push({
           cls: exec.windowPreviewOnly ? 'wait' : 'buy',
-          title: `${exec.windowPreviewOnly?'预览同池换马':'🔄 同池T+0无损套利换马'}：${arbParts.join('；')}`,
-          note: '先卖高溢价老代码，紧接着用同笔卖出回款在保护限价内买低溢价推荐代码（0动用511580、0新增名额；换完把卡片左下角持仓代码切换为新代码）',
+          title: `${exec.windowPreviewOnly?'预览同款卖贵换便宜':'🔄 同款基金卖贵换便宜'}：${arbParts.join('；')}`,
+          note: '先把买贵了的老代码卖掉，紧接着用卖出的这笔钱在最高出价以内换买同款便宜代码（不用卖短债511580、不占新名额；换完记得把卡片左下角持仓代码改成新代码）',
         });
       }
       if(pausedArbOrders.length){
-        const pArbTxt = pausedArbOrders.map(a => `${esc(a.poleName)} <b>${esc(a.toCode)}</b> 实时价 ${fmt(a.liveToPx,3)} &gt; 限价 ${fmt(a.toLimitPx,3)}`).join('；');
+        const pArbTxt = pausedArbOrders.map(a => `${esc(a.poleName)} <b>${esc(a.toCode)}</b> 实时价 ${fmt(a.liveToPx,3)} &gt; 最高出价 ${fmt(a.toLimitPx,3)}`).join('；');
         steps.push({
           cls: 'warn',
-          title: `暂缓同池换马：${pArbTxt}`,
-          note: '目标新代码盘口已超保护限价，保留原持仓不动，严禁盲卖踏空',
+          title: `暂停卖贵换便宜：${pArbTxt}`,
+          note: '要换买的便宜代码开盘价已超过最高出价上限，请保留原持仓别卖，防卖飞踏空',
         });
       }
       if(!exec.hlVerified){
         if(bhHasBuy && plan.bh){
           const pbNote = plan.bhPbReviewed
-            ? '✅ 您今日已勾选完成方案A人工复核 PB≤30%；请发持仓截图用 order_planner.py plan --pb-confirmed 算单记账（绝不受红利接口阻塞）。'
-            : `⚠️【方案A·操作前必做人工复核】请先花10秒在支付宝/雪球/理杏仁核实创业板指(399006)近10年PB分位确 ≤ 30%（系统读数 ${plan.bh.pb_pct_10y!==null&&plan.bh.pb_pct_10y!==undefined?fmt(plan.bh.pb_pct_10y,1)+'%':'暂缺'}），并在下方「熊底猎手」区勾选确认后再执行买入！`;
+            ? '✅ 您今日已完成人工核对市净率 PB≤30%；请发持仓截图用 order_planner.py plan --pb-confirmed 算单记账（不受红利状态影响）。'
+            : `⚠️【下单前请花10秒核对估值】请在韭圈儿/理杏仁/支付宝看一眼创业板指(399006)近10年市净率PB分位是否 ≤ 30%（系统读数 ${plan.bh.pb_pct_10y!==null&&plan.bh.pb_pct_10y!==undefined?fmt(plan.bh.pb_pct_10y,1)+'%':'暂缺'}），并在下方「创业板大熊市抄底计划」区勾选确认后再买入！`;
           steps.push({
             cls: (exec.windowPreviewOnly || !plan.bhPbReviewed) ? 'warn' : 'buy',
-            title: `${exec.windowPreviewOnly?'预览优先买':(plan.bhPbReviewed?'绝对优先#1买入':'待方案A复核后优先#1买入')}：<b>159915</b> 创业板ETF[🐻熊底猎手第${plan.bh.next_tranche_num||1}/3批·目标全账${fmt(plan.bh.target_equity_pct,0)}%]`,
+            title: `${exec.windowPreviewOnly?'预览第1优先买':(plan.bhPbReviewed?'第1优先买入':'核对估值后第1优先买入')}：<b>159915</b> 创业板ETF[🐻大熊市抄底第${plan.bh.next_tranche_num||1}/3批·目标${fmt(plan.bh.target_equity_pct,0)}%]`,
             note: pbNote,
           });
         }
         steps.push({
           cls: 'warn',
-          title: `红利顺位#2待核：红利状态未自动确认（${esc(exec.autoHl.note)}）`,
-          note: '请点右上角「红利看板 ↗」核对今日是否有调档，再在下方下拉框手动选择红利动作以解锁第3顺位趋势买单与短债归集',
+          title: `红利(第2优先)待核对：红利状态未自动确认（${esc(exec.autoHl.note)}）`,
+          note: '请点右上角「红利看板 ↗」看一眼今天红利有没有操作，再在下方下拉框手动选好红利动作，解锁第3优先趋势买单和闲钱买短债',
         });
       } else if(exec.balDirty && (rawBuyIntentCount > 0 || exec.initCash > 12000)){
         steps.push({
@@ -1986,8 +1986,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         });
       } else if(waitingBalanceInput){
         const candNames = [];
-        if(bhHasBuy && plan.bh) candNames.push(`<b>159915</b> 创业板ETF[🐻熊底猎手绝对优先#1]`);
-        if(exec.hlRes.dir === 'add') candNames.push('<b>515180</b> 红利ETF[顺位#2]');
+        if(bhHasBuy && plan.bh) candNames.push(`<b>159915</b> 创业板ETF[🐻大熊市抄底·第1优先]`);
+        if(exec.hlRes.dir === 'add') candNames.push('<b>515180</b> 红利ETF[第2优先]');
         plan.approvedBuys.forEach(p => {
           const rec = p.scheme_b.recommended_exec || p.scheme_b.reference_peer || {code:p.code};
           candNames.push(`<b>${esc(rec.code)}</b> ${esc(p.name)}`);
@@ -2000,11 +2000,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       } else if(buyParts.length){
         const verb = sellParts.length ? (exec.windowPreviewOnly?'预览再买':'再买') : (exec.windowPreviewOnly?'预览买入':'买入');
         const sellPoolCnt = exec.windowPreviewOnly ? exec.totalPreviewSellPoolLots : exec.totalSellPoolLots;
-        const poolHint = sellPoolCnt > 0 ? `先卖 ${sellPoolCnt.toLocaleString()} 手 511580 凑钱；` : '直接用账上现金买；';
-        const sweepLimTxt = exec.sweepMaxLimitPx ? `（限价≤${fmt(exec.sweepMaxLimitPx,3)}防乌龙）` : '';
+        const poolHint = sellPoolCnt > 0 ? `先卖 ${sellPoolCnt.toLocaleString()} 手短债 511580 凑钱；` : '直接用账上现金买；';
+        const sweepLimTxt = exec.sweepMaxLimitPx ? `（最高出价≤${fmt(exec.sweepMaxLimitPx,3)}）` : '';
         const sweepHint = exec.poolPriceAnomaly
-          ? `⚠️ 511580现价偏离基准 ${fmtSigned(exec.poolDeviationPct,2)}% (&gt;+0.20%警戒线)，暂停自动归集！`
-          : (dispSweepLots > 0 ? `买完剩 ¥${Math.round(exec.remCash).toLocaleString()}，10:00 前顺手买回 ${dispSweepLots.toLocaleString()} 手 511580${sweepLimTxt}` : '10:00 前若有 >1.2万余钱顺手限价买回 511580');
+          ? `⚠️ 短债511580现价比净值偏贵 ${fmtSigned(exec.poolDeviationPct,2)}% (&gt;+0.20%保护线)，暂停自动买回短债！`
+          : (dispSweepLots > 0 ? `买完剩 ¥${Math.round(exec.remCash).toLocaleString()}，10:00 前顺手买回 ${dispSweepLots.toLocaleString()} 手短债 511580 吃利息${sweepLimTxt}` : '10:00 前若有 >1.2万闲钱顺手限价买回短债 511580');
         steps.push({
           cls: exec.windowPreviewOnly ? 'wait' : 'buy',
           title: `${verb}：${buyParts.join(' → ')}`,
@@ -2016,42 +2016,42 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       } else if(exec.poolPriceAnomaly && (exec.remCash > 12000 || totalSells > 0)){
         steps.push({
           cls: 'warn',
-          title: `⚠️ 短债 511580 异常溢价防乌龙暂停：现价 ${fmt(exec.poolPx,3)} 较基准 ${fmt(exec.cpRefBase,3)} 偏离 ${fmtSigned(exec.poolDeviationPct,2)}% (&gt;+0.20%)`,
-          note: `已自动暂停盲目归集！请核对盘口买一卖一价差与实时 IOPV，仅在回落至 ≤${fmt(exec.sweepMaxLimitPx,3)} 内再挂限价单`,
+          title: `⚠️ 短债 511580 价格异常偏高·暂停买回：现价 ${fmt(exec.poolPx,3)} 比净值参考价 ${fmt(exec.cpRefBase,3)} 偏贵 ${fmtSigned(exec.poolDeviationPct,2)}% (&gt;+0.20%)`,
+          note: `已自动暂停买回短债！请看一眼盘口买一卖一价差和盘中实时净值，等价格回到 ≤${fmt(exec.sweepMaxLimitPx,3)} 以内再用限价单买`,
         });
       } else if(dispSweepLots > 0 || totalSells > 0){
-        const sweepLimNote = exec.sweepMaxLimitPx ? `（防乌龙保护限价 ≤ ${fmt(exec.sweepMaxLimitPx,3)}，核对盘口价差 ≤ 0.02 元，严禁市价盲扫）` : '';
+        const sweepLimNote = exec.sweepMaxLimitPx ? `（最高出价 ≤ ${fmt(exec.sweepMaxLimitPx,3)}，看一眼买一卖一价差 ≤ 0.02 元，别直接用市价单买）` : '';
         const needRecalcFirst = Boolean(exec.postSellRecalc && exec.postSellRecalc.required);
         steps.push({
           cls: (exec.windowPreviewOnly || needRecalcFirst) ? 'warn' : 'buy',
           title: needRecalcFirst
-            ? `⛔ 切勿先归集 511580：第 1 步卖出回款须先更新下方现金重算并买完第 2 步，最后尾款再买回 <b>511580</b>`
+            ? `⛔ 别先把卖出的钱买回短债 511580：第 1 步卖出到账后请先填回下方现金重算并买完第 2 步，最后剩的闲钱再买回 <b>511580</b>`
             : (dispSweepLots > 0
-              ? `${exec.windowPreviewOnly?'预览归集':'10:00 前买回短债'}：<b>511580</b> 国债ETF招商 共 <b>${dispSweepLots.toLocaleString()} 手</b> (${(dispSweepLots*100).toLocaleString()} 份)`
-              : '10:00 前把第 1 步卖出的回款整手买回短债 <b>511580</b>'),
+              ? `${exec.windowPreviewOnly?'预览买回短债':'10:00 前闲钱买回短债'}：<b>511580</b> 国债ETF招商 共 <b>${dispSweepLots.toLocaleString()} 手</b> (${(dispSweepLots*100).toLocaleString()} 股)`
+              : '10:00 前把第 1 步卖出的闲钱整手买回短债 <b>511580</b> 吃利息'),
           note: (needRecalcFirst
-            ? `第 1 步卖出后请先重填「早盘账上可用现金」解锁 ${exec.postSellRecalc.unlockedItems.map(u=>u.shortText).join('、')}，全部买完后若还剩 >1.2万元现金再在 10:00 前存回 511580`
+            ? `第 1 步卖出后请先重填「早盘账上可用现金」补买 ${exec.postSellRecalc.unlockedItems.map(u=>u.shortText).join('、')}，全部买完后若还剩 >1.2万元闲钱再在 10:00 前买回短债 511580`
             : (exec.windowPreviewOnly
-              ? `当前非 09:31–10:00 窗口（可执行锁为 0 手）；早盘开盘后把账上 ¥${Math.round(exec.remCash).toLocaleString()} 闲钱存进 511580 吃利息`
-              : '10:00 前把超过 1.2 万元的可用现金存回 511580 生息，下午全天不用再看')) + sweepLimNote,
+              ? `当前非 09:31–10:00 窗口（可执行锁为 0 手）；早盘开盘后把账上 ¥${Math.round(exec.remCash).toLocaleString()} 闲钱买回短债 511580 吃利息`
+              : '10:00 前把超过 1.2 万元的可用闲钱买回短债 511580 吃利息，下午全天不用再看')) + sweepLimNote,
         });
       }
     }
     if(plan.unknownHold.length){
       const uTxt = plan.unknownHold.map(x => `<b>${esc(x.pole.name)}</b>(${esc(x.carrier)})`).join('、');
-      steps.push({ cls: 'warn', title: `人工核对持仓：${uTxt}`, note: '本轮信号缺失或单极日期未对齐（继续占名额，不自动触发卖出或买入）' });
+      steps.push({ cls: 'warn', title: `人工核对持仓：${uTxt}`, note: '本次信号未取到或日期未对齐（先保留名额，不自动发出卖出或买入）' });
     }
 
-    // 3) 一行轻量补充标签（满5只排队 / 太贵不买 / 盘前未刷新 / 0股截断）
+    // 3) 一行轻量补充标签（满5只排队 / 太贵不买 / 盘前未刷新 / 0股少买）
     const tags = [];
     if(plan.bhPbBlocked && plan.bh){
       const blkReason = plan.bhManualVeto
-        ? `人工日频复核 ${esc(plan.bhRevState.manualPctRaw)}% &gt; 30.0%（双重过线否决擦边抢跑）`
-        : `创业板指PB10年分位 ${fmt(plan.bh.pb_pct_10y,1)}% &gt; 30.0%`;
-      tags.push(`<span class="mini-tag warn">🛡️ 熊底猎手防泡沫拦截：价格三锁已开，但${blkReason}，暂缓抄底等待下次信号</span>`);
+        ? `人工核对市净率分位 ${esc(plan.bhRevState.manualPctRaw)}% &gt; 30.0%（未过线暂不买）`
+        : `创业板指近10年市净率PB分位 ${fmt(plan.bh.pb_pct_10y,1)}% &gt; 30.0%（还不算便宜）`;
+      tags.push(`<span class="mini-tag warn">🛡️ 创业板估值偏高暂不抄底：跌幅条件已满足，但${blkReason}，等下次信号</span>`);
     }
     if(plan.bhBuyReady && !plan.bhPbReviewed){
-      tags.push(`<span class="mini-tag warn">⚠️ 方案A双重≤30%人工复核未确认：下单前请查「韭圈儿/理杏仁 399006 十年日频PB分位」确认双双 ≤ 30.0%</span>`);
+      tags.push(`<span class="mini-tag warn">⚠️ 下单前请核对估值：打开韭圈儿/理杏仁查 399006 近10年市净率PB分位，确认自动和人工读数都 ≤ 30.0%</span>`);
     }
     if(exec.windowPreviewOnly){
       tags.push(`<span class="mini-tag warn">🕒 当前非 09:31–10:00 窗口：仅展示预览，可执行股数已锁 0 股</span>`);
@@ -2060,17 +2060,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       tags.push(`<span class="mini-tag warn">⏳ 盘前未刷新暂缓买：${plan.premarketBlocked.map(p=>esc(p.name)).join('、')}</span>`);
     }
     if(exec.zeroTrendBuys.length && (exec.poolLotsValid || exec.initCash > 0)){
-      tags.push(`<span class="mini-tag warn">💸 余钱不足本次买 0 股：${exec.zeroTrendBuys.map(b=>esc(b.pole.name)).join('、')}</span>`);
+      tags.push(`<span class="mini-tag warn">💸 余钱不够本次买 0 股：${exec.zeroTrendBuys.map(b=>esc(b.pole.name)).join('、')}</span>`);
     }
     if(posBuyCount > 0 && plan.pendingAfterExitBuys.length){
-      tags.push(`<span class="mini-tag info">⏳ 第1步卖完后解锁多买：${plan.pendingAfterExitBuys.map(p=>esc(p.name)).join('、')}</span>`);
+      tags.push(`<span class="mini-tag info">⏳ 第1步卖完后可再买：${plan.pendingAfterExitBuys.map(p=>esc(p.name)).join('、')}</span>`);
     }
     if(plan.overflowWaitlist.length){
-      tags.push(`<span class="mini-tag info">⏸️ 满5只暂不买：${plan.overflowWaitlist.map(p=>esc(p.name)).join('、')}</span>`);
+      tags.push(`<span class="mini-tag info">⏸️ 已买满5只暂不买：${plan.overflowWaitlist.map(p=>esc(p.name)).join('、')}</span>`);
     }
     const blocked = poles.filter(p => !isPoleUnknown(p) && p.is_right_side && (p.scheme_b.status === 'blocked_premium' || p.scheme_b.status === 'blocked_valuation_stale'));
     if(blocked.length){
-      tags.push(`<span class="mini-tag warn">🟡 暂不追高：${blocked.map(p=>`${esc(p.name)}(${p.scheme_b.valuation_stale?'缺估值':fmtSigned(p.scheme_b.effective_premium_pct)})`).join('、')}</span>`);
+      tags.push(`<span class="mini-tag warn">🟡 比净值太贵先不买：${blocked.map(p=>`${esc(p.name)}(${p.scheme_b.valuation_stale?'缺估值':fmtSigned(p.scheme_b.effective_premium_pct)})`).join('、')}</span>`);
     }
 
     if(steps.length){
@@ -2083,16 +2083,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           </div>
         </div>`).join('')}</div>` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
     } else if(s.right_side_count === 0){
-      $('heroSub').innerHTML = `今早趋势舱与红利舱均无调仓且无超额闲置现金，资金继续躺场内短债 <b>511580</b>，全天不用打开证券 App。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
+      $('heroSub').innerHTML = `今早趋势基金与红利基金都没有买卖，闲钱也不超 1.2 万，资金继续放在场内短债 <b>511580</b> 吃利息，全天不用打开炒股软件。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
     } else {
-      $('heroSub').innerHTML = `今早趋势舱与红利舱均无调仓，手里已买的继续拿稳，全天不用盯盘。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
+      $('heroSub').innerHTML = `今早趋势基金与红利基金都没有买卖，手里已买的继续拿稳，全天不用看盘。` + (tags.length ? `<div class="mini-alerts">${tags.join('')}</div>` : '');
     }
 
     // 5-slot pips: ALL currently held poles (mustSell + unknownHold + continuingHold) occupy slots until unchecked!
     const pips = [];
     const slotItems = [];
     plan.mustSell.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳卖':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 待卖出（卖完取消勾选后空出名额）` }));
-    plan.unknownHold.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳核':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 信号未知占槽中，请人工核对` }));
+    plan.unknownHold.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳核':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 信号未取到·先占着名额，请人工核对` }));
     plan.continuingHold.forEach(x => slotItems.push({ cls: 'pip hold', lbl: x.pole.code==='QQQ'?'纳持':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 持有中` }));
     plan.approvedBuys.forEach(p => slotItems.push({ cls: 'pip on', lbl: p.code==='QQQ'?'纳指':p.name.slice(0,2), tip: `${p.name} 今天可买(排第${p.slot_rank}名)` }));
     if(!plan.lockReason && myHoldCount === 0 && slotItems.length === 0){
@@ -2161,7 +2161,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const chgCls = p.day_chg_pct >= 0 ? 'up' : 'dn';
       const premCls = sb.effective_premium_pct === null ? 'dm'
         : (!sb.premium_ok ? 'warn' : (sb.effective_premium_pct > 2.5 ? 'warn' : 'dn'));
-      const capStr = p.prem_cap_pct ? `别贵超 +${fmt(p.prem_cap_pct,1)}%` : '国内基金无溢价限制';
+      const capStr = p.prem_cap_pct ? `别贵超 +${fmt(p.prem_cap_pct,1)}%` : '国内基金不用比净值差价';
       const limStr = sb.max_buy_limit ? `别超过 ${fmt(sb.max_buy_limit,3)} 元` : '按开盘价直接买';
       const coordLabel = p.is_right_side ? (isUsd ? 'QQQ 收盘跌破此线次日卖' : '收盘跌破此线次日卖') : (isUsd ? 'QQQ 收盘突破此线次日买' : '收盘突破此线次日买');
       const coordVal = p.is_right_side
@@ -2180,17 +2180,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const arbSw = (plan.arbByPoleCode && plan.arbByPoleCode.get(p.code)) || null;
 
       if(isUnknown){
-        recHtml = `<div class="rec-strip warn">⚠️ <b>数据缺失 · 信号未知</b> · ${isHeld?'请人工核对持仓(不自动卖出)':'先别动'}</div>`;
+        recHtml = `<div class="rec-strip warn">⚠️ <b>数据未取到 · 信号待核</b> · ${isHeld?'请人工核对持仓(不自动卖出)':'先别动'}</div>`;
       } else if(p.code === '159915' && plan.bhHandoffExit){
-        recHtml = `<div class="rec-strip sell">🏆 <b>熊底猎手破右侧止盈并轨</b> · 全卖 ${(plan.bh.shares||0).toLocaleString()} 股归位 G1+</div>`;
+        recHtml = `<div class="rec-strip sell">🏆 <b>创业板大熊市抄底止盈落袋</b> · 全卖 ${(plan.bh.shares||0).toLocaleString()} 股，恢复常规趋势规则</div>`;
       } else if(isBhShielded){
-        const bhLbl = (plan.bh && plan.bh.unlocked) ? '🚀 <b>熊底猎手已解锁牛市保护伞</b> · 继续重仓拿稳吃满主升浪' : '🛡️ <b>熊底猎手潜伏死拿中</b> · 未达+50%解锁线前免除破位止损';
+        const bhLbl = (plan.bh && plan.bh.unlocked) ? '🚀 <b>大熊市抄底已赚超 50%</b> · 继续拿稳吃满大牛市，跌破卖出线再卖' : '🛡️ <b>大熊市抄底长线持有中</b> · 赚到 50% 前不因中途回调卖出';
         recHtml = `<div class="rec-strip">${bhLbl}</div>`;
       } else if(p.code === '159915' && plan.bhBuyReady){
-        const pbTag = plan.bhPbReviewed ? '✅ 已复核PB≤30%' : '⚠️ 买入前须方案A人工复核PB≤30%';
-        recHtml = `<div class="rec-strip ${plan.bhPbReviewed?'':'warn'}">🐻 <b>超级熊底猎手触发第 ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批</b> · 目标全账 ${fmt(plan.bh && plan.bh.target_equity_pct,0)}% · ${pbTag}</div>`;
+        const pbTag = plan.bhPbReviewed ? '✅ 已核对市净率PB≤30%' : '⚠️ 买入前请花10秒核对市净率PB≤30%';
+        recHtml = `<div class="rec-strip ${plan.bhPbReviewed?'':'warn'}">🐻 <b>创业板大熊市抄底触发第 ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批</b> · 目标占总资产 ${fmt(plan.bh && plan.bh.target_equity_pct,0)}% · ${pbTag}</div>`;
       } else if(p.code === '159915' && plan.bhPbBlocked){
-        recHtml = `<div class="rec-strip warn">🛡️ <b>熊底猎手防泡沫拦截(方案B)</b> · 价格三锁已开但PB10年分位 ${fmt(plan.bh && plan.bh.pb_pct_10y,1)}% &gt; 30% 暂缓抄底</div>`;
+        recHtml = `<div class="rec-strip warn">🛡️ <b>估值偏高暂不抄底</b> · 跌幅够深但近10年市净率PB分位 ${fmt(plan.bh && plan.bh.pb_pct_10y,1)}% &gt; 30%（还不算便宜）</div>`;
       } else if(isMustSell){
         recHtml = carrierMissing
           ? `<div class="rec-strip sell">📤 <b>待卖出</b> · 请先在左下角选您实际买的代码</div>`
@@ -2205,10 +2205,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       } else if(isPendingExitSlot){
         recHtml = `<div class="rec-strip warn">⏳ <b>等卖完再买</b> · 取消旧持仓勾选后解锁</div>`;
       } else if(isUserOverflow || p.slot_overflow){
-        recHtml = `<div class="rec-strip warn">⏸️ <b>不买</b> · 已满 5 只（排第 ${p.slot_rank}）</div>`;
+        recHtml = `<div class="rec-strip warn">⏸️ <b>不买</b> · 已买满 5 只（排第 ${p.slot_rank}）</div>`;
       } else if(isHeld && arbSw){
-        const limArb = arbSw.toLimitPx > 0 ? ` · 限价≤${fmt(arbSw.toLimitPx,3)}` : '';
-        recHtml = `<div class="rec-strip warn">🔄 <b>同池无损换马</b> · 全卖 <b>${esc(arbSw.fromCode)}</b>(${fmtSigned(arbSw.fromPrem,2)}) → 秒换 <b>${esc(arbSw.toCode)}</b>(${fmtSigned(arbSw.toPrem,2)} · 省${fmt(arbSw.spreadPct,2)}%${limArb})</div>`;
+        const limArb = arbSw.toLimitPx > 0 ? ` · 最高出价≤${fmt(arbSw.toLimitPx,3)}` : '';
+        recHtml = `<div class="rec-strip warn">🔄 <b>同款卖贵换便宜</b> · 全卖买贵了的 <b>${esc(arbSw.fromCode)}</b>(贵${fmtSigned(arbSw.fromPrem,2)}) → 换买 <b>${esc(arbSw.toCode)}</b>(贵${fmtSigned(arbSw.toPrem,2)} · 白省${fmt(arbSw.spreadPct,2)}%${limArb})</div>`;
       } else if(isHeld){
         recHtml = carrierMissing
           ? `<div class="rec-strip warn">🛡️ <b>继续拿着</b> · 请先在左下角补选实际持仓代码</div>`
@@ -2266,7 +2266,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
                 : (isUserOverflow
                   ? '⏸️ 满5只排队'
                   : (isHeld && p.is_right_side
-                    ? (carrierMissing ? '🛡️ 持有(请选代码)' : (arbSw ? `🔄 换马→${arbSw.toCode}` : `🛡️ 持有 ${carrier}`))
+                    ? (carrierMissing ? '🛡️ 持有(请选代码)' : (arbSw ? `🔄 卖贵换便宜→${arbSw.toCode}` : `🛡️ 持有 ${carrier}`))
                     : plainStatusText(sb, p)))))));
       const sparkMeta = isUsd
         ? `美股QQQ(${esc((p.trade_date||'').slice(5))}) 近90天 · ${p.is_right_side?'绿虚线=跌破卖出':'蓝虚线=涨过考虑买'}`
@@ -2332,7 +2332,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             ${carrierCtrl}
             ${haltCtrl}
           </div>
-          <span class="dm" style="font-size:11px;text-align:right">${p.signal_source==='official_api'?'方向:官方API':'方向:备用引擎'} · ${p.score_source==='official_global'?'强弱分:官方':(p.score_source==='estimated_global'?'强弱分:估算':'强弱分:--')}</span>
+          <span class="dm" style="font-size:11px;text-align:right">${p.signal_source==='official_api'?'信号:官方通道':'信号:本地备用'} · ${p.score_source==='official_global'?'强弱分:官方':(p.score_source==='estimated_global'?'强弱分:估算':'强弱分:--')}</span>
         </div>
       </article>`;
     });
@@ -2483,13 +2483,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const alerts = [];
     if(plan.lockReason) alerts.push(`🔒 ${plan.lockReason}，所有自动买入股数已锁为 0 股。`);
     if(!exec.hlVerified){
-      alerts.push(`⚠️ 红利顺位#2待核：红利状态未确认（${exec.autoHl.note}），已暂缓顺位#3趋势新买与 511580 归集；请核实红利看板后在上方手动确认动作以解锁。`);
+      alerts.push(`⚠️ 红利(第2优先)待核对：红利状态未自动确认（${exec.autoHl.note}），已先暂停第3优先趋势新买与闲钱买短债；请看一眼红利看板后在上方下拉框手动确认动作。`);
     }
     if(exec.windowPreviewOnly){
       alerts.push('🕒 当前不在执行日 09:31–10:00 早盘交易窗口内，表格可执行股数已锁为 0 股（括号内展示窗口内预览股数；仅执行日当天延时补单可勾选右上角「窗口外延时算单」）。');
     }
     if(exec.balDirty && (hasAnyBuyIntent || exec.initCash > 12000)){
-      alerts.push(`⚠️ 您刚更新了持仓状态，请按新截图重新填写「${exec.dirtyFields}」（两项均重新输入后才解锁买单与短债归集，防止旧现金重复花两次）。`);
+      alerts.push(`⚠️ 您刚更新了持仓状态，请按新截图重新填写「${exec.dirtyFields}」（两项都重新输入后才解锁买单与买回短债，防止旧现金重复花两次）。`);
     }
     if(!exec.poolLotsValid && (hasAnyBuyIntent || !CASH_TOUCHED_TODAY) && exec.hlVerified){
       alerts.push('⚠️ 请填写今日券商实盘「早盘可用现金」与「早盘有几手短债 511580」（没有填 0）；留空不会当作无限资金。');
@@ -2497,10 +2497,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(!exec.hasPoolPx){
       alerts.push('⚠️ 没拉到短债 511580 的价格，请手动填一下 511580 当前价（约 110 元）。');
     } else if(exec.poolPriceAnomaly){
-      alerts.push(`⚠️ 511580 当前价 ${fmt(exec.poolPx,3)} 较基准价 ${fmt(exec.cpRefBase,3)} 异常偏离 ${fmtSigned(exec.poolDeviationPct,2)}%（>+0.20% 防乌龙线），已暂停自动归集并封顶卖债估算价！`);
+      alerts.push(`⚠️ 短债 511580 当前价 ${fmt(exec.poolPx,3)} 比净值参考价 ${fmt(exec.cpRefBase,3)} 异常偏高 ${fmtSigned(exec.poolDeviationPct,2)}%（超过 +0.20% 保护线），已暂停自动买回短债并封顶卖债估算价！`);
     }
     if(exec.postSellRecalc && exec.postSellRecalc.required){
-      alerts.push(`🔄 同早『先卖后买』必做两步：第1步卖出预计回款约 ¥${Math.round(exec.postSellRecalc.estSellProceedsRmb).toLocaleString()}，卖完请立即更新上方「早盘账上可用现金」重算第2步买单（解锁：${exec.postSellRecalc.unlockedItems.map(u=>u.shortText).join('、')}），切勿先把回款买回 511580！`);
+      alerts.push(`🔄 今早有卖又有买，请分两步：第1步卖出预计回款约 ¥${Math.round(exec.postSellRecalc.estSellProceedsRmb).toLocaleString()}，卖完请马上更新上方「早盘账上可用现金」重算第2步买几股（可补买：${exec.postSellRecalc.unlockedItems.map(u=>u.shortText).join('、')}），千万别先把卖出的钱买回短债 511580！`);
     }
     $('calcAlert').style.display = alerts.length ? 'block' : 'none';
     $('calcAlert').textContent = alerts.join(' ｜ ');
@@ -2518,28 +2518,28 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     if(hlR.status === 'unverified'){
       hlRowHtml = `<tr>
-        <td><span class="badge warn">顺位#2待核</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge warn">第2优先待核</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge warn">⚠️ 状态待核对</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num"><span class="warn">请手选确认动作 · 0 股</span></td>
         <td class="num"><span class="warn">核实红利看板后解锁</span></td>
       </tr>`;
-      hlSummaryHtml = `<span class="warn">⚠️ <b>红利顺位#2待核</b>：${esc(exec.autoHl.note)}。为防趋势买单提前花掉红利的顺位预算，已暂缓趋势买入与短债归集；请核对红利看板后在上方下拉框手动选择合法动作。</span>`;
+      hlSummaryHtml = `<span class="warn">⚠️ <b>红利(第2优先)待核对</b>：${esc(exec.autoHl.note)}。为防止趋势买单先把红利该用的钱花掉，已先暂停趋势买入与闲钱买短债；请看一眼红利看板后在上方下拉框手动选择动作。</span>`;
     } else if(hlR.dir === ''){
       const blkNote = exec.autoHl && exec.autoHl.blockedToday ? ` <span class="warn">(${esc(exec.autoHl.note)})</span>` : '';
       hlRowHtml = `<tr>
-        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
-        <td><span class="badge ${exec.autoHl && exec.autoHl.blockedToday ? 'warn' : 'flat'}">${exec.autoHl && exec.autoHl.blockedToday ? '🛡️ 风控拦截不买' : '🛡️ 今日不动'}</span></td>
+        <td><span class="mono ac">红利基金</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge ${exec.autoHl && exec.autoHl.blockedToday ? 'warn' : 'flat'}">${exec.autoHl && exec.autoHl.blockedToday ? '🛡️ 风控保护不买' : '🛡️ 今日不动'}</span></td>
         <td class="num">${hlBudCol} (上限40%)</td>
         <td class="num">${hlPxCol}</td>
         <td class="num"><span class="dm">拿着 ${hlR.shares.toLocaleString()} 股 · 0 股</span></td>
         <td class="num"><span class="dm">--</span></td>
       </tr>`;
-      hlSummaryHtml = `🛡️ <b>红利防守舱 (515180)</b>：今早不用调仓（现持 <b>${hlR.shares.toLocaleString()} 股</b>，约 ¥${Math.round(hlR.curVal).toLocaleString()}）${blkNote}。`;
+      hlSummaryHtml = `🛡️ <b>红利基金 (515180)</b>：今早不用买卖（现持有 <b>${hlR.shares.toLocaleString()} 股</b>，约 ¥${Math.round(hlR.curVal).toLocaleString()}）${blkNote}。`;
     } else if(hlR.status === 'missing_px'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">红利基金</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge warn">缺价格暂停</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">--</td>
@@ -2554,28 +2554,28 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           ? (exec.windowPreviewOnly ? `<span class="warn">0 股 (预览全卖 ${hlR.shares.toLocaleString()} 股)</span>` : `<b class="dn">全部卖出 ${hlR.shares.toLocaleString()} 股</b>`)
           : `<span class="dm">已空仓 · 0 股</span>`);
       hlRowHtml = `<tr>
-        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">红利基金</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':'📤 第1步清仓'}</span></td>
         <td class="num">0.0 万 (0%)</td>
         <td class="num">${hlPxCol}</td>
         <td class="num">${sellTxt}</td>
-        <td class="num"><span class="dn">${(!plan.lockReason && hlR.shares > 0) ? '10:00前卖款买回511580' : '--'}</span></td>
+        <td class="num"><span class="dn">${(!plan.lockReason && hlR.shares > 0) ? '10:00前闲钱买回511580' : '--'}</span></td>
       </tr>`;
       hlSummaryHtml = plan.lockReason
-        ? `<span class="warn">🔒 <b>红利历史清仓待核（勿直接照单下）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${hlR.shares.toLocaleString()} 股 515180 是否仍需清仓。</span>`
+        ? `<span class="warn">🔒 <b>红利历史清仓待核（先别直接下单）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${hlR.shares.toLocaleString()} 股 515180 是否仍需卖出。</span>`
         : (hlR.shares > 0
-          ? `📤 <b>红利清仓</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.shares.toLocaleString()} 股</b> 515180（10:00 前回款顺手买回 511580）。`
-          : `✅ <b>红利清仓</b>：当前已空仓 0 股，不用操作。`);
+          ? `📤 <b>红利全部卖出</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${hlR.shares.toLocaleString()} 股</b> 515180（10:00 前剩下的闲钱买回短债 511580）。`
+          : `✅ <b>红利全部卖出</b>：当前已空仓 0 股，不用操作。`);
     } else if(hlR.status === 'unidirectional_zero_sell'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">红利基金</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge flat">减仓日只卖不买</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num"><span class="dm">未超目标 · 卖 0 股</span></td>
         <td class="num"><span class="dm">--</span></td>
       </tr>`;
-      hlSummaryHtml = `✅ <b>红利减仓日只卖不买</b>：现有 515180（约 ¥${Math.round(hlR.curVal).toLocaleString()}）未超 ${hlR.tier} 档目标，卖 <b>0 股</b>（严禁反手买入）。`;
+      hlSummaryHtml = `✅ <b>红利减仓日只卖不买</b>：现有 515180（约 ¥${Math.round(hlR.curVal).toLocaleString()}）未超过 ${hlR.tier} 档目标，卖 <b>0 股</b>（不反手买入）。`;
     } else if(hlR.status === 'reduce_sell'){
       const dispRedSh = hlR.previewSellShares;
       const sellTxt = plan.lockReason
@@ -2584,19 +2584,19 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           ? `<span class="warn">0 股 (预览卖 ${dispRedSh.toLocaleString()} 股)</span>`
           : `<b class="dn">卖出 ${hlR.sellShares.toLocaleString()} 股</b>`);
       hlRowHtml = `<tr>
-        <td><span class="mono ac">红利舱</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">红利基金</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':`📤 第1步减至${hlR.tier}档`}</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num">${sellTxt}</td>
-        <td class="num"><span class="dn">${!plan.lockReason?'10:00前卖款买回511580':'--'}</span></td>
+        <td class="num"><span class="dn">${!plan.lockReason?'10:00前闲钱买回511580':'--'}</span></td>
       </tr>`;
       hlSummaryHtml = plan.lockReason
-        ? `<span class="warn">🔒 <b>红利历史减仓待核（勿直接照单下）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${dispRedSh.toLocaleString()} 股 515180 是否仍需减仓。</span>`
+        ? `<span class="warn">🔒 <b>红利历史减仓待核（先别直接下单）</b>：${esc(plan.lockReason)}；请先刷新今日最新数据后再核实这 ${dispRedSh.toLocaleString()} 股 515180 是否仍需减仓。</span>`
         : `📤 <b>红利减仓至 ${hlR.tier} 档</b>：${exec.windowPreviewOnly?'[窗口外预览] ':''}早盘第 1 步卖出 <b>${dispRedSh.toLocaleString()} 股</b> 515180。`;
     } else if(hlR.status === 'locked'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">第2优先</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge warn">🔒 暂停买</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
@@ -2606,7 +2606,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       hlSummaryHtml = `<span class="warn">🔒 <b>红利暂停加仓（0 股）</b>：${esc(plan.lockReason)}。</span>`;
     } else if(hlR.status === 'dirty_locked'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">第2优先</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge warn">待重填余额</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
@@ -2616,28 +2616,28 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       hlSummaryHtml = `<span class="warn">⚠️ 持仓已变更，请重新输入「${esc(exec.dirtyFields)}」后再查看买单股数。</span>`;
     } else if(hlR.status === 'unidirectional_zero_buy'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">第2优先</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge flat">加仓日只买不卖</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num"><span class="dm">已够目标 · 买 0 股</span></td>
         <td class="num"><span class="dm">--</span></td>
       </tr>`;
-      hlSummaryHtml = `✅ <b>红利加仓日只买不卖</b>：现有市值已达到 ${hlR.tier} 档目标，今早买 <b>0 股</b>（严禁反手卖出）。`;
+      hlSummaryHtml = `✅ <b>红利加仓日只买不卖</b>：现有市值已达到 ${hlR.tier} 档目标，今早买 <b>0 股</b>（不反手卖出）。`;
     } else if(hlR.status === 'step_quota_filled'){
       hlRowHtml = `<tr>
-        <td><span class="mono ac">优先#1</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="mono ac">第2优先</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge flat">本档额度已满</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num"><span class="dm">今日单档10.0%已买满 · 0 股</span></td>
         <td class="num"><span class="dm">--</span></td>
       </tr>`;
-      hlSummaryHtml = `✅ <b>红利单档 10.0% 上限保护</b>：今早本信号已买 ¥${Math.round(hlR.boughtToday).toLocaleString()}，本次不再重复加买（<b>0 股</b>）。`;
+      hlSummaryHtml = `✅ <b>红利单次 10.0% 上限保护</b>：今早本信号已买 ¥${Math.round(hlR.boughtToday).toLocaleString()}，本次不再重复加买（<b>0 股</b>）。`;
     } else {
-      const capTag = hlR.cappedByStep ? ` <span class="ac" style="font-size:11px">(单次封顶1档10.0%)</span>` : '';
+      const capTag = hlR.cappedByStep ? ` <span class="ac" style="font-size:11px">(单次最多买1档10.0%)</span>` : '';
       const truncTag = (hlR.previewBuyShares > 0 && hlR.truncatedByFunds)
-        ? (!exec.poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(按余钱截断)</span>`)
+        ? (!exec.poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(剩多少钱买多少股)</span>`)
         : '';
       const actCell = hlR.previewBuyShares > 0
         ? (exec.windowPreviewOnly
@@ -2646,23 +2646,23 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         : (!exec.poolLotsValid ? `<span class="warn">请先填511580手数 · 0 股</span>` : `<span class="warn">余钱不够买1手 · 0 股</span>`);
       const pLots = exec.windowPreviewOnly ? hlR.previewSellPoolLots : hlR.sellPoolLots;
       const pCell = hlR.previewBuyShares > 0
-        ? (pLots > 0 ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${pLots} 手</b> (${(pLots*100).toLocaleString()}份)` : `<span class="dn">直接用现金买</span>`)
+        ? (pLots > 0 ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${pLots} 手</b> (${(pLots*100).toLocaleString()}股)` : `<span class="dn">直接用现金买</span>`)
         : (!exec.poolLotsValid ? `<span class="warn">先填上面511580手数(没有填0)</span>` : `<span class="warn">现金和511580不够</span>`);
 
       hlRowHtml = `<tr style="background:var(--up-bg)">
-        <td><span class="badge buy">顺位#2</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
+        <td><span class="badge buy">第2优先</span> <b>红利ETF易方达</b> <span class="mono dm">515180</span></td>
         <td><span class="badge buy">📈 加至 ${hlR.tier} 档</span></td>
         <td class="num">${hlBudCol}</td>
         <td class="num">${hlPxCol}</td>
         <td class="num">${actCell}</td>
         <td class="num">${pCell}</td>
       </tr>`;
-      hlSummaryHtml = `📈 <b>红利优先加仓（目标 ${hlR.tier} 档，单次硬上限 10.0% = ¥${Math.round(hlR.stepCapVal).toLocaleString()}）</b>：` +
+      hlSummaryHtml = `📈 <b>红利加仓（第2优先，目标 ${hlR.tier} 档，单次最多买 10.0% = ¥${Math.round(hlR.stepCapVal).toLocaleString()}）</b>：` +
         (exec.windowPreviewOnly
           ? `窗口外可执行 <b>0 股</b>（09:31–10:00 窗口内预计优先买 <b>${hlR.previewBuyShares.toLocaleString()} 股</b>）`
-          : `优先扣款买 <b>${hlR.execBuyShares.toLocaleString()} 股</b> 515180`) +
-        (hlR.cappedByStep ? `（前序漏档不一次性补齐，严格单次最多加 1 档）` : '') +
-        (hlR.truncatedByFunds ? ` <span class="warn">（本档理想 ${hlR.idealStepShares.toLocaleString()} 股，按可用余钱截断，绝不卖趋势老仓凑钱）</span>` : '。');
+          : `买 <b>${hlR.execBuyShares.toLocaleString()} 股</b> 515180`) +
+        (hlR.cappedByStep ? `（之前没买的档位不一次补齐，单次最多加 1 档）` : '') +
+        (hlR.truncatedByFunds ? ` <span class="warn">（本档足额 ${hlR.idealStepShares.toLocaleString()} 股，按手头余钱能买多少算多少，绝不卖其他基金凑钱）</span>` : '。');
     }
 
     // 2) 趋势行渲染（直接使用 computeUnifiedExecution 的扣减结果）
@@ -2709,8 +2709,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       let poolCell = `<span class="dm">--</span>`;
 
       if(isUnknown){
-        statusBadge = `<span class="badge warn">⚠️ 数据缺失/滞后</span>`;
-        actionCell = isHeld ? `<span class="warn">人工核对持仓 · 0 股</span>` : `<span class="warn">单极未对齐 · 0 股</span>`;
+        statusBadge = `<span class="badge warn">⚠️ 数据未取到/滞后</span>`;
+        actionCell = isHeld ? `<span class="warn">人工核对持仓 · 0 股</span>` : `<span class="warn">日期未对齐 · 0 股</span>`;
         poolCell = `<span class="dm">暂不自动操作</span>`;
       } else if(isMustSell){
         statusBadge = `<span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':`📤 第1步卖出 (${esc(carrier)})`}</span>`;
@@ -2719,60 +2719,60 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           : (carrierMissing
             ? `<b class="warn">请先选实持代码再卖</b>`
             : `<b class="dn">${exec.windowPreviewOnly?'预览全卖':'全部卖出'} ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(没卖掉占名额)</span>':' <span class="dm">(卖完再取消勾选)</span>'}`);
-        poolCell = `<span class="dn">${plan.lockReason?'--':'10:00前卖款买回511580'}</span>`;
+        poolCell = `<span class="dn">${plan.lockReason?'--':'10:00前闲钱买回511580'}</span>`;
       } else if(isBhShielded){
-        statusBadge = `<span class="badge ${(plan.bh && plan.bh.unlocked)?'buy':'warn'}">${(plan.bh && plan.bh.unlocked)?'🚀 猎手已解锁持仓':'🛡️ 熊底猎手死拿中'}</span>`;
-        actionCell = `<span class="dm">猎手护盾持有 ${(plan.bh && plan.bh.shares || 0).toLocaleString()} 股 · 0 股</span>`;
+        statusBadge = `<span class="badge ${(plan.bh && plan.bh.unlocked)?'buy':'warn'}">${(plan.bh && plan.bh.unlocked)?'🚀 抄底已赚超50%拿稳':'🛡️ 大熊市抄底长线持有'}</span>`;
+        actionCell = `<span class="dm">大熊市抄底持有 ${(plan.bh && plan.bh.shares || 0).toLocaleString()} 股 · 0 股</span>`;
       } else if(p.code === '159915' && plan.bhBuyReady){
         const bhR = exec.bhRes;
         const bhFullyOk = Boolean(plan.bhPbReviewed && !bhR.needsJumpConfirm);
-        const invBadge = `实持${fmt(bhR.investedPct,1)}%→${fmt(bhR.targetPct,0)}%`;
-        statusBadge = `<span class="badge ${bhFullyOk?'buy':'warn'}">${bhFullyOk?'🐻 优先#1·第':'⚠️ 待复核·第'} ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批 (${invBadge})</span>`;
+        const invBadge = `已持${fmt(bhR.investedPct,1)}%→${fmt(bhR.targetPct,0)}%`;
+        statusBadge = `<span class="badge ${bhFullyOk?'buy':'warn'}">${bhFullyOk?'🐻 第1优先·第':'⚠️ 待核对估值·第'} ${(plan.bh && plan.bh.next_tranche_num)||1}/3 批 (${invBadge})</span>`;
         if(exec.balDirty){
           actionCell = `<span class="warn">请重填${esc(exec.dirtyFields)} · 0 股</span>`;
           poolCell = `<span class="warn">两项余额都重填后解锁</span>`;
         } else if(bhR.previewShares <= 0){
           actionCell = !exec.poolLotsValid ? `<span class="warn">请先填511580手数 · 0 股</span>` : `<span class="warn">余钱不够买1手 · 0 股</span>`;
-          poolCell = `<span class="ac">绝对优先#1·511580现金池</span>`;
+          poolCell = `<span class="ac">第1优先·511580闲钱</span>`;
         } else if(!bhFullyOk){
-          const whyHold = !plan.bhPbReviewed ? '待双≤30%复核' : `跨档+${fmt(bhR.plannedAddPct,1)}%待确认`;
+          const whyHold = !plan.bhPbReviewed ? '待核对市净率PB≤30%' : `单次加买+${fmt(bhR.plannedAddPct,1)}%待确认`;
           actionCell = `<span class="warn"><b>0 股</b> (已预留 ${bhR.previewShares.toLocaleString()} 股资金，${whyHold}解锁)</span>`;
           poolCell = bhR.previewSellPoolLots > 0
             ? `<span class="warn">预留卖 <b>${bhR.previewSellPoolLots} 手</b> 511580</span>`
-            : `<span class="ac">已预留现金 (绝对优先#1)</span>`;
+            : `<span class="ac">已预留现金 (第1优先)</span>`;
         } else {
-          const shrinkNote = bhR.shrunkByLive ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(bhR.orderPx,3)}缩量${(bhR.planSharesBeforeShrink-bhR.previewShares).toLocaleString()}股防超支)</span>` : '';
-          const uvBhNote = (!bhR.shrunkByLive && bhR.quoteUnverified) ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防废单</div>` : '';
+          const shrinkNote = bhR.shrunkByLive ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(bhR.orderPx,3)}自动少买${(bhR.planSharesBeforeShrink-bhR.previewShares).toLocaleString()}股防钱不够)</span>` : '';
+          const uvBhNote = (!bhR.shrunkByLive && bhR.quoteUnverified) ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防钱不够</div>` : '';
           actionCell = exec.windowPreviewOnly
             ? `<span class="warn"><b>0 股</b> (窗口内预览买 ${bhR.previewShares.toLocaleString()} 股 159915)</span>${shrinkNote}${uvBhNote}`
             : `<b class="up">买 ${bhR.execShares.toLocaleString()} 股</b> (159915)${shrinkNote}${uvBhNote}`;
           const bhLots = exec.windowPreviewOnly ? bhR.previewSellPoolLots : bhR.sellPoolLots;
           poolCell = bhLots > 0
-            ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${bhLots} 手</b> (${(bhLots*100).toLocaleString()}份)`
-            : `<span class="dn">直接用现金买 (绝对优先#1)</span>`;
+            ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${bhLots} 手</b> (${(bhLots*100).toLocaleString()}股)`
+            : `<span class="dn">直接用现金买 (第1优先)</span>`;
         }
       } else if(p.code === '159915' && plan.bhPbBlocked){
-        statusBadge = `<span class="badge warn">🛡️ PB&gt;30% 排雷拦截</span>`;
-        actionCell = `<span class="warn">防泡沫暂缓抄底 · 0 股</span>`;
-        poolCell = `<span class="dm">PB10年分位 ${fmt(plan.bh && plan.bh.pb_pct_10y,1)}% &gt; 30%</span>`;
+        statusBadge = `<span class="badge warn">🛡️ 估值偏高·暂不抄底</span>`;
+        actionCell = `<span class="warn">估值未进最便宜30% · 0 股</span>`;
+        poolCell = `<span class="dm">近10年市净率PB分位 ${fmt(plan.bh && plan.bh.pb_pct_10y,1)}% &gt; 30%</span>`;
       } else if(isHeld && p.is_right_side){
         const arbOrd = exec.arbOrderByPole ? exec.arbOrderByPole.get(p.code) : null;
         if(arbOrd && arbOrd.action === 'LIVE_OVER_LIMIT_HOLD'){
-          statusBadge = `<span class="badge warn">🟡 换马超限暂缓</span>`;
-          actionCell = `<span class="warn">新码 ${esc(arbOrd.toCode)} 实时 ${fmt(arbOrd.liveToPx,3)} &gt; 限价 ${fmt(arbOrd.toLimitPx,3)} · 保留 ${esc(arbOrd.fromCode)}</span>`;
-          poolCell = `<span class="dm">勿盲卖原仓</span>`;
+          statusBadge = `<span class="badge warn">🟡 新代码超价·暂停换买</span>`;
+          actionCell = `<span class="warn">新代码 ${esc(arbOrd.toCode)} 实时 ${fmt(arbOrd.liveToPx,3)} &gt; 最高出价 ${fmt(arbOrd.toLimitPx,3)} · 保留 ${esc(arbOrd.fromCode)}</span>`;
+          poolCell = `<span class="dm">保留原持仓别卖</span>`;
         } else if(arbOrd){
-          statusBadge = `<span class="badge warn">🔄 同池套利换马</span>`;
+          statusBadge = `<span class="badge warn">🔄 同款卖贵换便宜</span>`;
           const shInfo = arbOrd.previewSellShares > 0
             ? (exec.windowPreviewOnly
               ? `<span class="warn"><b>0 股</b> (预览卖 ${arbOrd.previewSellShares.toLocaleString()} 股 ${esc(arbOrd.fromCode)} → 换约 ${arbOrd.previewBuyShares.toLocaleString()} 股 ${esc(arbOrd.toCode)})</span>`
               : `<b class="up">全卖 ${arbOrd.execSellShares.toLocaleString()} 股 ${esc(arbOrd.fromCode)} → 换约 ${arbOrd.execBuyShares.toLocaleString()} 股 ${esc(arbOrd.toCode)}</b>`)
-            : `<b class="up">${exec.windowPreviewOnly?'预览全卖':'全卖'} ${esc(arbOrd.fromCode)}(${fmtSigned(arbOrd.fromPrem,2)}) → 秒换 ${esc(arbOrd.toCode)}(${fmtSigned(arbOrd.toPrem,2)})</b>`;
+            : `<b class="up">${exec.windowPreviewOnly?'预览全卖':'全卖'} ${esc(arbOrd.fromCode)}(贵${fmtSigned(arbOrd.fromPrem,2)}) → 换买 ${esc(arbOrd.toCode)}(贵${fmtSigned(arbOrd.toPrem,2)})</b>`;
           const gainHint = arbOrd.estGainRmb > 0
-            ? `<div class="ac" style="font-size:11px">立省溢价 ${fmt(arbOrd.spreadPct,2)}%（${arbOrd.gainIsRefSlot?'标准单槽约增厚':'预计增厚'} ¥${arbOrd.estGainRmb.toLocaleString()}）</div>`
+            ? `<div class="ac" style="font-size:11px">白省差价 ${fmt(arbOrd.spreadPct,2)}%（${arbOrd.gainIsRefSlot?'按标准仓位约白省':'预计白省'} ¥${arbOrd.estGainRmb.toLocaleString()}）</div>`
             : '';
           actionCell = shInfo + gainHint;
-          poolCell = `<span class="ac">同笔回款自筹 · 0卖511580</span>`;
+          poolCell = `<span class="ac">用卖出的钱换买 · 不卖511580</span>`;
         } else {
           statusBadge = `<span class="badge buy">🛡️ 持有中 (${esc(carrier)})</span>`;
           actionCell = `<span class="dm">继续拿着 · 0 股</span>`;
@@ -2796,9 +2796,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           statusBadge = `<span class="badge warn">缺价格暂停</span>`;
           actionCell = `<span class="warn">缺价格暂不买 · 0 股</span>`;
         } else if(alloc.state === 'over_limit_live'){
-          statusBadge = `<span class="badge warn">🟡 实时超限价不追</span>`;
-          actionCell = `<span class="warn">盘口 ${fmt(alloc.liveQuotePx,3)} &gt; 限价 ${fmt(alloc.planRefPx,3)} · 0 股</span>`;
-          poolCell = `<span class="dm">严守硬限价不买</span>`;
+          statusBadge = `<span class="badge warn">🟡 超最高价不买</span>`;
+          actionCell = `<span class="warn">卖一价 ${fmt(alloc.liveQuotePx,3)} &gt; 最高出价 ${fmt(alloc.planRefPx,3)} · 0 股</span>`;
+          poolCell = `<span class="dm">不买贵·暂不下单</span>`;
         } else if(alloc.state === 'zero_funds'){
           actionCell = !exec.poolLotsValid
             ? `<span class="warn">请先填511580手数 · 0 股</span>`
@@ -2808,13 +2808,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             : (exec.hasPoolPx ? `<span class="warn">现金和511580都用完了</span>` : `<span class="warn">请填511580价格或补现金</span>`);
         } else {
           const truncNote = alloc.truncated
-            ? (!exec.poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(按剩下的钱买)</span>`)
+            ? (!exec.poolLotsValid ? ` <span class="warn" style="font-size:11px">(未填511580只用现金)</span>` : ` <span class="warn" style="font-size:11px">(剩多少钱买多少股)</span>`)
             : '';
           const shrinkNote = alloc.shrunkByLive
-            ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(alloc.orderPx,3)}缩量${(alloc.planSharesBeforeShrink-alloc.previewShares).toLocaleString()}股防超支)</span>`
+            ? ` <span class="ac" style="font-size:11px">(按实时价${fmt(alloc.orderPx,3)}自动少买${(alloc.planSharesBeforeShrink-alloc.previewShares).toLocaleString()}股防钱不够)</span>`
             : '';
           const uvTrNote = (!alloc.shrunkByLive && alloc.quoteUnverified)
-            ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防废单</div>`
+            ? `<div class="warn" style="font-size:11px">⚠️ 按昨收估算·高开请填上方09:31卖一价防钱不够</div>`
             : '';
           const shVal = exec.windowPreviewOnly ? alloc.previewShares : alloc.execShares;
           actionCell = exec.windowPreviewOnly
@@ -2827,7 +2827,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           }
           const sLots = exec.windowPreviewOnly ? alloc.previewSellLots : alloc.sellLots;
           poolCell = sLots > 0
-            ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${sLots} 手</b> (${(sLots*100).toLocaleString()}份)`
+            ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${sLots} 手</b> (${(sLots*100).toLocaleString()}股)`
             : `<span class="dn">直接用现金买 (剩¥${Math.round(alloc.remCashAfter).toLocaleString()})</span>`;
         }
       } else if(isPendingExit){
@@ -2879,37 +2879,37 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const needPostSellRecalc = Boolean(exec.postSellRecalc && exec.postSellRecalc.required);
     const summaryLines = [];
     if(needPostSellRecalc){
-      const estTag = exec.postSellRecalc.isRefSlotEstimate ? '（趋势按单槽参考估算）' : '';
-      summaryLines.push(`<span class="warn">🔄 <b>同早『先卖后买』必做两步重算（防漏买截断）</b>：第 1 步卖出预计回款约 <b>¥${Math.round(exec.postSellRecalc.estSellProceedsRmb).toLocaleString()}</b>${estTag}。卖前算单严守现有现金+511580上限防废单；请在 09:31 先执行第 1 步卖出，成交后立即更新上方「可用现金」重算解锁：<b>${exec.postSellRecalc.unlockedItems.map(u=>esc(u.detailText)).join('；')}</b>（⛔ 切勿在买完第 2 步前把卖出回款直接买回 511580！）。</span>`);
+      const estTag = exec.postSellRecalc.isRefSlotEstimate ? '（趋势按单只标准仓位估算）' : '';
+      summaryLines.push(`<span class="warn">🔄 <b>今早有卖又有买，请分两步重算（防止少买）</b>：第 1 步卖出预计回款约 <b>¥${Math.round(exec.postSellRecalc.estSellProceedsRmb).toLocaleString()}</b>${estTag}。卖前只按手头现有现金+511580算股数防废单；请在 09:31 先完成第 1 步卖出，钱到账后马上更新上方「可用现金」重算补足：<b>${exec.postSellRecalc.unlockedItems.map(u=>esc(u.detailText)).join('；')}</b>（⛔ 千万别在买完第 2 步之前先把卖出的钱买回短债 511580！）。</span>`);
     }
     const activeArbSummary = (exec.arbOrders || []).filter(a => a.action !== 'LIVE_OVER_LIMIT_HOLD');
     if(activeArbSummary.length){
-      const arbDescs = activeArbSummary.map(a => `${esc(a.poleName)} 卖 <b>${esc(a.fromCode)}</b>(${fmtSigned(a.fromPrem,2)}) → 同笔回款限价 ≤<b>${fmt(a.toLimitPx,3)}</b> 秒换 <b>${esc(a.toCode)}</b>(${fmtSigned(a.toPrem,2)} · 立省 ${fmt(a.spreadPct,2)}%)`).join('；');
-      summaryLines.push(`🔄 <b>${exec.windowPreviewOnly?'[窗口外预览] ':''}同池 T+0 无损套利换马</b>：${arbDescs}（不卖 511580、不占新名额，换完记得把趋势卡片左下角持仓代码改为新代码）。`);
+      const arbDescs = activeArbSummary.map(a => `${esc(a.poleName)} 卖掉买贵了的 <b>${esc(a.fromCode)}</b>(贵${fmtSigned(a.fromPrem,2)}) → 马上用这笔钱在最高出价 ≤<b>${fmt(a.toLimitPx,3)}</b> 以内换买 <b>${esc(a.toCode)}</b>(贵${fmtSigned(a.toPrem,2)} · 白省 ${fmt(a.spreadPct,2)}%)`).join('；');
+      summaryLines.push(`🔄 <b>${exec.windowPreviewOnly?'[窗口外预览] ':''}同款基金卖贵换便宜</b>：${arbDescs}（不用卖短债 511580、不占新名额，换完记得把趋势卡片左下角持仓代码改成新代码）。`);
     }
     const dispSellPool = exec.windowPreviewOnly ? exec.totalPreviewSellPoolLots : exec.totalSellPoolLots;
     if(dispSellPool > 0){
-      summaryLines.push(`💰 <b>${exec.windowPreviewOnly?'[窗口外预览] ':''}先卖短债凑钱</b>：今早所有买单合计需先卖短债 <b>511580 共 ${dispSellPool.toLocaleString()} 手</b>（${(dispSellPool*100).toLocaleString()} 份），可一笔合并卖出后依次下单。`);
+      summaryLines.push(`💰 <b>${exec.windowPreviewOnly?'[窗口外预览] ':''}先卖短债凑钱</b>：今早所有买单合计需先卖短债 <b>511580 共 ${dispSellPool.toLocaleString()} 手</b>（${(dispSellPool*100).toLocaleString()} 股），可一笔合并卖出后依次下单。`);
     }
     summaryLines.push(hlSummaryHtml);
-    const sweepLimInfo = exec.sweepMaxLimitPx ? `（防乌龙保护限价 <b>≤ ${fmt(exec.sweepMaxLimitPx,3)}</b>，核对盘口买一卖一价差 ≤ 0.02 元，严禁市价盲扫）` : '';
+    const sweepLimInfo = exec.sweepMaxLimitPx ? `（最高出价保护 <b>≤ ${fmt(exec.sweepMaxLimitPx,3)}</b>，看一眼买一卖一价差 ≤ 0.02 元，别直接用市价单买）` : '';
     if(!exec.hlVerified || exec.balDirty){
-      summaryLines.push(`🏦 <b>短债现金池 (511580)</b>：待上方核实红利状态并确认最新余额后，自动计算 10:00 前需归集手数。`);
+      summaryLines.push(`🏦 <b>闲钱放短债吃利息 (511580)</b>：待上方核实红利状态并确认最新余额后，自动计算 10:00 前可买回几手短债。`);
     } else if(exec.poolPriceAnomaly){
-      summaryLines.push(`<span class="warn">⚠️ <b>短债现金池 (511580) 异常溢价暂停归集</b>：当前价 ${fmt(exec.poolPx,3)} 较基准价 ${fmt(exec.cpRefBase,3)} 偏离 <b>${fmtSigned(exec.poolDeviationPct,2)}%</b>（&gt;+0.20% 防乌龙线，如集合竞价异动），已自动锁为 0 手！请待价格回落至 ≤${fmt(exec.sweepMaxLimitPx,3)} 且盘口正常后再挂限价单。</span>`);
+      summaryLines.push(`<span class="warn">⚠️ <b>短债 (511580) 价格异常偏高·暂停买回</b>：当前价 ${fmt(exec.poolPx,3)} 比净值参考价 ${fmt(exec.cpRefBase,3)} 偏高 <b>${fmtSigned(exec.poolDeviationPct,2)}%</b>（超过 +0.20% 保护线，如开盘集合竞价乱报价），已自动锁为 0 手！请等价格回到 ≤${fmt(exec.sweepMaxLimitPx,3)} 且盘口正常后再用限价单买回。</span>`);
     } else if(exec.rawSweepLots > 0){
       const sellSweepTail = needPostSellRecalc
-        ? '（⛔ 注意：第1步卖出回款须先更新上方现金重算并买完第2步新仓后，最后再把剩余 >1.2万尾款归集 511580！）'
-        : (hasAnySell ? '（第1步卖出的回款也一起买回）' : '');
+        ? '（⛔ 注意：第1步卖出的钱必须先更新上方现金重算并买完第2步新基金后，最后再把剩下 >1.2万的闲钱买回短债 511580！）'
+        : (hasAnySell ? '（第1步卖出的钱也一起买回）' : '');
       summaryLines.push(exec.windowPreviewOnly
-        ? `🏦 <b>[窗口外预览·当前可执行 0 手] 10:00 前顺手买回 511580</b>：预计早盘扣完买单后剩 <b>¥${Math.round(exec.remCash).toLocaleString()}</b>（&gt;1.2万），09:31–10:00 窗口内可顺手买回 <b>${exec.rawSweepLots.toLocaleString()} 手</b>（${(exec.rawSweepLots*100).toLocaleString()} 份）短债 511580${sweepLimInfo}${sellSweepTail}。`
-        : `🏦 <b>10:00 前顺手买回 511580</b>：扣完今早买单后账上还剩 <b>¥${Math.round(exec.remCash).toLocaleString()}</b>（&gt;1.2万），顺手买回 <b>${exec.execSweepLots.toLocaleString()} 手</b>（${(exec.execSweepLots*100).toLocaleString()} 份）短债 511580${sweepLimInfo}${sellSweepTail}，全天收工！`);
+        ? `🏦 <b>[窗口外预览·当前可执行 0 手] 10:00 前闲钱买回短债 511580</b>：预计早盘扣完买单后剩 <b>¥${Math.round(exec.remCash).toLocaleString()}</b>（&gt;1.2万），09:31–10:00 窗口内可顺手买回 <b>${exec.rawSweepLots.toLocaleString()} 手</b>（${(exec.rawSweepLots*100).toLocaleString()} 股）短债 511580 吃利息${sweepLimInfo}${sellSweepTail}。`
+        : `🏦 <b>10:00 前闲钱买回短债 511580</b>：扣完今早买单后账上还剩 <b>¥${Math.round(exec.remCash).toLocaleString()}</b>（&gt;1.2万），顺手买回 <b>${exec.execSweepLots.toLocaleString()} 手</b>（${(exec.execSweepLots*100).toLocaleString()} 股）短债 511580 吃利息${sweepLimInfo}${sellSweepTail}，全天收工！`);
     } else if(hasAnySell){
       summaryLines.push(needPostSellRecalc
-        ? `<span class="warn">🏦 <b>10:00 前收尾归集提醒</b>：⛔ 第 1 步卖出成交后，<b>必须先更新上方「可用现金」重算并完成第 2 步买单</b>，最后若还剩超过 1.2 万元尾款再整手买回短债 511580${sweepLimInfo}！</span>`
-        : `🏦 <b>10:00 前顺手买回 511580</b>：第 1 步卖出成交后，把账上超过 1.2 万元的可用现金整手买回短债 511580${sweepLimInfo}，下午不用再盯盘。`);
+        ? `<span class="warn">🏦 <b>10:00 前闲钱买短债提醒</b>：⛔ 第 1 步卖出成交后，<b>必须先更新上方「可用现金」重算并完成第 2 步买入</b>，最后若还剩超过 1.2 万元闲钱再整手买回短债 511580 吃利息${sweepLimInfo}！</span>`
+        : `🏦 <b>10:00 前闲钱买回短债 511580</b>：第 1 步卖出成交后，把账上超过 1.2 万元的可用闲钱整手买回短债 511580 吃利息${sweepLimInfo}，下午不用再看盘。`);
     } else {
-      summaryLines.push(`🏦 <b>短债现金池 (511580)</b>：预计剩余现金 ¥${Math.round(exec.remCash).toLocaleString()}（不超过 1.2 万元零头不用管），剩余短债 <b>${exec.poolLotsValid ? exec.remPoolLots.toLocaleString()+' 手' : '待填手数'}</b> 继续生息。`);
+      summaryLines.push(`🏦 <b>闲钱放短债吃利息 (511580)</b>：预计剩余零钱 ¥${Math.round(exec.remCash).toLocaleString()}（不超过 1.2 万元零头不用管），剩余短债 <b>${exec.poolLotsValid ? exec.remPoolLots.toLocaleString()+' 手' : '待填手数'}</b> 继续吃利息。`);
     }
     // 4) 真实持仓极端同跌日压力估算（严格对齐 2025-04-07 原始不复权 ETF 真实行情，仅覆盖 A 股 159915 + 515180 双腿，区分当前实持与预计成交后）
     const bhCurPx = exec.bhRes.orderPx || Number(((DATA.poles||[]).find(x=>x.code==='159915')||{}).close || 0);
@@ -2956,10 +2956,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const bh = DATA && DATA.bear_hunter;
     if(!bh || typeof bh !== 'object' || !bh.data_sufficient){
       badge.className = 'badge flat';
-      badge.textContent = (bh && bh.active) ? '🛡️ 猎手持仓中 · 待同步日线' : '休眠待命 · 待晚检写入读数';
+      badge.textContent = (bh && bh.active) ? '🛡️ 抄底持仓中 · 待同步日线' : '平时休息中 · 待晚间更新';
       sumEl.textContent = (bh && bh.status_summary)
         ? bh.status_summary
-        : '策略已升级至 v2.6+PB双保险，将在下一次 21:00 晚间巡检（或终端运行 order_planner.py status）自动写入 159915 四锁实时指标。';
+        : '将在下一次 21:00 晚间更新（或运行 order_planner.py status）后自动显示 159915 的 4 个抄底条件实时读数。';
       if(revBox) revBox.style.display = 'none';
       grid.innerHTML = '';
       return;
@@ -2979,33 +2979,33 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     if(exitReady){
       badge.className = 'badge sell';
-      badge.textContent = '🏆 破右侧止盈并轨';
+      badge.textContent = '🏆 跌破卖出线·止盈全卖';
       fold.open = true;
     } else if(manualVeto){
       badge.className = 'badge warn';
-      badge.textContent = `⛔ 人工日频 ${revSt.manualPctRaw}% > 30% · 双重过线否决`;
+      badge.textContent = `⛔ 人工查到分位 ${revSt.manualPctRaw}% > 30% · 暂不抄底`;
       fold.open = true;
     } else if(buyReady){
       badge.className = pbReviewed ? 'badge buy' : 'badge warn';
       badge.textContent = pbReviewed
-        ? `🐻 双重≤30%已复核 · 第 ${bh.next_tranche_num}/3 批`
-        : `⚠️ 待方案A日频复核 · 第 ${bh.next_tranche_num}/3 批`;
+        ? `🐻 估值≤30%已核对 · 第 ${bh.next_tranche_num}/3 批`
+        : `⚠️ 待人工核对估值 · 第 ${bh.next_tranche_num}/3 批`;
       fold.open = true;
     } else if(pbBlocked){
       badge.className = 'badge warn';
-      badge.textContent = `🛡️ 防泡沫拦截 · PB分位 ${fmt(bh.pb_pct_10y,1)}% > 30%`;
+      badge.textContent = `🛡️ 估值偏高暂不买 · PB分位 ${fmt(bh.pb_pct_10y,1)}% > 30%`;
       fold.open = true;
     } else if(active && bh.unlocked){
       badge.className = 'badge buy';
-      badge.textContent = `🚀 已解锁牛市主升浪 (${fmtSigned(bh.gain_pct,1)})`;
+      badge.textContent = `🚀 已赚超50%·跟着大牛市拿 (${fmtSigned(bh.gain_pct,1)})`;
       fold.open = true;
     } else if(active){
       badge.className = 'badge warn';
-      badge.textContent = `🛡️ 潜伏死拿 ${bh.tranches_filled}/${bh.max_tranches||3} 批`;
+      badge.textContent = `🛡️ 底部长线持有 ${bh.tranches_filled}/${bh.max_tranches||3} 批`;
       fold.open = true;
     } else {
       badge.className = 'badge flat';
-      badge.textContent = `休眠待命 · 四锁 ${lock4Cnt}/4`;
+      badge.textContent = `平时休息中 · 满足 ${lock4Cnt}/4 个条件`;
     }
 
     sumEl.textContent = bh.status_summary || '';
@@ -3019,40 +3019,40 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const tgtPctBh = Number(bh.target_equity_pct || 20);
         const estAddPct = Math.max(0, tgtPctBh - curInvPct);
         const jumpWarn = estAddPct > 25.000001;
-        const promptTxt = bh.manual_review_prompt || '下单前请查首选「韭圈儿/理杏仁 399006 滚动10年日频PB分位」（备选支付宝），须自动与人工两项均 ≤ 30.0% 才买。';
+        const promptTxt = bh.manual_review_prompt || '下单前请打开「韭圈儿或理杏仁（查 399006 近10年市净率PB分位，备选支付宝）」看一眼，系统自动读数与您查到的数字都 ≤ 30.0% 才买。';
         const cliFlags = ['--pb-confirmed'];
         if(revSt.manualPctRaw !== '') cliFlags.push(`--manual-pb-pct ${revSt.manualPctRaw}`);
         if(revSt.manualPbRaw !== '') cliFlags.push(`--manual-pb ${revSt.manualPbRaw}`);
         if(jumpWarn && revSt.jumpConfirmed) cliFlags.push('--confirm-bh-jump');
-        const noteTpl = `PB双保险复核通过(双≤30%): 信号日${DATA.trade_date||''} 自动(${bh.pb_as_of_date||'--'})=${fmt(bh.pb_pct_10y,2)}%(PB=${fmt(bh.pb_val,4)}) & 人工日频(韭圈儿/理杏仁399006)=${revSt.manualPctRaw||'≤30'}%${revSt.manualPbRaw?'(PB='+revSt.manualPbRaw+')':''}${jumpWarn?' [人工确认跨档净增+'+estAddPct.toFixed(1)+'%]':''}`;
+        const noteTpl = `市净率PB双重核对通过(两项均≤30%): 信号日${DATA.trade_date||''} 自动(${bh.pb_as_of_date||'--'})=${fmt(bh.pb_pct_10y,2)}%(PB=${fmt(bh.pb_val,4)}) & 人工(韭圈儿/理杏仁399006)=${revSt.manualPctRaw||'≤30'}%${revSt.manualPbRaw?'(PB='+revSt.manualPbRaw+')':''}${jumpWarn?' [人工确认补买+'+estAddPct.toFixed(1)+'%]':''}`;
         revBox.innerHTML = `<div class="bn ${(manualVeto||(jumpWarn&&!revSt.jumpConfirmed))?'warn':(pbReviewed?'info':'warn')}" style="margin:0"><div class="bm">
           <div class="bt">${manualVeto
-            ? `⛔ 方案A双重过线否决：人工日频 ${esc(revSt.manualPctRaw)}% &gt; 30.0%，按既定纪律放弃抢跑，等待下次信号！`
-            : (pbReviewed && (!jumpWarn || revSt.jumpConfirmed) ? '✅ 方案A双重≤30%人工复核今日已确认' : '⚠️ 方案A · 固定口径双重 ≤ 30.0% 人工复核门禁')}</div>
-          <div class="bs"><b>批次与实际已投同屏核对</b>：当前计划第 <b>${bh.next_tranche_num||1}/${bh.max_tranches||3}</b> 批 ｜ 账本已建 <b>${bh.tranches_filled||0}</b> 批（实持 <b>${curShBh.toLocaleString()} 股 ≈ ${curInvPct.toFixed(2)}%</b>）→ 目标 <b>${tgtPctBh.toFixed(0)}%</b>（预计单次净增 <b>+${estAddPct.toFixed(2)}%</b>）。<br>${esc(promptTxt)}</div>
+            ? `⛔ 人工核对估值未过线：您查到的分位 ${esc(revSt.manualPctRaw)}% &gt; 30.0%，暂不抄底，等下次信号！`
+            : (pbReviewed && (!jumpWarn || revSt.jumpConfirmed) ? '✅ 下单前人工核对估值（≤30%）今日已确认' : '⚠️ 下单前必做 10 秒人工核对估值（两项均须 ≤ 30.0%）')}</div>
+          <div class="bs"><b>批次与当前已买比例核对</b>：当前计划第 <b>${bh.next_tranche_num||1}/${bh.max_tranches||3}</b> 批 ｜ 账本已买 <b>${bh.tranches_filled||0}</b> 批（已持 <b>${curShBh.toLocaleString()} 股 ≈ ${curInvPct.toFixed(2)}%</b>）→ 目标 <b>${tgtPctBh.toFixed(0)}%</b>（预计本次加买 <b>+${estAddPct.toFixed(2)}%</b>）。<br>${esc(promptTxt)}</div>
           <div class="form-row" style="margin-top:8px">
             <div class="field">
-              <label>人工日频 10年PB分位 (% · 首选韭圈儿/理杏仁 399006)</label>
-              <input id="inpBhManualPct" type="number" step="0.01" placeholder="如 27.56 (>30自动否决)" value="${esc(revSt.manualPctRaw)}">
+              <label>您查到的近10年市净率PB分位 (% · 首选韭圈儿/理杏仁 399006)</label>
+              <input id="inpBhManualPct" type="number" step="0.01" placeholder="如 27.56 (>30自动暂停抄底)" value="${esc(revSt.manualPctRaw)}">
             </div>
             <div class="field">
-              <label>人工复核当日 PB 值 (必填 &gt; 0 · 用于双重解锁与记账留档)</label>
+              <label>您查到的当日市净率 PB 数值 (必填 &gt; 0 · 用于解锁与记账备注)</label>
               <input id="inpBhManualPb" type="number" step="0.0001" placeholder="如 2.4500 (必填正数)" value="${esc(revSt.manualPbRaw)}">
             </div>
           </div>
-          ${!autoPbStrict ? `<div class="warn" style="margin-top:6px;font-size:12px">⚠️ 自动端近10年PB分位当前未获有效证实（状态：${esc(bh.pb_lock_status||'缺失')}，日期：${esc(bh.pb_as_of_date||'--')}），按双重严格过线门禁暂锁 0 股，待自动端与人工端双双有效 ≤ 30.0% 后解锁。</div>` : ''}
+          ${!autoPbStrict ? `<div class="warn" style="margin-top:6px;font-size:12px">⚠️ 系统自动端近10年市净率PB分位当前未取齐（状态：${esc(bh.pb_lock_status||'缺失')}，日期：${esc(bh.pb_as_of_date||'--')}），已暂锁 0 股，等自动端与人工端都确认 ≤ 30.0% 后解锁。</div>` : ''}
           <label class="hold-toggle" style="margin-top:8px;font-size:12.5px;font-weight:600;${(manualVeto||!autoPbStrict)?'opacity:0.5':''}">
             <input type="checkbox" id="inpBhPbReviewed" ${revSt.rawConfirmed?'checked':''} ${(manualVeto||!autoPbStrict)?'disabled':''}>
-            <span>我已按固定口径（首选韭圈儿/理杏仁 399006 滚动十年日频 PB 分位，备选支付宝）填妥上方两项读数并核实：自动与人工双双 ≤ 30.0%</span>
+            <span>我已在韭圈儿/理杏仁（备选支付宝）填好上面两项数字，确认系统与人工查到的近10年市净率PB分位都 ≤ 30.0%</span>
           </label>
           ${jumpWarn ? `<label class="hold-toggle warn" style="margin-top:6px;font-size:12.5px;font-weight:600">
             <input type="checkbox" id="inpBhJumpConfirmed" ${revSt.jumpConfirmed?'checked':''}>
-            <span>⚠️ 跨档补仓二次确认：前序批次仅实持 ${curInvPct.toFixed(2)}%，本次一次补至 ${tgtPctBh.toFixed(0)}% 单日净增达 +${estAddPct.toFixed(2)}% (&gt;25%警戒线)，我确认放行（若只愿单批加20%，请终端加传 --cap-bh-step-20）</span>
+            <span>⚠️ 单次大额补买确认：之前只买了 ${curInvPct.toFixed(2)}%，本次一次补到 ${tgtPctBh.toFixed(0)}% 单日需加买 +${estAddPct.toFixed(2)}% (&gt;25%提醒线)，我确认一次补齐（若想单次最多加20%，请终端加传 --cap-bh-step-20）</span>
           </label>` : ''}
           <div id="bhAuditCmdHint" class="dm mono" style="margin-top:6px;font-size:11.5px;line-height:1.5">
             ${manualVeto
-              ? `终端同步否决参数：<code>--manual-pb-pct ${esc(revSt.manualPctRaw)}</code>（自动锁为 0 股并释放资金池）`
-              : `终端解锁参数：<code>${esc(cliFlags.join(' '))}</code><br>成交记账留档 <code>--note</code>：<code>${esc(noteTpl)}</code>`}
+              ? `终端同步暂停参数：<code>--manual-pb-pct ${esc(revSt.manualPctRaw)}</code>（自动锁为 0 股并把钱留给其他买单）`
+              : `终端解锁参数：<code>${esc(cliFlags.join(' '))}</code><br>成交记账备注 <code>--note</code>：<code>${esc(noteTpl)}</code>`}
           </div>
         </div></div>`;
         const pctInp = $('inpBhManualPct');
@@ -3093,8 +3093,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       } else if(pbBlocked){
         revBox.style.display = 'block';
         revBox.innerHTML = `<div class="bn warn" style="margin:0"><div class="bm">
-          <div class="bt">🛡️ 方案B排雷拦截生效：价格三锁已全开，但创业板指近10年PB分位 ${fmt(bh.pb_pct_10y,1)}% &gt; 30.0%</div>
-          <div class="bs">为防止类似 2016–2017 年泡沫腰斩后仍处于高估半山腰提前接飞刀，系统已自动暂缓本批抄底；您可随时在韭圈儿 / 理杏仁（399006 十年日频PB）人工核对最新估值进展。</div>
+          <div class="bt">🛡️ 自动防高估保护生效：跌幅条件已满足，但创业板指近10年市净率PB分位 ${fmt(bh.pb_pct_10y,1)}% &gt; 30.0%（估值还不算便宜）</div>
+          <div class="bs">为防止类似 2016–2017 年大牛市泡沫跌一半后估值依然偏贵、买在半山腰，系统已自动暂缓本批抄底；您可以随时在韭圈儿或理杏仁（查 399006 近10年市净率PB）看最新估值。</div>
         </div></div>`;
       } else {
         revBox.style.display = 'none';
@@ -3114,27 +3114,27 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       ? `${fmt(bh.pb_pct_10y,1)}% ${pbPass?'✅':(pbBlockedSt?'⛔':'⚠️')}`
       : '暂缺 ⚠️';
     const pbSubTxt = hasPbNum
-      ? `PB ${fmt(bh.pb_val,2)}${bh.pb_10y_p30 ? ' (30%线≈'+fmt(bh.pb_10y_p30,2)+')' : ''} · ${esc(bh.pb_as_of_date||'--')}${pv.cached?' (缓存降级)':''} · 下单前须方案A人工复核`
-      : '自动PB估值源暂不可用（不影响主流程，触发时须方案A人工核实PB≤30%）';
+      ? `市净率PB ${fmt(bh.pb_val,2)}${bh.pb_10y_p30 ? ' (30%便宜线≈'+fmt(bh.pb_10y_p30,2)+')' : ''} · ${esc(bh.pb_as_of_date||'--')}${pv.cached?' (近期缓存)':''} · 下单前花10秒人工核对`
+      : '自动估值源暂不可用（不影响日常操作，触发抄底时请人工查PB≤30%）';
 
     const boxes = [
       `<div class="oil-box ${l1Ok?'hi':''}">
-        <div class="ol">锁① 空间锁 (4年回撤 ≤ -50%)</div>
+        <div class="ol">条件① 4年跌幅够深 (跌超 50%)</div>
         <div class="ov ${l1Ok?'up':''}">${fmtSigned(bh.dd_4y_pct,1)} ${l1Ok?'✅':'⏳'}</div>
-        <div class="os">4年高点 ${fmt(bh.high_4y_qfq,3)} (${esc(bh.high_4y_date||'--')})</div>
+        <div class="os">4年最高价 ${fmt(bh.high_4y_qfq,3)} (${esc(bh.high_4y_date||'--')})</div>
       </div>`,
       `<div class="oil-box ${l2Ok?'hi':''}">
-        <div class="ol">锁② 时间冰封锁 (250日&lt;年线 ≥ 80%)</div>
+        <div class="ol">条件② 近1年低于年线天数 (≥ 80%)</div>
         <div class="ov ${l2Ok?'up':''}">${fmt(bh.below_ma250_ratio_250d_pct,1)}% ${l2Ok?'✅':'⏳'}</div>
-        <div class="os">距MA250 ${fmtSigned(bh.vs_ma250_pct,1)} (需≤-10%且非右侧)</div>
+        <div class="os">比年线低 ${fmtSigned(bh.vs_ma250_pct,1)} (需≤-10%且未进上涨趋势)</div>
       </div>`,
       `<div class="oil-box ${l3Ok?'hi':''}">
-        <div class="ol">锁③ 新周期重置锁 (重创2年新高)</div>
-        <div class="ov ${l3Ok?'dn':'warn'}">${l3Ok?'已开启 ✅':'冷却中 ⏳'}</div>
-        <div class="os">${bh.last_handoff_date ? '上轮交回 ' + esc(bh.last_handoff_date) : '首次周期已就绪'}</div>
+        <div class="ol">条件③ 新一轮周期 (曾重创2年新高)</div>
+        <div class="ov ${l3Ok?'dn':'warn'}">${l3Ok?'已满足 ✅':'等待新周期 ⏳'}</div>
+        <div class="os">${bh.last_handoff_date ? '上次止盈 ' + esc(bh.last_handoff_date) : '首次抄底周期已就绪'}</div>
       </div>`,
       `<div class="oil-box ${pbPass?'hi':''}">
-        <div class="ol">锁④ 估值保险栓 (创业板指10年PB分位 ≤ 30%)</div>
+        <div class="ol">条件④ 近10年估值够便宜 (市净率PB ≤ 30%)</div>
         <div class="ov ${pbPass?'dn':'warn'}">${pbValMain}</div>
         <div class="os">${pbSubTxt}</div>
       </div>`,
@@ -3144,9 +3144,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const pxForBhCard = Number((((DATA.poles||[]).find(p=>p.code==='159915'))||{}).close || bh.current_qfq_close || bh.avg_cost || 0);
       const actPctCard = (eqForBhCard > 0 && pxForBhCard > 0) ? (Number(bh.shares||0) * pxForBhCard / eqForBhCard * 100) : 0;
       boxes.push(`<div class="oil-box hi">
-        <div class="ol">猎手持仓 (已建 ${bh.tranches_filled}/${bh.max_tranches||3} 批 · 实持 ${actPctCard.toFixed(1)}%)</div>
+        <div class="ol">创业板抄底持仓 (已买 ${bh.tranches_filled}/${bh.max_tranches||3} 批 · 占总资产 ${actPctCard.toFixed(1)}%)</div>
         <div class="ov ${(bh.gain_pct||0)>=0?'up':'dn'}">${fmtSigned(bh.gain_pct,1)}</div>
-        <div class="os">${Number(bh.shares||0).toLocaleString()}股 @ 均价${fmt(bh.avg_cost,4)} ${bh.unlocked?'(已解锁)':'(+50%右侧解锁前护盾保护)'}</div>
+        <div class="os">${Number(bh.shares||0).toLocaleString()}股 @ 均价${fmt(bh.avg_cost,4)} ${bh.unlocked?'(已赚超50%跟着牛市拿)':'(赚到50%前中途回调也不卖)'}</div>
       </div>`);
     }
     grid.innerHTML = boxes.join('');
@@ -3160,13 +3160,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const ch = rec || (pool && pool.cheapest_any) || (ndx && ndx.cheapest);
     const qRs = ndx ? !!ndx.qqq_is_right_side : false;
     const ndxCapNum = Number((pool && pool.premium_cap_pct) || (ndx && ndx.premium_cap_pct) || 5);
-    const qBlockLbl = (ch && ch.reject_reason === 'low_liquidity') ? '流动性<0.30亿拦截' : `全贵超${ndxCapNum}%不买`;
+    const qBlockLbl = (ch && ch.reject_reason === 'low_liquidity') ? '成交太小(<0.30亿)不买' : `全贵超${ndxCapNum}%不买`;
     $('ndxBadge').className = 'badge ' + (qRs && rec ? 'buy' : (qRs ? 'warn' : 'flat'));
     $('ndxBadge').textContent = (qRs && rec)
       ? `📈 最划算：${rec.code} (贵${fmtSigned(rec.premium_pct)})`
       : (ch ? `${qRs?qBlockLbl:'没买点'} · 最便宜 ${ch.code} (贵${fmtSigned(ch.premium_pct)})` : '加载中');
     $('ndxSummary').innerHTML = `美股风向标 <b>QQQ</b> (${esc(ndx && ndx.qqq_date || '--')} 收 <b>$${fmt(ndx && ndx.qqq_close,2)}</b>，当前${qRs?'<span class="up">处于上涨趋势</span>':'还没出现买点'})。` +
-      `本表仅展示当前最低溢价参考；<b>今日能否买入以页面最顶部「今日操作清单」与主卡时效/槽位判断为准</b>（已买在手里的中途变贵不强卖）。`;
+      `本表展示 12 只场内纳指基金谁最便宜；<b>今天能不能买以页面最顶部「今日操作清单」与名额判断为准</b>（已买在手里的中途变贵不用卖，除非比同款最便宜那只贵出 5% 以上才提示换便宜代码）。`;
 
     const etfs = (pool && pool.peers) || (ndx && ndx.etfs) || [];
     $('ndxBody').innerHTML = etfs.map(x => `<tr style="${(qRs && x.recommended)?'background:var(--dn-bg)':''}">
@@ -3227,14 +3227,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const isOff = eng.active_engine === 'official';
     const isPart = eng.active_engine === 'official_partial';
     $('enginePill').className = 'pill ' + (isOff ? 'ok' : (isPart ? 'ac' : 'warn'));
-    $('enginePill').innerHTML = `<i class="dot"></i><span>${esc(eng.active_engine_label || '逆向备用')}</span>`;
+    $('enginePill').innerHTML = `<i class="dot"></i><span>${esc(eng.active_engine_label || '本地备用信号')}</span>`;
     $('enginePill').title = eng.reason || '';
 
     const bal = eng.balance;
     if(bal && bal.ok){
       $('balPill').style.display = 'inline-flex';
       $('balPill').className = 'pill mono ' + (bal.low_balance ? 'bad' : 'ok');
-      $('balPill').textContent = `API余额 ¥${fmt(bal.balance,2)}` + (bal.cached ? '(缓存)' : '');
+      $('balPill').textContent = `接口余额 ¥${fmt(bal.balance,2)}` + (bal.cached ? '(缓存)' : '');
     } else {
       $('balPill').style.display = 'none';
     }
@@ -3262,8 +3262,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     renderNasdaq();
     renderHistory();
     renderHealth();
-    const engTxt = (DATA.engine_status && DATA.engine_status.active_engine_label) ? ` ｜ 主备引擎：${DATA.engine_status.active_engine_label}` : '';
-    $('footNote').textContent = `策略版本：${DATA.strategy_version}${engTxt} ｜ 快照更新：${DATA.updated_at_bjt} (北京时间) ｜ 纯静态零密钥面板`;
+    const engTxt = (DATA.engine_status && DATA.engine_status.active_engine_label) ? ` ｜ 信号来源：${DATA.engine_status.active_engine_label}` : '';
+    $('footNote').textContent = `策略配置：${DATA.strategy_version}${engTxt} ｜ 数据更新：${DATA.updated_at_bjt} (北京时间) ｜ 纯静态网页（个人数据只保存在本机浏览器）`;
   }
 
   // Seamless compatibility with existing trendtrader-board localStorage key ("tt_board_cfg_v2")
