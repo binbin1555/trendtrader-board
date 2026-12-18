@@ -373,7 +373,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   <!-- G1+ Nasdaq 12-ETF Pool Overview -->
   <details class="fold" id="ndxFold">
     <summary>
-      <span>纳指 100 比价表（12 只里挑买得最便宜的，买贵超过 3% 就不买）</span>
+      <span>纳指 100 比价表（12 只里挑买得最便宜的，买贵超过 5% 就不买）</span>
       <span id="ndxBadge" class="badge flat">加载中</span>
     </summary>
     <p id="ndxSummary" class="dm" style="font-size:12.5px;margin:0 0 8px"></p>
@@ -388,7 +388,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <th class="num">买贵了多少</th>
             <th class="num">最高出价</th>
             <th class="num">日成交(亿)</th>
-            <th>能不能买 (≤+3%)</th>
+            <th>能不能买 (≤+5%)</th>
           </tr>
         </thead>
         <tbody id="ndxBody"></tbody>
@@ -2843,7 +2843,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const rec = (pool && pool.recommended) || (ndx && ndx.recommended);
     const ch = rec || (pool && pool.cheapest_any) || (ndx && ndx.cheapest);
     const qRs = ndx ? !!ndx.qqq_is_right_side : false;
-    const qBlockLbl = (ch && ch.reject_reason === 'low_liquidity') ? '流动性<0.30亿拦截' : '全贵超3%不买';
+    const ndxCapNum = Number((pool && pool.premium_cap_pct) || (ndx && ndx.premium_cap_pct) || 5);
+    const qBlockLbl = (ch && ch.reject_reason === 'low_liquidity') ? '流动性<0.30亿拦截' : `全贵超${ndxCapNum}%不买`;
     $('ndxBadge').className = 'badge ' + (qRs && rec ? 'buy' : (qRs ? 'warn' : 'flat'));
     $('ndxBadge').textContent = (qRs && rec)
       ? `📈 最划算：${rec.code} (贵${fmtSigned(rec.premium_pct)})`
