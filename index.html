@@ -260,7 +260,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         </div>
         <div class="field">
           <label>09:31 实时卖一价（可选·防开盘涨了钱不够）</label>
-          <input id="inpLiveQuotes" type="text" placeholder="如 159915=2.00, 518880=6.12" title="填入09:31开盘后的实时卖一价：国内基金若高开会自动少买几百股，防止钱不够变成废单；跨境基金若超过最高出价会自动暂停买入">
+          <input id="inpLiveQuotes" type="text" placeholder="如 159915=2.00, 518880=6.12" title="填入09:31开盘后的实时报价：国内基金若高开会自动少买防钱不够；跨境基金若超过最高出价会自动暂停买入；同款卖贵换便宜会自动按实时价重算折溢价差（不足5%自动取消换买）">
         </div>
       </div>
       <div class="form-row" style="margin-top:8px;padding-top:10px;border-top:1px dashed var(--ln)">
@@ -1098,8 +1098,18 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const pendingAfterExitBuys = rawBuyCands.slice(trendFreeSlots, trendFreeSlots + pendingReleaseSlots);
     const overflowWaitlist = rawBuyCands.slice(trendFreeSlots + pendingReleaseSlots);
 
-    // 持仓期间同池大价差（>= 5.0%）T+0 无损套利换马检测（覆盖恒生3只/日经5只/纳指12只/原油3只）
+    // 持仓期间同池大价差（>= 5.0%）卖贵换便宜检测（覆盖恒生3只/日经5只/纳指12只/原油3只）
     const INTRA_POOL_ARB_DELTA_PCT = 5.0;
+    function resolvePeerRefNav(peer, snapPx, snapPrem){
+      const iopv = Number(peer && peer.iopv);
+      if(Number.isFinite(iopv) && iopv > 0) return iopv;
+      const fv = Number((peer && peer.fair_value) || (peer && peer.fair_detail && peer.fair_detail.fair_value));
+      if(Number.isFinite(fv) && fv > 0) return fv;
+      if(snapPx > 0 && Number.isFinite(snapPrem) && (1 + snapPrem / 100) > 0.2){
+        return snapPx / (1 + snapPrem / 100);
+      }
+      return 0;
+    }
     const arbSwitches = [];
     const arbByPoleCode = new Map();
     if(!lockReason){
@@ -1121,20 +1131,25 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         if(!Number.isFinite(heldPrem)) return;
         const spread = Math.round((heldPrem - recPrem) * 10000) / 10000;
         if(spread < INTRA_POOL_ARB_DELTA_PCT - 1e-6) return;
+        const fromSnapPx = Number(heldPeer.price || 0);
+        const toSnapPx = Number(rec.price || 0);
         const item = {
           pole: p,
           poleCode: p.code,
           poleName: p.name,
           fromCode,
           fromName: heldPeer.name || fromCode,
-          fromPrice: Number(heldPeer.price || 0),
+          fromPrice: fromSnapPx,
+          fromRefNav: resolvePeerRefNav(heldPeer, fromSnapPx, heldPrem),
           fromPrem: heldPrem,
           toCode,
           toName: rec.name || toCode,
-          toPrice: Number(rec.price || 0),
+          toPrice: toSnapPx,
+          toRefNav: resolvePeerRefNav(rec, toSnapPx, recPrem),
           toLimitPx: Number(rec.max_buy_limit || rec.price || 0),
           toPrem: recPrem,
           spreadPct: Math.round(spread * 100) / 100,
+          snapshotSpreadPct: Math.round(spread * 100) / 100,
           heldShares: Math.max(0, Math.floor(Number((holds[p.code] && holds[p.code].shares) || 0))),
         };
         arbSwitches.push(item);
@@ -1622,39 +1637,62 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       trendAllocByCode.set(p.code, alloc);
     });
 
-    // 2b) 持仓期间同池 >=5.0% 无损套利换马执行测算（自筹回款 1 换 1，不占新槽位，不动用 511580）
+    // 2b) 持仓期间同池 >=5.0% 卖贵换便宜执行测算（支持 09:31 实时报价重算折溢价差，不足 5.0% 自动暂停换买）
     const arbOrders = [];
     const arbOrderByPole = new Map();
     (plan.arbSwitches || []).forEach(sw => {
+      const liveFromPx = liveQuoteMap[sw.fromCode.toUpperCase()] || 0;
       const liveToPx = liveQuoteMap[sw.toCode.toUpperCase()] || 0;
       const liveOver = Boolean(sw.toLimitPx > 0 && liveToPx > 0 && liveToPx > sw.toLimitPx + 1e-6);
+      const effFromPx = liveFromPx > 0 ? liveFromPx : sw.fromPrice;
+      const effFromPrem = (liveFromPx > 0 && sw.fromRefNav > 0)
+        ? ((liveFromPx / sw.fromRefNav - 1) * 100)
+        : sw.fromPrem;
+      const effToPrem = (liveToPx > 0 && sw.toRefNav > 0)
+        ? ((liveToPx / sw.toRefNav - 1) * 100)
+        : sw.toPrem;
+      const effSpreadRaw = Math.round((effFromPrem - effToPrem) * 10000) / 10000;
+      const liveNarrowed = Boolean(!liveOver && (liveFromPx > 0 || liveToPx > 0) && effSpreadRaw < 5.0 - 1e-6);
+      const livePaused = liveOver || liveNarrowed;
       const feeRate = 0.0008;
       const defBPct = sw.poleCode === '501018' ? 16 : 22;
-      const refGrossVal = (sw.heldShares > 0 && sw.fromPrice > 0)
-        ? (sw.heldShares * sw.fromPrice)
+      const refGrossVal = (sw.heldShares > 0 && effFromPx > 0)
+        ? (sw.heldShares * effFromPx)
         : (equityRmb * ((Number(sw.pole && sw.pole.budget_pct) || defBPct) / 100));
-      const estNetProceeds = (sw.heldShares > 0 && sw.fromPrice > 0) ? Math.round(sw.heldShares * sw.fromPrice * (1 - feeRate) * 100) / 100 : 0;
+      const estNetProceeds = (!livePaused && sw.heldShares > 0 && effFromPx > 0)
+        ? Math.round(sw.heldShares * effFromPx * (1 - feeRate) * 100) / 100
+        : 0;
       const effBuyPx = (liveToPx > 0 && (sw.toLimitPx <= 0 || liveToPx <= sw.toLimitPx))
         ? liveToPx
         : ((sw.toPrice > 0 && (sw.toLimitPx <= 0 || sw.toPrice <= sw.toLimitPx)) ? sw.toPrice : sw.toLimitPx);
-      const calcBuySh = (!liveOver && estNetProceeds > 0 && effBuyPx > 0)
+      const calcBuySh = (!livePaused && estNetProceeds > 0 && effBuyPx > 0)
         ? Math.floor(estNetProceeds / (effBuyPx * (1 + feeRate) * 100)) * 100
         : 0;
-      const navDenom = 1 + sw.toPrem / 100;
+      const navDenom = 1 + effToPrem / 100;
       const navRatio = navDenom > 0.2
-        ? (((1 + sw.fromPrem / 100) / navDenom) * ((1 - feeRate) / (1 + feeRate)) - 1)
-        : (sw.spreadPct / 100 - 2 * feeRate);
-      const estGainRmb = (!liveOver && refGrossVal > 0) ? Math.max(0, Math.round(refGrossVal * navRatio)) : 0;
+        ? (((1 + effFromPrem / 100) / navDenom) * ((1 - feeRate) / (1 + feeRate)) - 1)
+        : (effSpreadRaw / 100 - 2 * feeRate);
+      const estGainRmb = (!livePaused && refGrossVal > 0) ? Math.max(0, Math.round(refGrossVal * navRatio)) : 0;
+      const act = liveOver
+        ? 'LIVE_OVER_LIMIT_HOLD'
+        : (liveNarrowed ? 'LIVE_SPREAD_NARROWED_HOLD' : (windowPreviewOnly ? 'PREVIEW_SWITCH' : 'SWITCH'));
       const ord = Object.assign({}, sw, {
-        action: liveOver ? 'LIVE_OVER_LIMIT_HOLD' : (windowPreviewOnly ? 'PREVIEW_SWITCH' : 'SWITCH'),
+        action: act,
+        fromPrice: effFromPx,
+        fromPrem: Math.round(effFromPrem * 100) / 100,
+        toPrem: Math.round(effToPrem * 100) / 100,
+        spreadPct: Math.round(effSpreadRaw * 100) / 100,
+        snapshotSpreadPct: sw.snapshotSpreadPct,
+        liveFromPx: liveFromPx > 0 ? liveFromPx : null,
         liveToPx: liveToPx > 0 ? liveToPx : null,
         liveOverLimit: liveOver,
+        liveSpreadNarrowed: liveNarrowed,
         effBuyPx,
         estNetProceeds,
         previewSellShares: sw.heldShares,
-        execSellShares: (liveOver || windowPreviewOnly) ? 0 : sw.heldShares,
-        previewBuyShares: calcBuySh,
-        execBuyShares: (liveOver || windowPreviewOnly) ? 0 : calcBuySh,
+        execSellShares: (livePaused || windowPreviewOnly) ? 0 : sw.heldShares,
+        previewBuyShares: livePaused ? 0 : calcBuySh,
+        execBuyShares: (livePaused || windowPreviewOnly) ? 0 : calcBuySh,
         estGainRmb,
         gainIsRefSlot: !(sw.heldShares > 0),
       });
@@ -1831,8 +1869,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const rawBuyIntentCount = ((exec.hlVerified && exec.hlRes.dir === 'add' && exec.hlRes.status !== 'unidirectional_zero_buy' && exec.hlRes.status !== 'step_quota_filled') ? 1 : 0) + (plan.bhBuyReady ? 1 : 0) + plan.approvedBuys.length;
     const waitingBalanceInput = !exec.poolLotsValid && exec.initCash === 0 && rawBuyIntentCount > 0;
     const dispSweepLots = exec.windowPreviewOnly ? exec.rawSweepLots : exec.execSweepLots;
-    const activeArbOrders = (exec.arbOrders || []).filter(a => a.action !== 'LIVE_OVER_LIMIT_HOLD');
-    const pausedArbOrders = (exec.arbOrders || []).filter(a => a.action === 'LIVE_OVER_LIMIT_HOLD');
+    const isPausedArb = a => a.action === 'LIVE_OVER_LIMIT_HOLD' || a.action === 'LIVE_SPREAD_NARROWED_HOLD';
+    const activeArbOrders = (exec.arbOrders || []).filter(a => !isPausedArb(a));
+    const pausedArbOrders = (exec.arbOrders || []).filter(isPausedArb);
     const arbTitleTail = activeArbOrders.length ? ` · 另同款卖贵换便宜 ${activeArbOrders.length} 只` : '';
 
     // 1) 一句话大标题：与下方计算器实际可执行股数/买回短债手数 100% 同源对齐！
@@ -1877,7 +1916,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       hero.classList.add('urgent-buy');
       $('heroTitle').textContent = `${pfxPreview}今早闲钱买回短债 511580 共 ${dispSweepLots.toLocaleString()} 手`;
     } else if(pausedArbOrders.length > 0){
-      $('heroTitle').textContent = `🟡 要换买的便宜代码开盘超最高价 · 保留原持仓别卖`;
+      const allNarrowed = pausedArbOrders.every(a => a.action === 'LIVE_SPREAD_NARROWED_HOLD');
+      const allOver = pausedArbOrders.every(a => a.action === 'LIVE_OVER_LIMIT_HOLD');
+      $('heroTitle').textContent = allNarrowed
+        ? `🟡 开盘实时折溢价差已缩至不足5% · 取消换买保留原持仓`
+        : (allOver
+          ? `🟡 要换买的便宜代码开盘超最高价 · 保留原持仓别卖`
+          : `🟡 开盘实时比价未达换买条件 · 保留原持仓别卖`);
     } else if(plan.unknownHold.length > 0){
       hero.classList.add('urgent-sell');
       $('heroTitle').textContent = `⚠️ 有 ${plan.unknownHold.length} 只持仓信号未取到 · 请人工核对`;
@@ -1955,11 +2000,20 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         });
       }
       if(pausedArbOrders.length){
-        const pArbTxt = pausedArbOrders.map(a => `${esc(a.poleName)} <b>${esc(a.toCode)}</b> 实时价 ${fmt(a.liveToPx,3)} &gt; 最高出价 ${fmt(a.toLimitPx,3)}`).join('；');
+        const pArbTxt = pausedArbOrders.map(a => a.action === 'LIVE_SPREAD_NARROWED_HOLD'
+          ? `${esc(a.poleName)} <b>${esc(a.fromCode)}</b>(${fmtSigned(a.fromPrem,2)}) 与 <b>${esc(a.toCode)}</b>(${fmtSigned(a.toPrem,2)}) 实时差价已缩至 ${fmtSigned(a.spreadPct,2)} (&lt; 5.0%，盘前 +${fmt(a.snapshotSpreadPct,2)}%)`
+          : `${esc(a.poleName)} <b>${esc(a.toCode)}</b> 实时价 ${fmt(a.liveToPx,3)} &gt; 最高出价 ${fmt(a.toLimitPx,3)}`
+        ).join('；');
+        const allNarrowedStep = pausedArbOrders.every(a => a.action === 'LIVE_SPREAD_NARROWED_HOLD');
+        const allOverStep = pausedArbOrders.every(a => a.action === 'LIVE_OVER_LIMIT_HOLD');
         steps.push({
           cls: 'warn',
           title: `暂停卖贵换便宜：${pArbTxt}`,
-          note: '要换买的便宜代码开盘价已超过最高出价上限，请保留原持仓别卖，防卖飞踏空',
+          note: allNarrowedStep
+            ? '开盘后两只同款代码的实时折溢价差已缩小到不足 5.0%，今天取消换代码，保留原持仓别卖，省下双边手续费'
+            : (allOverStep
+              ? '要换买的便宜代码开盘价已超过最高出价上限，请保留原持仓别卖，防卖飞踏空'
+              : '开盘实时价格未满足换买条件，请保留原持仓别卖，防卖飞踏空或白交手续费'),
         });
       }
       if(!exec.hlVerified){
@@ -2137,7 +2191,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     return '<span class="badge warn">暂不买</span>';
   }
 
-  function renderPoles(plan){
+  function renderPoles(plan, exec){
     const holds = getHoldings();
     const pendingSet = new Set(plan.pendingAfterExitBuys.map(p => p.code));
     const overflowSet = new Set(plan.overflowWaitlist.map(p => p.code));
@@ -2178,6 +2232,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const ppObj = resolvePeerPoolForPole(p);
       const peers = (ppObj && ppObj.peers) ? ppObj.peers : [];
       const arbSw = (plan.arbByPoleCode && plan.arbByPoleCode.get(p.code)) || null;
+      const arbLiveOrd = (exec && exec.arbOrderByPole && exec.arbOrderByPole.get(p.code)) || null;
 
       if(isUnknown){
         recHtml = `<div class="rec-strip warn">⚠️ <b>数据未取到 · 信号待核</b> · ${isHeld?'请人工核对持仓(不自动卖出)':'先别动'}</div>`;
@@ -2206,9 +2261,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         recHtml = `<div class="rec-strip warn">⏳ <b>等卖完再买</b> · 取消旧持仓勾选后解锁</div>`;
       } else if(isUserOverflow || p.slot_overflow){
         recHtml = `<div class="rec-strip warn">⏸️ <b>不买</b> · 已买满 5 只（排第 ${p.slot_rank}）</div>`;
-      } else if(isHeld && arbSw){
-        const limArb = arbSw.toLimitPx > 0 ? ` · 最高出价≤${fmt(arbSw.toLimitPx,3)}` : '';
-        recHtml = `<div class="rec-strip warn">🔄 <b>同款卖贵换便宜</b> · 全卖买贵了的 <b>${esc(arbSw.fromCode)}</b>(贵${fmtSigned(arbSw.fromPrem,2)}) → 换买 <b>${esc(arbSw.toCode)}</b>(贵${fmtSigned(arbSw.toPrem,2)} · 白省${fmt(arbSw.spreadPct,2)}%${limArb})</div>`;
+      } else if(isHeld && (arbLiveOrd || arbSw)){
+        const swCard = arbLiveOrd || arbSw;
+        if(arbLiveOrd && arbLiveOrd.action === 'LIVE_OVER_LIMIT_HOLD'){
+          recHtml = `<div class="rec-strip warn">🟡 <b>新代码超价·暂停换买</b> · <b>${esc(arbLiveOrd.toCode)}</b> 实时 ${fmt(arbLiveOrd.liveToPx,3)} &gt; 最高 ${fmt(arbLiveOrd.toLimitPx,3)}，保留 <b>${esc(arbLiveOrd.fromCode)}</b> 别卖</div>`;
+        } else if(arbLiveOrd && arbLiveOrd.action === 'LIVE_SPREAD_NARROWED_HOLD'){
+          recHtml = `<div class="rec-strip warn">🟡 <b>差价缩小·取消换买</b> · 实时折溢价差已缩至 ${fmtSigned(arbLiveOrd.spreadPct,2)} (&lt; 5.0%)，保留 <b>${esc(arbLiveOrd.fromCode)}</b> 别卖</div>`;
+        } else {
+          const limArb = swCard.toLimitPx > 0 ? ` · 最高出价≤${fmt(swCard.toLimitPx,3)}` : '';
+          recHtml = `<div class="rec-strip warn">🔄 <b>同款卖贵换便宜</b> · 全卖买贵了的 <b>${esc(swCard.fromCode)}</b>(贵${fmtSigned(swCard.fromPrem,2)}) → 换买 <b>${esc(swCard.toCode)}</b>(贵${fmtSigned(swCard.toPrem,2)} · 白省${fmt(swCard.spreadPct,2)}%${limArb})</div>`;
+        }
       } else if(isHeld){
         recHtml = carrierMissing
           ? `<div class="rec-strip warn">🛡️ <b>继续拿着</b> · 请先在左下角补选实际持仓代码</div>`
@@ -2761,6 +2823,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           statusBadge = `<span class="badge warn">🟡 新代码超价·暂停换买</span>`;
           actionCell = `<span class="warn">新代码 ${esc(arbOrd.toCode)} 实时 ${fmt(arbOrd.liveToPx,3)} &gt; 最高出价 ${fmt(arbOrd.toLimitPx,3)} · 保留 ${esc(arbOrd.fromCode)}</span>`;
           poolCell = `<span class="dm">保留原持仓别卖</span>`;
+        } else if(arbOrd && arbOrd.action === 'LIVE_SPREAD_NARROWED_HOLD'){
+          statusBadge = `<span class="badge warn">🟡 差价缩小·取消换买</span>`;
+          actionCell = `<span class="warn">实时差价 ${fmtSigned(arbOrd.spreadPct,2)} &lt; 5.0%（盘前 +${fmt(arbOrd.snapshotSpreadPct,2)}%）· 保留 ${esc(arbOrd.fromCode)}</span>`;
+          poolCell = `<span class="dm">保留原持仓别卖</span>`;
         } else if(arbOrd){
           statusBadge = `<span class="badge warn">🔄 同款卖贵换便宜</span>`;
           const shInfo = arbOrd.previewSellShares > 0
@@ -2882,7 +2948,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const estTag = exec.postSellRecalc.isRefSlotEstimate ? '（趋势按单只标准仓位估算）' : '';
       summaryLines.push(`<span class="warn">🔄 <b>今早有卖又有买，请分两步重算（防止少买）</b>：第 1 步卖出预计回款约 <b>¥${Math.round(exec.postSellRecalc.estSellProceedsRmb).toLocaleString()}</b>${estTag}。卖前只按手头现有现金+511580算股数防废单；请在 09:31 先完成第 1 步卖出，钱到账后马上更新上方「可用现金」重算补足：<b>${exec.postSellRecalc.unlockedItems.map(u=>esc(u.detailText)).join('；')}</b>（⛔ 千万别在买完第 2 步之前先把卖出的钱买回短债 511580！）。</span>`);
     }
-    const activeArbSummary = (exec.arbOrders || []).filter(a => a.action !== 'LIVE_OVER_LIMIT_HOLD');
+    const activeArbSummary = (exec.arbOrders || []).filter(a => a.action !== 'LIVE_OVER_LIMIT_HOLD' && a.action !== 'LIVE_SPREAD_NARROWED_HOLD');
     if(activeArbSummary.length){
       const arbDescs = activeArbSummary.map(a => `${esc(a.poleName)} 卖掉买贵了的 <b>${esc(a.fromCode)}</b>(贵${fmtSigned(a.fromPrem,2)}) → 马上用这笔钱在最高出价 ≤<b>${fmt(a.toLimitPx,3)}</b> 以内换买 <b>${esc(a.toCode)}</b>(贵${fmtSigned(a.toPrem,2)} · 白省 ${fmt(a.spreadPct,2)}%)`).join('；');
       summaryLines.push(`🔄 <b>${exec.windowPreviewOnly?'[窗口外预览] ':''}同款基金卖贵换便宜</b>：${arbDescs}（不用卖短债 511580、不占新名额，换完记得把趋势卡片左下角持仓代码改成新代码）。`);
@@ -3070,8 +3136,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             renderAll();
           } else {
             const pNew = buildAccountOrderPlan();
-            renderHeroAndCalc(pNew);
-            renderPoles(pNew);
+            const exNew = renderHeroAndCalc(pNew);
+            renderPoles(pNew, exNew);
           }
         };
         if(pctInp) pctInp.addEventListener('change', ()=> renderAll());
@@ -3244,6 +3310,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const exec = computeUnifiedExecution(plan);
     renderHero(plan, exec);
     renderCalc(plan, exec);
+    return exec;
   }
 
   function renderAll(){
@@ -3255,8 +3322,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     renderEnginePill();
     renderHongliPill();
     renderBanners(plan);
-    renderHeroAndCalc(plan);
-    renderPoles(plan);
+    const exec = renderHeroAndCalc(plan);
+    renderPoles(plan, exec);
     renderOil();
     renderBearHunter();
     renderNasdaq();
@@ -3488,7 +3555,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
   $('inpPoolPx').addEventListener('input', ()=>{ $('inpPoolPx').dataset.userEdited = '1'; if(DATA) renderHeroAndCalc(buildAccountOrderPlan()); });
   $('inpHlPx').addEventListener('input', ()=>{ $('inpHlPx').dataset.userEdited = '1'; if(DATA) renderHeroAndCalc(buildAccountOrderPlan()); });
   if($('inpLiveQuotes')){
-    $('inpLiveQuotes').addEventListener('input', ()=>{ if(DATA) renderHeroAndCalc(buildAccountOrderPlan()); });
+    $('inpLiveQuotes').addEventListener('input', ()=>{
+      if(DATA){
+        const pNew = buildAccountOrderPlan();
+        const exNew = renderHeroAndCalc(pNew);
+        renderPoles(pNew, exNew);
+      }
+    });
   }
   ['simOilNav','simOilCrudePct','simOilFxPct','simOilMkt'].forEach(id => {
     $(id).addEventListener('input', recalcSimOil);
