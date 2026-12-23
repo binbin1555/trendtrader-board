@@ -749,6 +749,134 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const bud = capped ? capRmb : rawBud;
     return { pct, rawBud, capRmb, bud, capped };
   }
+  const BASE_MIN_PEER_AMOUNT_YI = 0.30;
+  const BASE_MIN_HS_PEER_AMOUNT_YI = 0.20;
+  const PEER_LIQ_SCALE_EQUITY_FLOOR_RMB = 3000000;
+  const PEER_LIQ_BUDGET_MULT = 50;
+  function resolvePeerMinAmountYi(poleCode, equityRmb, poleObj){
+    const code = String((poleObj && poleObj.code) || poleCode || '').trim().toUpperCase();
+    const baseMinYi = code === '159920' ? BASE_MIN_HS_PEER_AMOUNT_YI : BASE_MIN_PEER_AMOUNT_YI;
+    const eq = Math.max(0, Number(equityRmb) || 0);
+    if(eq <= PEER_LIQ_SCALE_EQUITY_FLOOR_RMB + 1e-6){
+      return { dynMinYi: baseMinYi, baseMinYi, scaled: false };
+    }
+    const bInfo = resolvePoleBudget(poleObj, eq, code);
+    const scaledYi = (bInfo.bud * PEER_LIQ_BUDGET_MULT) / 100000000;
+    if(scaledYi > baseMinYi + 1e-9){
+      return { dynMinYi: scaledYi, baseMinYi, scaled: true };
+    }
+    return { dynMinYi: baseMinYi, baseMinYi, scaled: false };
+  }
+  function extractPeerAmountYi(peer){
+    if(!peer || typeof peer !== 'object') return null;
+    if(peer.amount_yi_raw !== null && peer.amount_yi_raw !== undefined && peer.amount_yi_raw !== ''){
+      const v = Number(peer.amount_yi_raw);
+      if(Number.isFinite(v) && v >= 0) return v;
+    }
+    if(peer.amount_yi !== null && peer.amount_yi !== undefined && peer.amount_yi !== ''){
+      const v2 = Number(peer.amount_yi);
+      if(Number.isFinite(v2) && v2 >= 0) return v2;
+    }
+    if(peer.amt !== null && peer.amt !== undefined && peer.amt !== ''){
+      const v3 = Number(peer.amt);
+      if(Number.isFinite(v3) && v3 >= 0) return v3 / 100000000;
+    }
+    return null;
+  }
+  function extractPeerPremRaw(peer){
+    if(!peer || typeof peer !== 'object') return null;
+    if(peer.premium_pct_raw !== null && peer.premium_pct_raw !== undefined && peer.premium_pct_raw !== ''){
+      const v = Number(peer.premium_pct_raw);
+      if(Number.isFinite(v)) return v;
+    }
+    if(peer.premium_pct !== null && peer.premium_pct !== undefined && peer.premium_pct !== ''){
+      const v2 = Number(peer.premium_pct);
+      if(Number.isFinite(v2)) return v2;
+    }
+    return null;
+  }
+  function selectBestPeerTwoTier(poleCode, peers, dynMinYi, baseMinYi, premCapPct){
+    const code = String(poleCode || '').trim().toUpperCase();
+    const baseOk = [];
+    (peers || []).forEach(pr => {
+      if(!pr || typeof pr !== 'object') return;
+      const px = Number(pr.price);
+      if(!Number.isFinite(px) || px <= 0) return;
+      if(pr.stale || pr.valuation_valid === false) return;
+      if(['missing_iopv', 'stale_valuation', 'fetch_error'].includes(pr.reject_reason)) return;
+      const prem = extractPeerPremRaw(pr);
+      if(prem === null) return;
+      const pOk = (pr.prem_ok !== null && pr.prem_ok !== undefined) ? Boolean(pr.prem_ok) : (prem <= premCapPct + 1e-9);
+      if(!pOk) return;
+      const amtYi = extractPeerAmountYi(pr);
+      if(amtYi === null || amtYi + 1e-9 < baseMinYi) return;
+      baseOk.push(pr);
+    });
+    if(!baseOk.length) return { winner: null, fallbackUsed: false };
+    const cmpPremAmt = (a, b) => {
+      const dp = (extractPeerPremRaw(a) || 0) - (extractPeerPremRaw(b) || 0);
+      if(Math.abs(dp) > 1e-12) return dp;
+      return (extractPeerAmountYi(b) || 0) - (extractPeerAmountYi(a) || 0);
+    };
+    const tier1 = baseOk.filter(pr => (extractPeerAmountYi(pr) || 0) + 1e-9 >= dynMinYi);
+    if(tier1.length > 0){
+      if(code === '159920'){
+        const s = tier1.slice().sort(cmpPremAmt);
+        const p159 = s.find(x => String(x.code || '').trim().toUpperCase() === '159920') || null;
+        const best = s[0];
+        if(p159 && String(best.code || '').trim().toUpperCase() !== '159920'){
+          const pPrem = extractPeerPremRaw(p159) || 0;
+          const bPrem = extractPeerPremRaw(best) || 0;
+          if((pPrem - bPrem) + 1e-9 >= 0.25 || pPrem > 1.0) return { winner: best, fallbackUsed: false };
+          return { winner: p159, fallbackUsed: false };
+        }
+        return { winner: p159 || best, fallbackUsed: false };
+      }
+      if(code === '513520'){
+        const nk = tier1.filter(x => x.tier !== 'topix_escape' && String(x.code || '').trim().toUpperCase() !== '513800').sort(cmpPremAmt);
+        const tp = tier1.filter(x => x.tier === 'topix_escape' || String(x.code || '').trim().toUpperCase() === '513800').sort(cmpPremAmt);
+        if(nk.length && tp.length){
+          const nkP = extractPeerPremRaw(nk[0]) || 0;
+          const tpP = extractPeerPremRaw(tp[0]) || 0;
+          if(nkP > 2.0 && (nkP - tpP) + 1e-9 >= 1.50) return { winner: tp[0], fallbackUsed: false };
+          return { winner: nk[0], fallbackUsed: false };
+        }
+        return { winner: nk.length ? nk[0] : tp[0], fallbackUsed: false };
+      }
+      const sAll = tier1.slice().sort(cmpPremAmt);
+      return { winner: sAll[0], fallbackUsed: false };
+    }
+    const fbSorted = baseOk.slice().sort((a, b) => {
+      const da = (extractPeerAmountYi(b) || 0) - (extractPeerAmountYi(a) || 0);
+      if(Math.abs(da) > 1e-12) return da;
+      return (extractPeerPremRaw(a) || 0) - (extractPeerPremRaw(b) || 0);
+    });
+    return { winner: fbSorted[0], fallbackUsed: true };
+  }
+  function resolveDynamicPeerForPole(pole, peerPool, equityRmb, defaultRec){
+    const pObj = (pole && typeof pole === 'object') ? pole : {};
+    const code = String(pObj.code || '').trim().toUpperCase();
+    const minInfo = resolvePeerMinAmountYi(code, equityRmb, pObj);
+    if(!defaultRec || typeof defaultRec !== 'object' || !String(defaultRec.code || '').trim()){
+      return { rec: defaultRec, dynMinYi: minInfo.dynMinYi, scaled: minInfo.scaled, fallbackUsed: false };
+    }
+    if(!minInfo.scaled){
+      return { rec: defaultRec, dynMinYi: minInfo.dynMinYi, scaled: false, fallbackUsed: false };
+    }
+    if(!peerPool || typeof peerPool !== 'object' || peerPool.stale_error || !Array.isArray(peerPool.peers) || !peerPool.peers.length){
+      return { rec: defaultRec, dynMinYi: minInfo.dynMinYi, scaled: minInfo.scaled, fallbackUsed: false };
+    }
+    if(!peerPool.peers.some(pr => extractPeerAmountYi(pr) !== null)){
+      return { rec: defaultRec, dynMinYi: minInfo.dynMinYi, scaled: minInfo.scaled, fallbackUsed: false };
+    }
+    const capRaw = Number(peerPool.premium_cap_pct) || Number(pObj.prem_cap_pct);
+    const premCap = (Number.isFinite(capRaw) && capRaw > 0) ? capRaw : (code === '501018' ? 3.0 : 5.0);
+    const sel = selectBestPeerTwoTier(code, peerPool.peers, minInfo.dynMinYi, minInfo.baseMinYi, premCap);
+    if(!sel.winner || !String(sel.winner.code || '').trim()){
+      return { rec: defaultRec, dynMinYi: minInfo.dynMinYi, scaled: minInfo.scaled, fallbackUsed: false };
+    }
+    return { rec: sel.winner, dynMinYi: minInfo.dynMinYi, scaled: minInfo.scaled, fallbackUsed: sel.fallbackUsed };
+  }
   function resolvePeerPoolForPole(p){
     if(!p) return null;
     if(p.peer_pool && Array.isArray(p.peer_pool.peers) && p.peer_pool.peers.length > 0) return p.peer_pool;
@@ -1134,6 +1262,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
     const arbSwitches = [];
     const arbByPoleCode = new Map();
+    const eqRawPlan = String(($('inpEquityWan') && $('inpEquityWan').value) || '').trim();
+    const eqWanPlan = Number(eqRawPlan);
+    const planEquityRmb = (eqRawPlan && Number.isFinite(eqWanPlan) && eqWanPlan > 0) ? (eqWanPlan * 10000) : 0;
     if(!lockReason){
       continuingHold.forEach(ch => {
         if(ch.isBearHunterHold || ch.carrierMissing) return;
@@ -1141,7 +1272,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         if(!p || isPoleUnknown(p) || isOvernightPremarketBlocked(p)) return;
         const pp = resolvePeerPoolForPole(p);
         if(!pp || pp.stale_error || !pp.recommended || !Array.isArray(pp.peers)) return;
-        const rec = pp.recommended;
+        const dynSw = resolveDynamicPeerForPole(p, pp, planEquityRmb, pp.recommended);
+        const rec = (dynSw.rec && dynSw.rec.code) ? dynSw.rec : pp.recommended;
         const toCode = String(rec.code || '').trim();
         const recPrem = Number(rec.premium_pct_raw ?? rec.premium_pct);
         if(!toCode || !Number.isFinite(recPrem)) return;
@@ -1589,12 +1721,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
     plan.approvedBuys.forEach(p => {
       const sb = p.scheme_b || {};
-      const rec = sb.recommended_exec;
-      const refPeer = sb.reference_peer || ((p.code === 'QQQ' && p.peer_pool) ? p.peer_pool.cheapest_any : null);
+      const rawRec = sb.recommended_exec;
+      const ppForBuy = resolvePeerPoolForPole(p);
+      const dynBuy = resolveDynamicPeerForPole(p, ppForBuy, equityRmb, rawRec);
+      const rec = (dynBuy.rec && dynBuy.rec.code) ? dynBuy.rec : rawRec;
+      const rawRecCode = rawRec ? String(rawRec.code || '').trim() : '';
+      const refPeer = sb.reference_peer || ((p.code === 'QQQ' && ppForBuy) ? ppForBuy.cheapest_any : null);
       const cnyCode = rec ? rec.code : (refPeer ? refPeer.code : (p.currency === 'CNY' ? p.code : ''));
       const cnyName = rec ? rec.name : (refPeer ? refPeer.name : p.name);
-      const cnyMktPx = (rec && rec.price) ? Number(rec.price) : ((refPeer && refPeer.price) ? Number(refPeer.price) : (p.currency === 'CNY' ? Number(p.close) : NaN));
-      const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
+      const recSwitchedByLiq = Boolean(dynBuy.scaled && rawRecCode && cnyCode && cnyCode.toUpperCase() !== rawRecCode.toUpperCase());
+      const cnyMktPx = (rec && rec.price) ? Number(rec.price) : (!recSwitchedByLiq && refPeer && refPeer.price ? Number(refPeer.price) : (!recSwitchedByLiq && p.currency === 'CNY' ? Number(p.close) : NaN));
+      const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (!recSwitchedByLiq && sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
       const hasHardLimit = Number.isFinite(cnyLimPx) && cnyLimPx > 0;
       const budInfo = resolvePoleBudget(p, equityRmb, p.code);
       const bud = budInfo.bud;
@@ -1610,6 +1747,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         isLimit: hasHardLimit, liveOverLimit, shrunkByLive: false, quoteUnverified: Boolean(!hasHardLimit && !(liveCandPx > 0)),
         planSharesBeforeShrink: 0,
         bud, rawBud: budInfo.rawBud, capRmb: budInfo.capRmb, budgetCapped: budInfo.capped, budgetPct: budInfo.pct,
+        recSwitchedByLiq, rawRecCode, dynMinYi: dynBuy.dynMinYi, liqFallbackUsed: dynBuy.fallbackUsed, recAmtYi: extractPeerAmountYi(rec) || 0,
         validCnyOrder, execShares: 0, previewShares: 0, sellLots: 0, previewSellLots: 0,
         remCashAfter: remCash, truncated: false, state: 'zero',
       };
@@ -1814,10 +1952,14 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       }
       plan.pendingAfterExitBuys.forEach(pa => {
         const sbPa = pa.scheme_b || {};
-        const recPa = sbPa.recommended_exec || sbPa.reference_peer || { code: pa.code, name: pa.name };
+        const rawRecPa = sbPa.recommended_exec || sbPa.reference_peer || { code: pa.code, name: pa.name };
+        const ppPa = resolvePeerPoolForPole(pa);
+        const dynPa = resolveDynamicPeerForPole(pa, ppPa, equityRmb, sbPa.recommended_exec || null);
+        const recPa = (dynPa.rec && dynPa.rec.code) ? dynPa.rec : rawRecPa;
         const codePa = recPa.code || pa.code;
-        const limPa = Number(recPa.max_buy_limit || sbPa.max_buy_limit || 0);
-        const mktPa = Number(recPa.price || (pa.currency === 'CNY' ? pa.close : 0) || 0);
+        const paSwitched = Boolean(dynPa.scaled && rawRecPa.code && String(codePa).toUpperCase() !== String(rawRecPa.code).toUpperCase());
+        const limPa = Number(recPa.max_buy_limit || (!paSwitched ? sbPa.max_buy_limit : 0) || 0);
+        const mktPa = Number(recPa.price || (!paSwitched && pa.currency === 'CNY' ? pa.close : 0) || 0);
         const livePa = liveQuoteMap[String(codePa || '').toUpperCase()] || 0;
         const pxPa = limPa > 0 ? limPa : (livePa > 0 ? livePa : mktPa);
         const fPa = (pa.code === '159915' || pa.code === '518880') ? 0.00045 : 0.0008;
@@ -2251,9 +2393,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       // 每张卡片统一给出小白 1 秒看懂的「买卖大白话结论条」
       let recHtml = '';
-      const rec = sb.recommended_exec;
-      const refPeer = sb.reference_peer;
       const ppObj = resolvePeerPoolForPole(p);
+      const dynCard = resolveDynamicPeerForPole(p, ppObj, exec ? exec.equityRmb : 0, sb.recommended_exec);
+      const rec = (dynCard.rec && dynCard.rec.code) ? dynCard.rec : sb.recommended_exec;
+      const refPeer = sb.reference_peer;
       const peers = (ppObj && ppObj.peers) ? ppObj.peers : [];
       const arbSw = (plan.arbByPoleCode && plan.arbByPoleCode.get(p.code)) || null;
       const arbLiveOrd = (exec && exec.arbOrderByPole && exec.arbOrderByPole.get(p.code)) || null;
@@ -2309,16 +2452,21 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
 
       if(peers.length){
         recHtml += `<details class="peer-fold">
-          <summary>查看同款基金比价 (${peers.length} 只里挑最便宜)</summary>
+          <summary>查看同款基金比价 (${peers.length} 只里挑最便宜${dynCard.scaled ? ` · 当前规模要求日成交≥${fmt(dynCard.dynMinYi,2)}亿` : ''})</summary>
           <table class="peer-mini">
             <thead><tr><th>代码/名称</th><th class="num">现价</th><th class="num">折溢价</th><th class="num">最高出价</th><th>结果</th></tr></thead>
-            <tbody>${peers.map(x=>`<tr class="${(p.is_right_side && x.recommended)?'win':''}">
+            <tbody>${peers.map(x=>{
+              const isWinRow = rec ? (String(x.code||'').toUpperCase() === String(rec.code||'').toUpperCase()) : Boolean(x.recommended);
+              const xAmt = extractPeerAmountYi(x);
+              const isScaledLowLiq = Boolean(dynCard.scaled && !dynCard.fallbackUsed && !isWinRow && x.prem_ok && xAmt !== null && xAmt + 1e-9 < dynCard.dynMinYi);
+              const rowTag = isWinRow ? '<span class="badge buy">最划算</span>' : (isScaledLowLiq ? '<span class="badge flat">成交偏小</span>' : (x.recommended ? '<span class="badge flat">可备选</span>' : rejectTag(x)));
+              return `<tr class="${(p.is_right_side && isWinRow)?'win':''}">
               <td><b>${esc(x.code)}</b> ${esc(String(x.name||'').replace(/ETF|LOF/g,'').slice(0,6))}</td>
               <td class="num">${fmt(x.price,3)}</td>
               <td class="num ${x.prem_ok?'dn':'warn'}">${fmtSigned(x.premium_pct,2)}</td>
               <td class="num">${x.max_buy_limit?fmt(x.max_buy_limit,3):'--'}</td>
-              <td>${rejectTag(x)}</td>
-            </tr>`).join('')}</tbody>
+              <td>${rowTag}</td>
+            </tr>`;}).join('')}</tbody>
           </table>
         </details>`;
       }
@@ -2450,7 +2598,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const isOilRs = !!(oilPole && oilPole.is_right_side);
     const pool = DATA.oil_peer_pool;
     const isStale = !!(pool && pool.stale_error);
-    const rec = (!isStale && pool) ? pool.recommended : null;
+    const eqW = Number(($('inpEquityWan') && $('inpEquityWan').value) || 0);
+    const eqRmbNow = (Number.isFinite(eqW) && eqW > 0) ? (eqW * 10000) : 0;
+    const dynOil = (!isStale && pool) ? resolveDynamicPeerForPole(oilPole || { code: '501018', budget_pct: 16 }, pool, eqRmbNow, pool.recommended) : { rec: null, scaled: false, dynMinYi: 0.30, fallbackUsed: false };
+    const rec = (!isStale && pool) ? ((dynOil.rec && dynOil.rec.code) ? dynOil.rec : pool.recommended) : null;
     const o = (!isStale && ((rec && rec.fair_detail) || DATA.oil_fair_value)) || null;
     const staleRef = DATA.stale_oil_reference && DATA.stale_oil_reference.oil_fair_value;
 
@@ -2505,7 +2656,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     if(pool && pool.peers && pool.peers.length){
       $('oilPeersWrap').innerHTML = `<table>
         <thead><tr><th>原油基金</th><th class="num">参考价</th><th class="num">净值(日期)</th><th class="num">大约值多少</th><th class="num">折溢价</th><th class="num">最高出价</th><th class="num">日成交</th><th>能不能买</th></tr></thead>
-        <tbody>${pool.peers.map(x=>`<tr style="${(isOilRs && x.recommended)?'background:var(--dn-bg)':''}">
+        <tbody>${pool.peers.map(x=>{
+          const isWin = rec ? (String(x.code||'').toUpperCase() === String(rec.code||'').toUpperCase()) : Boolean(x.recommended);
+          const xAmt = extractPeerAmountYi(x);
+          const isScaledLow = Boolean(dynOil.scaled && !dynOil.fallbackUsed && !isWin && x.prem_ok && xAmt !== null && xAmt + 1e-9 < dynOil.dynMinYi);
+          const statusHtml = (isOilRs && isWin) ? '<span class="badge buy">📈 最划算</span>' : (isWin ? '<span class="badge buy">最划算</span>' : (isScaledLow ? '<span class="badge flat">成交偏小</span>' : (x.eligible ? '<span class="badge flat">可备选</span>' : rejectTag(x))));
+          return `<tr style="${(isOilRs && isWin)?'background:var(--dn-bg)':''}">
           <td><b>${esc(x.code)}</b> ${esc(x.name)}</td>
           <td class="num">${fmt(x.price,3)}</td>
           <td class="num">${fmt(x.official_nav,4)} <span class="dm" style="font-size:10.5px">(${esc((x.official_nav_date||'').slice(5))})</span></td>
@@ -2513,8 +2669,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           <td class="num ${x.prem_ok?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
           <td class="num"><b>${x.max_buy_limit?'≤ '+fmt(x.max_buy_limit,3):'--'}</b></td>
           <td class="num">${x.amount_yi?fmt(x.amount_yi,2)+'亿':'--'}</td>
-          <td>${(isOilRs && x.recommended)?'<span class="badge buy">📈 最划算</span>':(x.eligible?'<span class="badge flat">可备选</span>':rejectTag(x))}</td>
-        </tr>`).join('')}</tbody>
+          <td>${statusHtml}</td>
+        </tr>`;}).join('')}</tbody>
       </table>`;
     }
 
@@ -2782,12 +2938,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const isPendingExit = pendingSet.has(p.code);
       const isOverflow = overflowSet.has(p.code) || p.slot_overflow;
 
-      const rec = sb.recommended_exec;
-      const refPeer = sb.reference_peer || ((p.code === 'QQQ' && p.peer_pool) ? p.peer_pool.cheapest_any : null);
+      const ppRow = resolvePeerPoolForPole(p);
+      const dynRow = resolveDynamicPeerForPole(p, ppRow, exec.equityRmb, sb.recommended_exec);
+      const rec = (dynRow.rec && dynRow.rec.code) ? dynRow.rec : sb.recommended_exec;
+      const rawRowCode = sb.recommended_exec ? String(sb.recommended_exec.code || '').trim() : '';
+      const refPeer = sb.reference_peer || ((p.code === 'QQQ' && ppRow) ? ppRow.cheapest_any : null);
       const cnyCode = rec ? rec.code : (refPeer ? refPeer.code : (p.currency === 'CNY' ? p.code : ''));
       const cnyName = rec ? rec.name : (refPeer ? refPeer.name : p.name);
-      const cnyMktPx = (rec && rec.price) ? Number(rec.price) : ((refPeer && refPeer.price) ? Number(refPeer.price) : (p.currency === 'CNY' ? Number(p.close) : NaN));
-      const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
+      const rowSwitchedLiq = Boolean(dynRow.scaled && rawRowCode && cnyCode && cnyCode.toUpperCase() !== rawRowCode.toUpperCase());
+      const cnyMktPx = (rec && rec.price) ? Number(rec.price) : (!rowSwitchedLiq && refPeer && refPeer.price ? Number(refPeer.price) : (!rowSwitchedLiq && p.currency === 'CNY' ? Number(p.close) : NaN));
+      const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (!rowSwitchedLiq && sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
       const rowBudInfo = resolvePoleBudget(p, exec.equityRmb, p.code);
       const bud = rowBudInfo.bud;
 
@@ -2918,6 +3078,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           }
           if(alloc.budgetCapped && shVal > 0){
             actionCell += `<div class="ac" style="font-size:11px">已按单品上限${Math.round(alloc.capRmb/10000)}万封顶(原${alloc.budgetPct}%为${(alloc.rawBud/10000).toFixed(1)}万)</div>`;
+          }
+          if(alloc.recSwitchedByLiq && shVal > 0){
+            const liqHtml = alloc.liqFallbackUsed
+              ? `同款均未达${fmt(alloc.dynMinYi,2)}亿理想门槛，已自动改挑日成交最大的合格代码${esc(cnyCode)}(日成交${fmt(alloc.recAmtYi,2)}亿)`
+              : `按当前资金规模自动避开小成交代码${esc(alloc.rawRecCode)}，改买成交活跃的${esc(cnyCode)}(日成交${fmt(alloc.recAmtYi,2)}亿≥门槛${fmt(alloc.dynMinYi,2)}亿)`;
+            actionCell += `<div class="ac" style="font-size:11px">${liqHtml}</div>`;
           }
           const sLots = exec.windowPreviewOnly ? alloc.previewSellLots : alloc.sellLots;
           poolCell = sLots > 0
@@ -3253,7 +3419,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const ndx = DATA.nasdaq_sentinel;
     const pool = DATA.nasdaq_peer_pool;
     if(!ndx && !pool) return;
-    const rec = (pool && pool.recommended) || (ndx && ndx.recommended);
+    const qPole = (DATA.poles || []).find(p => p.code === 'QQQ') || { code: 'QQQ', budget_pct: 22 };
+    const eqW = Number(($('inpEquityWan') && $('inpEquityWan').value) || 0);
+    const eqRmbNow = (Number.isFinite(eqW) && eqW > 0) ? (eqW * 10000) : 0;
+    const rawNdxRec = (pool && pool.recommended) || (ndx && ndx.recommended);
+    const dynNdx = pool ? resolveDynamicPeerForPole(qPole, pool, eqRmbNow, rawNdxRec) : { rec: rawNdxRec, scaled: false, dynMinYi: 0.30, fallbackUsed: false };
+    const rec = (dynNdx.rec && dynNdx.rec.code) ? dynNdx.rec : rawNdxRec;
     const ch = rec || (pool && pool.cheapest_any) || (ndx && ndx.cheapest);
     const qRs = ndx ? !!ndx.qqq_is_right_side : false;
     const ndxCapNum = Number((pool && pool.premium_cap_pct) || (ndx && ndx.premium_cap_pct) || 5);
@@ -3266,7 +3437,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       `本表展示 12 只场内纳指基金谁最便宜；<b>今天能不能买以页面最顶部「今日操作清单」与名额判断为准</b>（已买在手里的中途变贵不用卖，除非比同款最便宜那只贵出 5% 以上才提示换便宜代码）。`;
 
     const etfs = (pool && pool.peers) || (ndx && ndx.etfs) || [];
-    $('ndxBody').innerHTML = etfs.map(x => `<tr style="${(qRs && x.recommended)?'background:var(--dn-bg)':''}">
+    $('ndxBody').innerHTML = etfs.map(x => {
+      const isWin = rec ? (String(x.code||'').toUpperCase() === String(rec.code||'').toUpperCase()) : Boolean(x.recommended);
+      const xAmt = extractPeerAmountYi(x);
+      const isScaledLow = Boolean(dynNdx.scaled && !dynNdx.fallbackUsed && !isWin && x.prem_ok && xAmt !== null && xAmt + 1e-9 < dynNdx.dynMinYi);
+      const tagHtml = (qRs && isWin) ? '<span class="badge buy">📈 最划算</span>' : (isWin ? '<span class="badge buy">最划算</span>' : (isScaledLow ? '<span class="badge flat">成交偏小</span>' : (x.recommended ? '<span class="badge flat">可备选</span>' : rejectTag(x))));
+      return `<tr style="${(qRs && isWin)?'background:var(--dn-bg)':''}">
       <td class="mono"><b>${esc(x.code)}</b></td>
       <td>${esc(x.name)}</td>
       <td class="num">${fmt(x.price,3)}</td>
@@ -3274,8 +3450,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       <td class="num ${x.prem_ok?'dn':'warn'}"><b>${fmtSigned(x.premium_pct,2)}</b></td>
       <td class="num">${x.max_buy_limit ? '≤ '+fmt(x.max_buy_limit,3) : '--'}</td>
       <td class="num">${x.amount_yi ? fmt(x.amount_yi,2) : '--'}</td>
-      <td>${(qRs && x.recommended) ? '<span class="badge buy">📈 最划算</span>' : rejectTag(x)}</td>
-    </tr>`).join('');
+      <td>${tagHtml}</td>
+    </tr>`;}).join('');
   }
 
   function renderHistory(){
