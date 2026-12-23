@@ -727,6 +727,28 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     }
     return false;
   }
+  const OIL_POLE_MAX_BUDGET_RMB = 1000000;
+  function resolvePoleBudget(p, equityRmb, fallbackCode){
+    const obj = (p && typeof p === 'object') ? p : {};
+    const code = String(obj.code || fallbackCode || '').trim().toUpperCase();
+    const defPct = code === '501018' ? 16 : 22;
+    const rawPct = Number(obj.budget_pct);
+    const pct = (Number.isFinite(rawPct) && rawPct > 0) ? rawPct : defPct;
+    const eq = Math.max(0, Number(equityRmb) || 0);
+    const rawBud = eq * (pct / 100);
+    let capRmb = null;
+    if(Object.prototype.hasOwnProperty.call(obj, 'budget_cap_rmb')){
+      const cVal = Number(obj.budget_cap_rmb);
+      if(obj.budget_cap_rmb !== null && obj.budget_cap_rmb !== '' && Number.isFinite(cVal) && cVal > 0){
+        capRmb = cVal;
+      }
+    } else if(code === '501018'){
+      capRmb = OIL_POLE_MAX_BUDGET_RMB;
+    }
+    const capped = Boolean(capRmb !== null && rawBud > capRmb + 1e-6);
+    const bud = capped ? capRmb : rawBud;
+    return { pct, rawBud, capRmb, bud, capped };
+  }
   function resolvePeerPoolForPole(p){
     if(!p) return null;
     if(p.peer_pool && Array.isArray(p.peer_pool.peers) && p.peer_pool.peers.length > 0) return p.peer_pool;
@@ -1574,8 +1596,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const cnyMktPx = (rec && rec.price) ? Number(rec.price) : ((refPeer && refPeer.price) ? Number(refPeer.price) : (p.currency === 'CNY' ? Number(p.close) : NaN));
       const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
       const hasHardLimit = Number.isFinite(cnyLimPx) && cnyLimPx > 0;
-      const defaultBPct = p.code === '501018' ? 16 : 22;
-      const bud = equityRmb * ((Number(p.budget_pct) || defaultBPct) / 100);
+      const budInfo = resolvePoleBudget(p, equityRmb, p.code);
+      const bud = budInfo.bud;
       const feeRate = (p.code === '159915' || p.code === '518880') ? 0.00045 : 0.0008;
       const planRefPx = hasHardLimit ? cnyLimPx : cnyMktPx;
       const liveCandPx = (cnyCode && liveQuoteMap[cnyCode.toUpperCase()]) || liveQuoteMap[String(p.code||'').toUpperCase()] || 0;
@@ -1587,7 +1609,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         pole: p, cnyCode, cnyName, orderPx, planRefPx, liveQuotePx: liveCandPx > 0 ? liveCandPx : null,
         isLimit: hasHardLimit, liveOverLimit, shrunkByLive: false, quoteUnverified: Boolean(!hasHardLimit && !(liveCandPx > 0)),
         planSharesBeforeShrink: 0,
-        bud, validCnyOrder, execShares: 0, previewShares: 0, sellLots: 0, previewSellLots: 0,
+        bud, rawBud: budInfo.rawBud, capRmb: budInfo.capRmb, budgetCapped: budInfo.capped, budgetPct: budInfo.pct,
+        validCnyOrder, execShares: 0, previewShares: 0, sellLots: 0, previewSellLots: 0,
         remCashAfter: remCash, truncated: false, state: 'zero',
       };
 
@@ -1655,10 +1678,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const liveNarrowed = Boolean(!liveOver && (liveFromPx > 0 || liveToPx > 0) && effSpreadRaw < 5.0 - 1e-6);
       const livePaused = liveOver || liveNarrowed;
       const feeRate = 0.0008;
-      const defBPct = sw.poleCode === '501018' ? 16 : 22;
+      const swBudInfo = resolvePoleBudget(sw.pole, equityRmb, sw.poleCode);
       const refGrossVal = (sw.heldShares > 0 && effFromPx > 0)
         ? (sw.heldShares * effFromPx)
-        : (equityRmb * ((Number(sw.pole && sw.pole.budget_pct) || defBPct) / 100));
+        : swBudInfo.bud;
       const estNetProceeds = (!livePaused && sw.heldShares > 0 && effFromPx > 0)
         ? Math.round(sw.heldShares * effFromPx * (1 - feeRate) * 100) / 100
         : 0;
@@ -1725,8 +1748,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(shMs > 0 && pxMs > 0){
         estTrendSellProceeds += shMs * pxMs * (1 - feeMs);
       } else if(equityRmb > 0){
-        const defPct = pCode === '501018' ? 16 : 22;
-        estTrendSellProceeds += equityRmb * ((Number(pMs.budget_pct) || defPct) / 100) * (1 - feeMs);
+        const msBudInfo = resolvePoleBudget(pMs, equityRmb, pCode);
+        estTrendSellProceeds += msBudInfo.bud * (1 - feeMs);
         isRefSlotEstimate = true;
       }
     });
@@ -1782,7 +1805,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             const addSh = Math.min(miss, Math.floor(simExtraRmb / (al.orderPx * (1 + fR) * 100)) * 100);
             simExtraRmb = Math.max(0, simExtraRmb - addSh * al.orderPx * (1 + fR));
             unlockedItems.push({
-              code: al.cnyCode, name: p.name, preShares: al.previewShares, postEstShares: al.previewShares + addSh,
+              code: al.cnyCode, name: p.name, preShares: al.previewShares, postEstShares: al.previewShares + addSh, idealShares: idealSh,
               shortText: `${al.cnyCode} ${p.name}(${al.previewShares.toLocaleString()}→约${(al.previewShares + addSh).toLocaleString()}股)`,
               detailText: `${al.cnyCode} ${p.name}(趋势强弱第${p.slot_rank}名)：卖前余钱只够买 ${al.previewShares.toLocaleString()} 股 → 卖完回款重算预计可买 ${(al.previewShares + addSh).toLocaleString()} 股 (足额 ${idealSh.toLocaleString()} 股)`,
             });
@@ -1798,18 +1821,19 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const livePa = liveQuoteMap[String(codePa || '').toUpperCase()] || 0;
         const pxPa = limPa > 0 ? limPa : (livePa > 0 ? livePa : mktPa);
         const fPa = (pa.code === '159915' || pa.code === '518880') ? 0.00045 : 0.0008;
-        const defPct = pa.code === '501018' ? 16 : 22;
-        const budPa = equityRmb * ((Number(pa.budget_pct) || defPct) / 100);
+        const paBudInfo = resolvePoleBudget(pa, equityRmb, pa.code);
+        const budPa = paBudInfo.bud;
         const idealPa = pxPa > 0 ? Math.floor(budPa / (pxPa * (1 + fPa) * 100)) * 100 : 0;
         const overLim = Boolean(limPa > 0 && livePa > 0 && livePa > limPa + 1e-6);
         const estPa = (!overLim && hlVerified && pxPa > 0) ? Math.floor(Math.min(budPa, simExtraRmb) / (pxPa * (1 + fPa) * 100)) * 100 : 0;
         if(!overLim && hlVerified && pxPa > 0 && estPa > 0){
           simExtraRmb = Math.max(0, simExtraRmb - estPa * pxPa * (1 + fPa));
         }
+        const paCapTag = paBudInfo.capped ? `·已按${Math.round(paBudInfo.capRmb / 10000)}万封顶` : '';
         unlockedItems.push({
-          code: codePa, name: pa.name, preShares: 0, postEstShares: estPa,
+          code: codePa, name: pa.name, preShares: 0, postEstShares: estPa, idealShares: idealPa,
           shortText: `${codePa} ${pa.name}(卖完空出名额→约${estPa.toLocaleString()}股)`,
-          detailText: `${codePa} ${pa.name}(卖完旧的轮到可买·第${pa.slot_rank}名)：卖前因已买满5只暂锁 0 股 → 第1步卖完空出名额并回款后重算预计可买 ${estPa.toLocaleString()} 股 (足额 ${idealPa.toLocaleString()} 股)`,
+          detailText: `${codePa} ${pa.name}(卖完旧的轮到可买·第${pa.slot_rank}名)：卖前因已买满5只暂锁 0 股 → 第1步卖完空出名额并回款后重算预计可买 ${estPa.toLocaleString()} 股 (足额 ${idealPa.toLocaleString()} 股${paCapTag})`,
         });
       });
     }
@@ -2341,7 +2365,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             <div class="p-name">
               <span>${esc(p.name)}</span>
               <span class="p-code">${esc(p.code)}</span>
-              <span class="badge t0">最多买${p.budget_pct}% · ${p.t0?'当天可卖':'次日可卖'}</span>
+              <span class="badge t0">最多买${p.budget_pct}%${resolvePoleBudget(p, 0, p.code).capRmb ? `(封顶${Math.round(resolvePoleBudget(p, 0, p.code).capRmb/10000)}万)` : ''} · ${p.t0?'当天可卖':'次日可卖'}</span>
             </div>
             <div class="p-role">${esc(p.role)}</div>
           </div>
@@ -2764,7 +2788,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const cnyName = rec ? rec.name : (refPeer ? refPeer.name : p.name);
       const cnyMktPx = (rec && rec.price) ? Number(rec.price) : ((refPeer && refPeer.price) ? Number(refPeer.price) : (p.currency === 'CNY' ? Number(p.close) : NaN));
       const cnyLimPx = (rec && rec.max_buy_limit) ? Number(rec.max_buy_limit) : (sb.max_buy_limit ? Number(sb.max_buy_limit) : NaN);
-      const bud = exec.equityRmb * (p.budget_pct / 100);
+      const rowBudInfo = resolvePoleBudget(p, exec.equityRmb, p.code);
+      const bud = rowBudInfo.bud;
 
       let statusBadge = `<span class="badge ${badgeClass(sb.status)}">${esc(plainStatusText(sb, p))}</span>`;
       let actionCell = `<span class="dm">--</span>`;
@@ -2891,6 +2916,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             const rem = shVal - part * 2;
             actionCell += `<div class="dm" style="font-size:11px">拆3笔买: ${part}/${part}/${rem}</div>`;
           }
+          if(alloc.budgetCapped && shVal > 0){
+            actionCell += `<div class="ac" style="font-size:11px">已按单品上限${Math.round(alloc.capRmb/10000)}万封顶(原${alloc.budgetPct}%为${(alloc.rawBud/10000).toFixed(1)}万)</div>`;
+          }
           const sLots = exec.windowPreviewOnly ? alloc.previewSellLots : alloc.sellLots;
           poolCell = sLots > 0
             ? `${exec.windowPreviewOnly?'预览':''}先卖 <b>${sLots} 手</b> (${(sLots*100).toLocaleString()}股)`
@@ -2922,10 +2950,13 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
           ? `≤ ${fmt(cnyLimPx,3)}`
           : (Number.isFinite(cnyMktPx) && cnyMktPx > 0 ? fmt(cnyMktPx,3) : '--'));
 
+      const budCellTxt = rowBudInfo.capped
+        ? `${(bud/10000).toFixed(1)} 万 <span class="ac">(封顶≤${Math.round(rowBudInfo.capRmb/10000)}万)</span>`
+        : `${(bud/10000).toFixed(1)} 万 (${rowBudInfo.pct}%)`;
       const rowStr = `<tr>
         <td>${rankPrefix}<b>${esc(p.name)}</b> <span class="mono dm">${esc(p.code)}</span>${subInfo}</td>
         <td>${statusBadge}</td>
-        <td class="num">${(bud/10000).toFixed(1)} 万 (${p.budget_pct}%)</td>
+        <td class="num">${budCellTxt}</td>
         <td class="num">${pxCell}</td>
         <td class="num">${actionCell}</td>
         <td class="num">${poolCell}</td>
