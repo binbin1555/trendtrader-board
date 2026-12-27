@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的投资策略 · 近十年资产曲线与脾气全景实验室</title>
+  <style>
+:root {
+  --background: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --primary: #d97706;
+  --primary-foreground: #ffffff;
+  --secondary: #fef3c7;
+  --secondary-foreground: #92400e;
+  --success: #10b981;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b1120;
+    --card: #111827;
+    --border: #1f2937;
+    --foreground: #f1f5f9;
+    --muted-foreground: #94a3b8;
+    --primary: #f59e0b;
+    --primary-foreground: #0f172a;
+    --secondary: #1e293b;
+    --secondary-foreground: #fbbf24;
+    --success: #34d399;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--background); color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+.max-w-7xl { max-width: 1280px; }
+.mx-auto { margin-left: auto; margin-right: auto; }
+.min-w-0 { min-width: 0; }
+.w-full { width: 100%; }
+.block { display: block; }
+.hidden { display: none !important; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.inline-block { display: inline-block; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.shrink-0 { flex-shrink: 0; }
+.grid { display: grid; }
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.col-span-2 { grid-column: span 2 / span 2; }
+.col-span-3 { grid-column: span 3 / span 3; }
+.col-span-4 { grid-column: span 4 / span 4; }
+.col-span-5 { grid-column: span 5 / span 5; }
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.gap-x-2 { column-gap: 0.5rem; }
+.gap-x-3 { column-gap: 0.75rem; }
+.gap-y-1 { row-gap: 0.25rem; }
+.space-y-1 > * + * { margin-top: 0.25rem; }
+.space-y-1\.5 > * + * { margin-top: 0.375rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-2\.5 > * + * { margin-top: 0.625rem; }
+.space-y-3 > * + * { margin-top: 0.75rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.p-0\.5 { padding: 0.125rem; }
+.p-1\.5 { padding: 0.375rem; }
+.p-2 { padding: 0.5rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-3\.5 { padding: 0.875rem; }
+.p-4 { padding: 1rem; }
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.pt-1 { padding-top: 0.25rem; }
+.pt-2 { padding-top: 0.5rem; }
+.pb-2 { padding-bottom: 0.5rem; }
+.pb-2\.5 { padding-bottom: 0.625rem; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.rounded { border-radius: 0.25rem; }
+.rounded-sm { border-radius: 0.125rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-full { border-radius: 9999px; }
+.border { border: 1px solid var(--border); }
+.border-2 { border: 2px solid var(--primary); }
+.border-b { border-bottom: 1px solid var(--border); }
+.border-t { border-top: 1px solid var(--border); }
+.border-dashed { border-style: dashed; }
+.border-\[var\(--primary\)\] { border-color: var(--primary) !important; }
+.bg-\[var\(--background\)\] { background-color: var(--background); }
+.bg-\[var\(--card\)\] { background-color: var(--card); }
+.bg-\[var\(--primary\)\] { background-color: var(--primary); }
+.bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+.text-\[var\(--foreground\)\] { color: var(--foreground); }
+.text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+.text-\[var\(--primary\)\] { color: var(--primary); }
+.text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+.text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+.text-\[var\(--success\)\] { color: var(--success); }
+.text-xs { font-size: 0.78rem; line-height: 1.35; }
+.text-sm { font-size: 0.88rem; line-height: 1.4; }
+.text-base { font-size: 1rem; line-height: 1.5; }
+.text-lg { font-size: 1.15rem; line-height: 1.4; }
+.text-xl { font-size: 1.3rem; line-height: 1.35; }
+.font-normal { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.leading-relaxed { line-height: 1.62; }
+.leading-snug { line-height: 1.38; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.whitespace-nowrap { white-space: nowrap; }
+.overflow-x-auto { overflow-x: auto; }
+.overflow-hidden { overflow: hidden; }
+.cursor-pointer { cursor: pointer; }
+.cursor-crosshair { cursor: crosshair; }
+.select-none { user-select: none; }
+.underline { text-decoration: underline; }
+.decoration-dotted { text-decoration-style: dotted; }
+.w-2\.5 { width: 0.625rem; } .h-2\.5 { height: 0.625rem; }
+.w-3 { width: 0.75rem; } .h-0\.5 { height: 2px; } .h-1 { height: 4px; } .h-4 { height: 1rem; } .h-full { height: 100%; }
+button { background: transparent; color: inherit; border: none; cursor: pointer; font-family: inherit; font-size: inherit; }
+table { border-collapse: collapse; width: 100%; }
+.divide-y > tr + tr { border-top: 1px solid var(--border); }
+@media (min-width: 640px) {
+  .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm\:col-span-1 { grid-column: span 1 / span 1; }
+  .sm\:flex-row { flex-direction: row; }
+  .sm\:items-center { align-items: center; }
+  .sm\:justify-between { justify-content: space-between; }
+  .sm\:text-base { font-size: 1rem; }
+  .sm\:text-lg { font-size: 1.18rem; }
+  .sm\:text-xl { font-size: 1.32rem; }
+}
+@media (min-width: 768px) {
+  .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .md\:col-span-2 { grid-column: span 2 / span 2; }
+  .md\:col-span-3 { grid-column: span 3 / span 3; }
+  .md\:col-span-4 { grid-column: span 4 / span 4; }
+  .md\:col-span-5 { grid-column: span 5 / span 5; }
+}
+@media (min-width: 1024px) {
+  .lg\:flex-row { flex-direction: row; }
+  .lg\:items-center { align-items: center; }
+  .lg\:justify-between { justify-content: space-between; }
+  .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .lg\:col-span-5 { grid-column: span 5 / span 5; }
+  .lg\:col-span-6 { grid-column: span 6 / span 6; }
+  .lg\:col-span-7 { grid-column: span 7 / span 7; }
+}
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-7xl mx-auto space-y-4 min-w-0">
+
+    <!-- 顶部标题与核心区间/对比线开关 -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">个人四部分量化策略 · 近十年资产曲线与“策略脾气”全景训练场</h1>
+            <span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">182万本金同口径实测模拟</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">
+            7只低相关趋势基金(最多买5只) + 红利515180波段(40%) + 短债511580闲钱池 + 约5年一遇创业板159915大熊市抄底 · 每天仅早盘 2~3 分钟
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)] text-xs">
+            <button id="btn-w10" onclick="switchWindow('w10')" class="px-3 py-1.5 rounded-md font-semibold transition">近十年 (2017–2026)</button>
+            <button id="btn-w11" onclick="switchWindow('w11')" class="px-3 py-1.5 rounded-md font-medium transition">完整11年 (含2016熔断)</button>
+          </div>
+          <button id="btn-reset-zoom" onclick="clearSelection()" class="hidden px-3 py-1.5 rounded-lg border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold hover:opacity-90">
+            ↺ 取消框选 · 看完整周期
+          </button>
+          <button onclick="downloadOfflineCopy()" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:opacity-90" title="将本页面连同全部十年逐日数据一键保存为单文件 HTML 到当前电脑，断网也能双击打开">
+            ⬇ 下载离线版到本机
+          </button>
+          <a href="./index.html" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:opacity-90" style="text-decoration:none;color:inherit">
+            ← 日常买卖看板
+          </a>
+        </div>
+      </div>
+
+      <!-- KPI 五维成绩卡 -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-1">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">182万起投 → 期末净资产</div>
+          <div id="kpi-end" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">--</div>
+          <div id="kpi-end-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">--</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">复合年化收益率</div>
+          <div id="kpi-cagr" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">--</div>
+          <div id="kpi-cagr-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">--</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">最大回撤（最深跌幅）</div>
+          <div id="kpi-mdd" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">--</div>
+          <div id="kpi-mdd-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">--</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">任意一天买满3年赚钱概率</div>
+          <div id="kpi-win3y" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5 text-[var(--success)]">100.0%</div>
+          <div id="kpi-win3y-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">--</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 col-span-2 sm:col-span-1">
+          <div class="text-xs text-[var(--muted-foreground)]">最长不创新高等待期</div>
+          <div id="kpi-uw" class="text-lg sm:text-xl font-bold tabular-nums mt-0.5">--</div>
+          <div id="kpi-uw-sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主交互图表区：三层同步画布 + 悬停实时读数 + 区间框选拆解 -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)] text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-semibold">叠加对比曲线：</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-peak" checked onchange="drawAll()" class="accent-[var(--primary)]" />
+            <span>历史最高水位虚线</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-routine" checked onchange="drawAll()" class="accent-[var(--primary)]" />
+            <span>日常三部分(不开大抄底)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-csi" checked onchange="drawAll()" class="accent-[var(--primary)]" />
+            <span>一直满仓沪深300(含分红)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-cyb" onchange="drawAll()" class="accent-[var(--primary)]" />
+            <span>一直满仓创业板159915</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-pins" checked onchange="drawAll()" class="accent-[var(--primary)]" />
+            <span>显示大事记与抄底标记</span>
+          </label>
+        </div>
+        <div class="text-[var(--muted-foreground)]">
+          💡 <b>互动操作</b>：移动鼠标看每天持仓明细 · <b>按住鼠标横向拖拽</b>可框选任意时间段算盈亏 · 点击圆点或下方事件卡看大事回放
+        </div>
+      </div>
+
+      <!-- 悬停当日实时透视条 -->
+      <div id="hover-bar" class="rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+        <div class="md:col-span-3 flex items-center gap-2 font-mono tabular-nums">
+          <span id="hb-date" class="font-bold text-sm">--</span>
+          <span id="hb-dd-badge" class="px-1.5 py-0.5 rounded font-medium">--</span>
+        </div>
+        <div class="md:col-span-4 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+          <span>策略净资产: <b id="hb-eq" class="text-sm">--</b></span>
+          <span class="text-[var(--muted-foreground)]">沪深300: <b id="hb-csi">--</b></span>
+          <span class="text-[var(--muted-foreground)]">不开抄底: <b id="hb-req">--</b></span>
+        </div>
+        <div class="md:col-span-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--muted-foreground)]">
+          <span>当日仓位: <b id="hb-weights" class="text-[var(--foreground)]">--</b></span>
+          <span>| 趋势持仓: <b id="hb-th" class="text-[var(--foreground)]">--</b></span>
+        </div>
+      </div>
+
+      <!-- 三轨联动 Canvas -->
+      <div id="canvas-wrap" class="w-full relative select-none">
+        <canvas id="main-canvas" class="w-full block cursor-crosshair rounded-lg"></canvas>
+      </div>
+
+      <!-- 图例说明条 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] pt-1">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1"><i class="w-3 h-1 inline-block rounded" style="background:#f59e0b"></i>我的四部分完整策略</span>
+          <span class="inline-flex items-center gap-1"><i class="w-3 h-0.5 inline-block border-t border-dashed" style="border-color:#10b981"></i>日常三部分(不抄底)</span>
+          <span class="inline-flex items-center gap-1"><i class="w-3 h-0.5 inline-block" style="background:#64748b"></i>一直满仓沪深300</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 inline-block rounded-full" style="background:#ef4444"></i>创业板大熊市分3批抄底买点 / ★牛市止盈点</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span>下轨每日仓位色带：</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 inline-block rounded-sm" style="background:#3b82f6"></i>7只趋势</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 inline-block rounded-sm" style="background:#ef4444"></i>创业板大抄底</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 inline-block rounded-sm" style="background:#f59e0b"></i>红利515180</span>
+          <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 inline-block rounded-sm" style="background:#94a3b8;opacity:0.45"></i>短债511580吃利息</span>
+        </div>
+      </div>
+
+      <!-- 框选时间段 / 选中大事记 深度解剖面板 -->
+      <div id="range-panel" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="rp-tag" class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)]">全周期总览</span>
+              <h2 id="rp-title" class="text-sm sm:text-base font-bold">近十年完整表现解剖</h2>
+            </div>
+            <div id="rp-dates" class="text-xs text-[var(--muted-foreground)] font-mono mt-0.5">--</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+            <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              策略涨跌: <b id="rp-sret" class="text-sm">--</b> (<span id="rp-srmb">--</span>)
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              区间最大回撤: <b id="rp-smdd">--</b>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+              同期沪深300: <b id="rp-cret">--</b> | 创业板: <b id="rp-yret">--</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- 左：大事背景与策略脾气解读 -->
+          <div class="lg:col-span-6 space-y-2 text-xs leading-relaxed">
+            <div id="rp-story-box" class="space-y-2">
+              <p id="rp-what" class="text-[var(--foreground)]"></p>
+              <p id="rp-reaction" class="text-[var(--muted-foreground)]"></p>
+              <div id="rp-lesson" class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-medium"></div>
+            </div>
+            <div id="rp-avg-pos" class="pt-1 text-[var(--muted-foreground)]"></div>
+          </div>
+          <!-- 右：该时间段 10 个子品种真实盈亏贡献条形图 -->
+          <div class="lg:col-span-6 space-y-1.5">
+            <div class="text-xs font-semibold flex items-center justify-between">
+              <span>该时间段各品种真实盈亏贡献（万元）</span>
+              <span class="text-[var(--muted-foreground)] font-normal">谁在赚钱抗跌 · 谁在试错止损一目了然</span>
+            </div>
+            <div id="rp-bars" class="space-y-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下方四大深度导航模块 -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+      <div class="flex overflow-x-auto whitespace-nowrap gap-2 border-b border-[var(--border)] pb-2.5 text-xs">
+        <button id="tab-btn-events" onclick="switchTab('events')" class="px-3.5 py-2 rounded-lg font-semibold transition">📜 16大历史事件与黑天鹅反应回放</button>
+        <button id="tab-btn-temper" onclick="switchTab('temper')" class="px-3.5 py-2 rounded-lg font-medium transition">🧠 策略的 5 大真实脾气（拿得住秘诀）</button>
+        <button id="tab-btn-regret" onclick="switchTab('regret')" class="px-3.5 py-2 rounded-lg font-medium transition">💊 反人性“后悔药”沙盘（乱动少赚多少？）</button>
+        <button id="tab-btn-calendar" onclick="switchTab('calendar')" class="px-3.5 py-2 rounded-lg font-medium transition">📅 逐年成绩单与120个月冷暖日历</button>
+      </div>
+
+      <!-- Tab 1: 16 大历史事件 -->
+      <div id="tab-events" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[var(--muted-foreground)]">按行情考验筛选：</span>
+            <button onclick="filterEvents('all')" data-ef="all" class="ef-btn px-2.5 py-1 rounded-md font-semibold">全部大事 (16)</button>
+            <button onclick="filterEvents('crash')" data-ef="crash" class="ef-btn px-2.5 py-1 rounded-md">🛡️ 股灾黑天鹅防守</button>
+            <button onclick="filterEvents('bottom')" data-ef="bottom" class="ef-btn px-2.5 py-1 rounded-md">🔥 大熊市逆向抄底与丰收</button>
+            <button onclick="filterEvents('lag')" data-ef="lag" class="ef-btn px-2.5 py-1 rounded-md">🐢 牛市“看似跑输”考验</button>
+            <button onclick="filterEvents('global')" data-ef="global" class="ef-btn px-2.5 py-1 rounded-md">🌍 海外与商品奇兵立功</button>
+            <button onclick="filterEvents('patience')" data-ef="patience" class="ef-btn px-2.5 py-1 rounded-md">⏳ 漫长横盘磨耐心</button>
+          </div>
+          <span class="text-[var(--muted-foreground)]">点击任意卡片 → 上方资产曲线自动定位高亮该时期</span>
+        </div>
+        <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Tab 2: 5 大真实脾气 -->
+      <div id="tab-temper" class="hidden space-y-4">
+        <div id="temper-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Tab 3: 反人性后悔药模拟器 -->
+      <div id="tab-regret" class="hidden space-y-4">
+        <div class="text-xs text-[var(--muted-foreground)]">
+          下面 5 个瞬间，是过去十年里最容易让真人投资者“心态崩盘、临时改主意”的时刻。点击看看：如果在那天顺着人性本能乱动了一下，到 2026 年底会付出多少真金白银的代价（基于同一 `v28_benchmark` 权威账本精确回测）：
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div id="regret-buttons" class="lg:col-span-5 space-y-2"></div>
+          <div id="regret-detail" class="lg:col-span-7 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Tab 4: 逐年成绩单与月度冷暖表 -->
+      <div id="tab-calendar" class="hidden space-y-4">
+        <div class="text-xs text-[var(--muted-foreground)]">点击表格中的任意<b>年份</b>，上方资产曲线将自动框选放大该年度的完整走势与各品种盈亏明细：</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 px-2.5">年份(点击定位)</th>
+                <th class="py-2 px-2.5">我的策略年涨跌</th>
+                <th class="py-2 px-2.5">策略年内最大回撤</th>
+                <th class="py-2 px-2.5">策略年末净资产</th>
+                <th class="py-2 px-2.5">满仓沪深300涨跌</th>
+                <th class="py-2 px-2.5">沪深300年内回撤</th>
+                <th class="py-2 px-2.5">当年超额胜出</th>
+                <th class="py-2 px-2.5">当年行情特征与策略表现一句话总结</th>
+              </tr>
+            </thead>
+            <tbody id="yearly-tbody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+        <div class="pt-2 space-y-2">
+          <div class="text-xs font-semibold">月度盈亏冷暖日历（直观感受：单月小亏 -1%~-3% 很常见，大赚月集中爆发）</div>
+          <div class="overflow-x-auto">
+            <table id="monthly-table" class="w-full text-xs text-center border-collapse tabular-nums"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 证据分级与数据口径说明 -->
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-xs text-[var(--muted-foreground)] leading-relaxed">
+      <b>📊 数据来源与证据性质说明</b>：图中标注的 16 场宏观与市场大事属于<b>已核实客观市场历史</b>；每日净资产、回撤、四层仓位占比、分品种盈亏及“后悔药”对比数字，全部来自本工作区经多源交叉验真的权威离线回测底座（<code>v28_benchmark</code>，启动本金 <code>182.00 万元</code>，严格隔离跨市场时点防偷看未来价格，计入真实佣金、跨境/原油 <code>+5% / +3%</code> 折溢价硬上限、分红除权及单日 <code>1.0%</code> 成交额限制；2023年前短债与2020年前红利按公开同口径场内老基金延续测算）跑出的<b>历史回测模拟</b>。历史回测用于帮您摸透策略在不同市场天气下的真实脾气与回撤规律，不构成未来每年固定收益承诺。
+    </div>
+  </div>
+
+<script id="b64-payload" type="text/plain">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</script>
+
+<script>
+const BUCKET_META = [
+  { key: "bear",   name: "创业板159915(大熊市抄底层)", color: "#ef4444" },
+  { key: "red",    name: "红利515180波段(最高40%)",   color: "#f59e0b" },
+  { key: "QQQ",    name: "美股纳指(12只同款比价)",     color: "#3b82f6" },
+  { key: "518880", name: "黄金ETF(518880)",            color: "#eab308" },
+  { key: "159915", name: "创业板159915(常规趋势层)",   color: "#8b5cf6" },
+  { key: "cash",   name: "短债511580闲钱利息",         color: "#64748b" },
+  { key: "159985", name: "豆粕期货ETF(159985)",        color: "#10b981" },
+  { key: "501018", name: "国际原油基金(3只同款)",       color: "#f97316" },
+  { key: "513520", name: "日经225ETF(5只同款)",        color: "#06b6d4" },
+  { key: "159920", name: "港股恒生ETF(3只同款)",       color: "#ec4899" }
+];
+
+const HISTORICAL_EVENTS = [
+  {
+    id: 1, code: "E01", cat: "crash", start: "2016-01-04", end: "2016-02-29", pinDate: "2016-01-07",
+    title: "① 2016年初A股两次熔断股灾",
+    tag: "股灾黑天鹅防守",
+    what: "当时发生了什么：2016年开年第一周A股触发两次指数熔断，短短几天千股跌停，两个月内沪深300暴跌 -17.5%，创业板暴跌 -23.2%。",
+    reaction: "策略当时的反应：开年趋势信号迅速识别破位，平均 91% 的资金安稳躺在短债里避险，同时顺势买入逆势走强的黄金ETF对冲，全账户不仅没亏还微赚 +0.95%（最大回撤仅 -0.55%）。",
+    lesson: "💡 脾气启示：遇到突发股灾时，这套策略最大的本事不是“抄在最低点”，而是绝不硬扛下跌趋势，第一时间退回短债看戏。"
+  },
+  {
+    id: 2, code: "E02", cat: "lag", start: "2017-01-03", end: "2017-12-29", pinDate: "2017-11-15",
+    title: "② 2017蓝筹白马独涨慢牛（首次跑输考验）",
+    tag: "牛市跑输考验",
+    what: "当时发生了什么：2017年茅台、格力等大蓝筹单边上涨（沪深300全年涨 +22.9%），但中小盘创业板全年阴跌 -12.6%，“漂亮50”与“要命3000”严重分化。",
+    reaction: "策略当时的反应：创业板没趋势不买，海外/商品早期品种刚起步，全年约 88% 资金拿短债吃利息+小幅参与港股恒生，全年稳赚 +3.5%~+3.7%，回撤仅 -1.28%，明显跑输沪深300。",
+    lesson: "💡 脾气启示：当市场只有少数权重蓝筹独涨时，策略会显得“很慢很保守”。千万别眼红去追满仓大盘——2017年底追进去的人，2018年立刻挨了 -30% 暴锤！"
+  },
+  {
+    id: 3, code: "E03", cat: "bottom", start: "2018-01-24", end: "2018-10-18", pinDate: "2018-08-16",
+    title: "③ 2018中美贸易摩擦大熊市 & 首轮分3批抄大底",
+    tag: "大熊市逆向抄底",
+    what: "当时发生了什么：中美贸易摩擦升级叠加去杠杆，A股全年单边阴跌，沪深300暴跌 -28.9%，创业板从高点跌去六成以上，市场极度绝望。",
+    reaction: "策略当时的反应：趋势层全面空仓避险；红利低买高卖逆势赚 +4.8万；更重要的是创业板4个抄底条件罕见集齐，系统在 2月7日、6月20日、8月16日分3批将60%短债闲钱抄底创业板，10月磨底时出现十年最深回撤 -13.0%。",
+    lesson: "💡 脾气启示：五年一遇大熊市抄底买进后，市场往往还会惯性再跌一截（账面浮亏 10%~13%）。这是拿到底部带血筹码必须付出的门票，绝不能在黎明前割肉！"
+  },
+  {
+    id: 4, code: "E04", cat: "bottom", start: "2018-10-18", end: "2019-04-04", pinDate: "2019-03-15",
+    title: "④ 2019春季触底井喷大反攻（抄底仓大丰收）",
+    tag: "大熊市逆向抄底",
+    what: "当时发生了什么：2019年初央行全面降准、科创板推出，压抑三年的A股迎来春季逼空暴涨，创业板短短5个多月飙升 +47.5%。",
+    reaction: "策略当时的反应：2018年咬牙抄满的 60% 创业板底仓在底部满载起飞，单这一笔底仓5个月就暴赚 +42万多元，带动全账户猛涨 +29.7%，一举创出历史新高！",
+    lesson: "💡 脾气启示：别人2018跌30%、2019涨40%还在回本路上；你的策略2018只小跌5.8%，2019直接往上猛蹿 +35.3%，这就是“少亏+底部重仓”的复利威力。"
+  },
+  {
+    id: 5, code: "E05", cat: "crash", start: "2020-01-22", end: "2020-03-23", pinDate: "2020-03-02",
+    title: "⑤ 2020新冠疫情全球股灾 & 美股四次熔断",
+    tag: "股灾黑天鹅防守",
+    what: "当时发生了什么：新冠疫情全球蔓延，春节后A股开盘三千股跌停，3月美股罕见连续四次熔断暴跌30%，原油甚至跌向负油价前夜，全球资产无差别恐慌抛售。",
+    reaction: "策略当时的反应：春节开盘虽短暂回撤 -7.2%，但随后迅速反弹；3月2日第一轮创业板抄底仓在赚超+50%后跌破卖出线，精准一次性落袋 160多万元换回短债，整个全球熔断期全账户反而净赚 +2.0%！",
+    lesson: "💡 脾气启示：大熊市抄底的“赚超50%后跌破卖出线止盈”规则极其关键——既吃饱了2019–2020初整段大肉，又在全球流动性危机恶化前把160万现金安全装进了口袋。"
+  },
+  {
+    id: 6, code: "E06", cat: "lag", start: "2020-03-23", end: "2021-01-25", pinDate: "2020-07-13",
+    title: "⑥ 2020全球放水大牛市（五箭齐发稳步上台阶）",
+    tag: "牛市跑输考验",
+    what: "当时发生了什么：美联储无限量宽松救市，全球股市与黄金齐涨，A股基金抱团狂热（沪深300大涨 +61.7%、创业板暴涨 +84.1%）。",
+    reaction: "策略当时的反应：创业板趋势(+21万)、美股纳指(+20万)、黄金(+5.4万)、港股恒生(+4.1万)、红利(+3.2万)轮番上阵，账户从 260多万稳稳推上 320多万（+21.8%），全程最大回撤仅 -3.13%！",
+    lesson: "💡 脾气启示：大疯牛里策略单品种只买22%，肯定涨不过满仓单押热门股的人；但它用 -3.1% 的极低波动稳赚二十多个点，且随后的抱团崩盘一分钱都不会吐回去。"
+  },
+  {
+    id: 7, code: "E07", cat: "patience", start: "2021-01-25", end: "2021-11-11", pinDate: "2021-06-04",
+    title: "⑦ 2021核心资产抱团瓦解 & 9个半月横盘磨心",
+    tag: "漫长横盘磨耐心",
+    what: "当时发生了什么：2021春节后茅指数、医药、互联网巨头见顶崩塌（沪深300跌 -11.5%，港股恒生一路腰斩），市场反复假突破震荡。",
+    reaction: "策略当时的反应：创业板趋势几次试错止损亏了约10万，但红利(+6万)、短债利息(+4.3万)、纳指与原油(+4万)把亏损全部填平，85%资金退守短债，横盘9个半月微赚 +0.14%（回撤仅 -3.49%）。",
+    lesson: "💡 脾气启示：账户连续大半年不赚钱（横成一条直线）不是策略失灵，而是市场到处是坑，红利和短债正在默默替趋势层的试错买单。"
+  },
+  {
+    id: 8, code: "E08", cat: "global", start: "2022-01-04", end: "2022-10-31", pinDate: "2022-04-26",
+    title: "⑧ 2022俄乌冲突与美联储暴力加息（逆势大赚之年）",
+    tag: "海外与商品奇兵",
+    what: "当时发生了什么：俄乌冲突引爆全球通胀，美联储史无前例连续加息75基点，全球股债双杀——沪深300暴跌 -27.0%，创业板暴跌 -30.2%，美股纳指也暴跌超 -30%。",
+    reaction: "策略当时的反应：股票趋势全部空仓躲过暴跌；高股息红利低吸高抛大赚 +20.7万，黄金赚 +4.3万，豆粕期货ETF赚 +3.4万！在公募私募普遍巨亏20%的2022年，你的策略全年逆势大赚 +10.1%，回撤仅 -3.97%！",
+    lesson: "💡 脾气启示：2022年是这套“多资产低相关+红利”架构的封神之战——当全世界股票都在跌时，红利、黄金、豆粕商品照样能把你的资产推向历史新高。"
+  },
+  {
+    id: 9, code: "E09", cat: "global", start: "2023-01-03", end: "2023-12-29", pinDate: "2023-07-18",
+    title: "⑨ 2023全球AI浪潮兴起（东方不亮西方亮）",
+    tag: "海外与商品奇兵",
+    what: "当时发生了什么：ChatGPT横空出世引爆美股AI科技牛市与日经复苏，而国内A股与港股持续阴跌（沪深300全年跌 -9.5%，创业板大跌 -19.5%）。",
+    reaction: "策略当时的反应：A股港股空仓不碰；美股纳指单骑大赚 +23.5万，豆粕赚 +5.7万，短债利息 +6.8万，红利 +2.8万，全年稳稳再赚 +9.0%（回撤仅 -3.19%）！",
+    lesson: "💡 脾气启示：只买A股的人在2022–2023连亏两年心态崩溃，而你的策略因为跨了美、日、黄金、豆粕、红利，这两年反而稳稳复利增长了 +20%！"
+  },
+  {
+    id: 10, code: "E10", cat: "bottom", start: "2024-01-02", end: "2024-04-16", pinDate: "2024-02-01",
+    title: "⑩ 2024初微盘流动性危机 & 第二轮分3批抄大底",
+    tag: "大熊市逆向抄底",
+    what: "当时发生了什么：2024年1–2月雪球集中敲入引发微盘股踩踏、连续千股跌停；创业板自2021高点跌超50%且长期冰封在年线下方，近10年PB分位跌进底部极便宜区。",
+    reaction: "策略当时的反应：时隔6年，创业板大熊市抄底4个严苛条件第二次全部点亮！系统在1月9日、2月1日、4月15日分3批将约 197万闲钱买满60%创业板，同期黄金大赚+14.9万、红利赚+7.6万护盘，账户逆势涨 +6.7%。",
+    lesson: "💡 脾气启示：真正能改写人生财富台阶的大机会，全都是在“千股跌停、人人喊熊市永不翻身”的极度恐慌里按纪律分批买出来的。"
+  },
+  {
+    id: 11, code: "E11", cat: "bottom", start: "2024-05-09", end: "2024-09-13", pinDate: "2024-09-13",
+    title: "⑪ 2024夏秋二次探底（黎明前最煎熬的 -13% 至暗夜）",
+    tag: "大熊市逆向抄底",
+    what: "当时发生了什么：2024年5月至9月中旬A股成交极度低迷一路缩量阴跌，创业板和红利双双回调，全市场悲观情绪到达冰点。",
+    reaction: "策略当时的反应：因为手里已满载 60% 创业板抄底仓 + 红利底仓，账户从 435万回撤到 378万（回吐约 56万 / -13.04%）。这是近十年账面回吐金额最大、心理最煎熬的4个月。",
+    lesson: "💡 脾气启示：请死死记住 2024年9月13日这个日子！那天回撤 -13% 看似绝望，但距离史诗级大暴涨只剩 5 个交易日！如果在那天割肉，后面两年会少赚 222 万元！"
+  },
+  {
+    id: 12, code: "E12", cat: "bottom", start: "2024-09-13", end: "2024-10-10", pinDate: "2024-10-08",
+    title: "⑫ 2024“9·24”政策组合拳井喷 & 二轮抄底止盈落袋",
+    tag: "大熊市逆向抄底",
+    what: "当时发生了什么：2024年9月24日三大金融部委联合发布重磅政策组合拳，A股迎来历史罕见的旱地拔葱式暴涨，创业板短短几个交易日狂飙 +44%！",
+    reaction: "策略当时的反应：底部埋伏好的60%创业板抄底仓瞬间起爆，单月狂赚 +88万、红利同赚 +15万，净资产飙上 541万峰值；随后10月10日冲高回落跌破卖出线，系统果断将 270多万抄底仓一次性止盈换回短债！",
+    lesson: "💡 脾气启示：四年不开张，开张吃四年！大熊市抄底计划平时99%时间在睡觉，一旦出击就是几十上百万的台阶式跃升，赚完立刻换回短债绝不恋战。"
+  },
+  {
+    id: 13, code: "E13", cat: "patience", start: "2024-10-08", end: "2025-08-18", pinDate: "2025-01-13",
+    title: "⑬ 2024末至2025夏：10.3个月最长水下等待期",
+    tag: "漫长横盘磨耐心",
+    what: "当时发生了什么：9·24脉冲最高点(10月8日)过后，市场进入长达十个月的宽幅震荡消化期，急涨急跌反复洗盘。",
+    reaction: "策略当时的反应：10月8日最高冲到541万、10月9日回调到485万(-10.3%)止盈转防守后，账户花了整整 211 个交易日（10.3个月）靠创业板趋势、纳指、红利、港股、原油一点点垫高，到2025年8月18日重新创出新高。",
+    lesson: "💡 脾气启示：这是全周期最长的“不创新高期”(10.3个月)。提前知道“脉冲大赚后花10个月消化很正常”，以后遇到一年半载不创新高就不会胡思乱想改规则。"
+  },
+  {
+    id: 14, code: "E14", cat: "crash", start: "2025-03-19", end: "2025-04-15", pinDate: "2025-04-07",
+    title: "⑭ 2025年4月全球关税风波巨震测试",
+    tag: "股灾黑天鹅防守",
+    what: "当时发生了什么：2025年4月初突发全球对等关税风波，全球股市剧烈跳水，短短两三周沪深300跌 -6.3%，创业板暴跌 -13.1%。",
+    reaction: "策略当时的反应：当时策略 86.7% 资金安稳停在短债 511580 里，加上红利逆势上涨对冲了港股与豆粕的小幅止损，整个关税风暴期账户几乎纹丝不动（仅微晃 -0.20%，最大回撤 -0.54%）！",
+    lesson: "💡 脾气启示：很多时候别人问“为什么账上趴着七八成短债不买股票”，4月这种突发黑天鹅就是答案——没有趋势时拿短债，就是最顶级的进攻准备。"
+  },
+  {
+    id: 15, code: "E15", cat: "global", start: "2025-08-18", end: "2026-06-03", pinDate: "2026-06-03",
+    title: "⑮ 2025秋至2026夏：黄金+成长+纳指+豆粕共振巅峰",
+    tag: "海外与商品奇兵",
+    what: "当时发生了什么：全球降息与避险周期推动黄金史诗级走牛，同时科技成长与商品轮动发力。",
+    reaction: "策略当时的反应：熬过10个月水下期后迎来全面丰收——黄金大赚 +30.8万、创业板趋势赚 +30.7万、美股纳指赚 +23.5万、豆粕赚 +13.3万、红利赚 +10.6万，净资产一举冲上 640 万元历史巅峰！",
+    lesson: "💡 脾气启示：每一次漫长的横盘水下期后面，都藏着下一轮多资产共振主升浪。只要你在横盘期没下车，创新高只是时间问题。"
+  },
+  {
+    id: 16, code: "E16", cat: "crash", start: "2026-06-03", end: "2026-12-18", pinDate: "2026-11-20",
+    title: "⑯ 2026下半年高位退潮：自动切回短债锁住硕果",
+    tag: "股灾黑天鹅防守",
+    what: "当时发生了什么：2026年下半年成长股大幅退潮回调（期间沪深300跌 -17.4%，创业板从高位重挫 -43.3%），追高者损失惨重。",
+    reaction: "策略当时的反应：各趋势品种跌破卖出线后毫不犹豫全部清仓退回短债（平均 83.8% 仓位拿短债 511580 吃利息，日经与红利还逆势赚了+7.2万），创业板暴跌43%的半年里全账户仅回吐 -3.5%，稳稳守住600多万胜利果实！",
+    lesson: "💡 脾气启示：会买是徒弟，会卖退回短债才是师父。牛市下半场跌破卖出线退场时可能会回吐3%~5%浮盈，但换来的是躲过后面 -40% 的深渊。"
+  }
+];
+
+const YEAR_NOTES = {
+  "2016": "开年两次熔断暴跌，策略9成短债+黄金毫发无伤，全年稳赚+1.7%",
+  "2017": "大蓝筹独涨慢牛，策略88%短债防守微赚+3.5%，考验不眼红追高的定力",
+  "2018": "贸易摩擦大熊市沪深300暴跌24%，策略分3批抄满60%创业板大底，仅微亏5.8%",
+  "2019": "春季大反攻！去年底部抄满的60%创业板暴赚，全年狂揽+35.3%创历史新高",
+  "2020": "3月疫情熔断前抄底仓精准止盈落袋，下半年趋势五箭齐发再赚+26.1%",
+  "2021": "抱团股崩塌震荡年，红利+短债填平趋势试错成本，逆势稳赚+6.1%",
+  "2022": "俄乌冲突+美联储暴力加息大盘暴跌20%，靠红利+黄金+豆粕逆势大赚+10.1%！",
+  "2023": "A股持续阴跌近10%，靠美股纳指AI牛市+豆粕+短债跨市场稳赚+9.0%",
+  "2024": "年初恐慌分3批二轮抄底，熬过9月-13%至暗夜后迎9·24井喷止盈，大赚+26.5%",
+  "2025": "稳健消化10个月水下期，4月关税风暴纹丝不动，下半年多资产发力赚+13.8%",
+  "2026": "上半年黄金+成长冲上峰值，下半年创业板跌43%前自动退守短债，全年仍赚+9.3%"
+};
+
+let RAW = null;
+let DATASETS = {};
+let curWinKey = "w10";
+let curTab = "events";
+let curEventFilter = "all";
+let curRegretIdx = 0;
+let hoverIdx = null;
+let selStart = null;
+let selEnd = null;
+let selectedEventObj = null;
+let isDragging = false;
+let dragAnchorIdx = null;
+let chartGeom = null;
+
+function unpackDelta(str, scale) {
+  const parts = str.split(",");
+  const out = new Array(parts.length);
+  let cur = 0;
+  for (let i = 0; i < parts.length; i++) {
+    cur = i === 0 ? parseInt(parts[i], 10) : (cur + parseInt(parts[i], 10));
+    out[i] = cur / scale;
+  }
+  return out;
+}
+
+function unpackDeltaInt(str) {
+  const parts = str.split(",");
+  const out = new Array(parts.length);
+  let cur = 0;
+  for (let i = 0; i < parts.length; i++) {
+    cur = i === 0 ? parseInt(parts[i], 10) : (cur + parseInt(parts[i], 10));
+    out[i] = cur;
+  }
+  return out;
+}
+
+function computePeakAndDD(eqArr) {
+  const pk = new Array(eqArr.length);
+  const dd = new Array(eqArr.length);
+  let curPk = 0;
+  for (let i = 0; i < eqArr.length; i++) {
+    if (eqArr[i] > curPk) curPk = eqArr[i];
+    pk[i] = curPk;
+    dd[i] = curPk > 0 ? ((eqArr[i] / curPk - 1) * 100) : 0;
+  }
+  return { pk, dd };
+}
+
+async function decodePayload() {
+  const b64 = document.getElementById("b64-payload").textContent.trim();
+  const binStr = atob(b64);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  const ds = new DecompressionStream("gzip");
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  const jsonTxt = await new Response(stream).text();
+  RAW = JSON.parse(jsonTxt);
+
+  const dates11 = RAW.d.split(",").map(s => "20" + s.slice(0, 2) + "-" + s.slice(2, 4) + "-" + s.slice(4, 6));
+  const w11_eq = unpackDelta(RAW.w11.eq, 100);
+  const w11_req = unpackDelta(RAW.w11.req, 100);
+  const w11_csi = unpackDelta(RAW.w11.csi, 100);
+  const w11_cyb = unpackDelta(RAW.w11.cyb, 100);
+  const w11_tw = unpackDelta(RAW.w11.tw, 10);
+  const w11_rw = unpackDelta(RAW.w11.rw, 10);
+  const w11_bw = unpackDelta(RAW.w11.bw, 10);
+  const w11_thi = unpackDeltaInt(RAW.w11.thi);
+  const w11_cpnl = {};
+  for (const b of Object.keys(RAW.w11.cpnl)) {
+    w11_cpnl[b] = unpackDelta(RAW.w11.cpnl[b], 20);
+  }
+  const p11 = computePeakAndDD(w11_eq);
+  const csiP11 = computePeakAndDD(w11_csi);
+  const w11_cw = w11_tw.map((t, i) => Math.max(0, +(100 - t - w11_rw[i] - w11_bw[i]).toFixed(1)));
+  const w11_th = w11_thi.map(idx => RAW.th_v[idx] || "空仓");
+
+  DATASETS.w11 = {
+    metrics: RAW.m11,
+    dates: dates11,
+    eq: w11_eq, pk: p11.pk, dd: p11.dd,
+    req: w11_req, csi: w11_csi, csi_dd: csiP11.dd, cyb: w11_cyb,
+    tw: w11_tw, rw: w11_rw, bw: w11_bw, cw: w11_cw, th: w11_th,
+    cpnl: w11_cpnl
+  };
+
+  // 无损重建近十年 w10 = w11[off:] + r10
+  const off = RAW.off;
+  const dates10 = dates11.slice(off);
+  const addRes = (baseArr, resStr, sc) => {
+    const res = unpackDeltaInt(resStr);
+    return res.map((r, i) => +((Math.round(baseArr[i + off] * sc) + r) / sc).toFixed(sc >= 100 ? 2 : 1));
+  };
+  const w10_eq = addRes(w11_eq, RAW.r10.eq, 100);
+  const w10_req = addRes(w11_req, RAW.r10.req, 100);
+  const w10_csi = addRes(w11_csi, RAW.r10.csi, 100);
+  const w10_cyb = addRes(w11_cyb, RAW.r10.cyb, 100);
+  const w10_tw = addRes(w11_tw, RAW.r10.tw, 10);
+  const w10_rw = addRes(w11_rw, RAW.r10.rw, 10);
+  const w10_bw = addRes(w11_bw, RAW.r10.bw, 10);
+  const r_thi = unpackDeltaInt(RAW.r10.thi);
+  const w10_th = r_thi.map((r, i) => RAW.th_v[w11_thi[i + off] + r] || "空仓");
+  const w10_cpnl = {};
+  for (const b of Object.keys(RAW.r10.cpnl)) {
+    w10_cpnl[b] = addRes(w11_cpnl[b], RAW.r10.cpnl[b], 20);
+  }
+  const p10 = computePeakAndDD(w10_eq);
+  const csiP10 = computePeakAndDD(w10_csi);
+  const w10_cw = w10_tw.map((t, i) => Math.max(0, +(100 - t - w10_rw[i] - w10_bw[i]).toFixed(1)));
+
+  DATASETS.w10 = {
+    metrics: RAW.m10,
+    dates: dates10,
+    eq: w10_eq, pk: p10.pk, dd: p10.dd,
+    req: w10_req, csi: w10_csi, csi_dd: csiP10.dd, cyb: w10_cyb,
+    tw: w10_tw, rw: w10_rw, bw: w10_bw, cw: w10_cw, th: w10_th,
+    cpnl: w10_cpnl
+  };
+}
+
+function findNearestIndex(dates, target, mode) {
+  if (mode === "ge") {
+    for (let i = 0; i < dates.length; i++) if (dates[i] >= target) return i;
+    return dates.length - 1;
+  } else {
+    for (let i = dates.length - 1; i >= 0; i--) if (dates[i] <= target) return i;
+    return 0;
+  }
+}
+
+function fmtPct(v, plus = true) {
+  const s = v.toFixed(2) + "%";
+  return (plus && v > 0) ? ("+" + s) : s;
+}
+
+function fmtWan(v, plus = false) {
+  const s = v.toFixed(2) + "万";
+  return (plus && v > 0) ? ("+" + s) : s;
+}
+
+function switchWindow(key) {
+  curWinKey = key;
+  selStart = null;
+  selEnd = null;
+  selectedEventObj = null;
+  hoverIdx = DATASETS[key].dates.length - 1;
+
+  const b10 = document.getElementById("btn-w10");
+  const b11 = document.getElementById("btn-w11");
+  const actCls = "px-3 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition";
+  const idleCls = "px-3 py-1.5 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition";
+  b10.className = key === "w10" ? actCls : idleCls;
+  b11.className = key === "w11" ? actCls : idleCls;
+  document.getElementById("btn-reset-zoom").classList.add("hidden");
+
+  renderKPIs();
+  updateHoverBar(hoverIdx);
+  updateRangePanel();
+  renderEventsGrid();
+  renderTemperamentTab();
+  renderRegretTab();
+  renderCalendarTab();
+  drawAll();
+}
+
+function renderKPIs() {
+  const m = DATASETS[curWinKey].metrics;
+  document.getElementById("kpi-end").textContent = m.end_wan.toFixed(2) + " 万元";
+  document.getElementById("kpi-end-sub").textContent = `净赚 +${m.net_profit_wan.toFixed(2)}万 (+${m.total_ret_pct.toFixed(1)}%)`;
+  document.getElementById("kpi-cagr").textContent = "+" + m.cagr_pct.toFixed(2) + "%";
+  document.getElementById("kpi-cagr-sub").textContent = `同期满仓沪深300仅 +${m.csi300_cagr_pct.toFixed(2)}%`;
+  document.getElementById("kpi-mdd").textContent = m.mdd_pct.toFixed(2) + "%";
+  document.getElementById("kpi-mdd-sub").textContent = `不抄大底仅 ${m.routine_no_bear_mdd_pct.toFixed(2)}% | 沪深300 ${m.csi300_mdd_pct.toFixed(1)}%`;
+  const r3 = m.rolling_holding["3y"];
+  document.getElementById("kpi-win3y").textContent = r3.win_rate_pct.toFixed(1) + "%";
+  document.getElementById("kpi-win3y-sub").textContent = `${r3.samples}个3年期全胜 · 中位赚 +${r3.median_ret_pct.toFixed(1)}%`;
+  document.getElementById("kpi-uw").textContent = m.max_underwater_trading_days + " 交易日";
+  document.getElementById("kpi-uw-sub").textContent = `约 ${(m.max_underwater_trading_days / 20.3).toFixed(1)} 个月 (${m.max_underwater_span.slice(0,7)}起)`;
+}
+
+function updateHoverBar(idx) {
+  const ds = DATASETS[curWinKey];
+  if (idx == null || idx < 0 || idx >= ds.dates.length) idx = ds.dates.length - 1;
+  document.getElementById("hb-date").textContent = ds.dates[idx];
+  const dd = ds.dd[idx];
+  const badge = document.getElementById("hb-dd-badge");
+  if (dd >= -0.05) {
+    badge.textContent = "★ 创新高";
+    badge.style.background = "rgba(16,185,129,0.16)";
+    badge.style.color = "#10b981";
+  } else {
+    badge.textContent = `回撤 ${dd.toFixed(2)}%`;
+    badge.style.background = dd <= -10 ? "rgba(239,68,68,0.16)" : "rgba(245,158,11,0.16)";
+    badge.style.color = dd <= -10 ? "#ef4444" : "#f59e0b";
+  }
+  document.getElementById("hb-eq").textContent = ds.eq[idx].toFixed(2) + "万";
+  document.getElementById("hb-csi").textContent = ds.csi[idx].toFixed(2) + "万";
+  document.getElementById("hb-req").textContent = ds.req[idx].toFixed(2) + "万";
+  document.getElementById("hb-weights").textContent =
+    `趋势${ds.tw[idx].toFixed(0)}% · 大抄底${ds.bw[idx].toFixed(0)}% · 红利${ds.rw[idx].toFixed(0)}% · 短债${ds.cw[idx].toFixed(0)}%`;
+  document.getElementById("hb-th").textContent = ds.th[idx];
+}
+
+function computeWindowStats(ds, i0, i1) {
+  const baseEq = i0 === 0 ? 182.0 : ds.eq[i0];
+  const endEq = ds.eq[i1];
+  const sRet = (endEq / baseEq - 1) * 100;
+  const sRmb = endEq - baseEq;
+
+  const baseCsi = i0 === 0 ? 182.0 : ds.csi[i0];
+  const cRet = (ds.csi[i1] / baseCsi - 1) * 100;
+
+  const baseCyb = i0 === 0 ? 182.0 : ds.cyb[i0];
+  const yRet = (ds.cyb[i1] / baseCyb - 1) * 100;
+
+  let pk = baseEq, mdd = 0;
+  let sumT = 0, sumR = 0, sumB = 0, sumC = 0;
+  const cnt = Math.max(1, i1 - i0 + 1);
+  for (let j = i0; j <= i1; j++) {
+    if (ds.eq[j] > pk) pk = ds.eq[j];
+    const d = (ds.eq[j] / pk - 1) * 100;
+    if (d < mdd) mdd = d;
+    sumT += ds.tw[j]; sumR += ds.rw[j]; sumB += ds.bw[j]; sumC += ds.cw[j];
+  }
+
+  const bucketPnls = BUCKET_META.map(bm => {
+    const arr = ds.cpnl[bm.key];
+    const prev = i0 > 0 ? arr[i0 - 1] : 0;
+    return { ...bm, pnl: +(arr[i1] - prev).toFixed(2) };
+  }).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+
+  return {
+    i0, i1, days: cnt,
+    startDate: ds.dates[i0], endDate: ds.dates[i1],
+    baseEq, endEq, sRet, sRmb, mdd, cRet, yRet,
+    avgT: sumT / cnt, avgR: sumR / cnt, avgB: sumB / cnt, avgC: sumC / cnt,
+    bucketPnls
+  };
+}
+
+function updateRangePanel() {
+  const ds = DATASETS[curWinKey];
+  const i0 = selStart != null ? Math.min(selStart, selEnd) : 0;
+  const i1 = selEnd != null ? Math.max(selStart, selEnd) : (ds.dates.length - 1);
+  const st = computeWindowStats(ds, i0, i1);
+
+  const tagEl = document.getElementById("rp-tag");
+  const titleEl = document.getElementById("rp-title");
+  if (selectedEventObj) {
+    tagEl.textContent = selectedEventObj.tag;
+    titleEl.textContent = selectedEventObj.title;
+    document.getElementById("rp-what").textContent = selectedEventObj.what;
+    document.getElementById("rp-reaction").textContent = selectedEventObj.reaction;
+    document.getElementById("rp-lesson").textContent = selectedEventObj.lesson;
+  } else if (selStart != null) {
+    tagEl.textContent = "自定义框选区间";
+    titleEl.textContent = `${st.startDate} 至 ${st.endDate} 阶段表现拆解`;
+    document.getElementById("rp-what").textContent =
+      `您框选了 ${st.startDate} 至 ${st.endDate}（共 ${st.days} 个交易日，约 ${(st.days / 20.3).toFixed(1)} 个月）。期间您的策略净资产从 ${st.baseEq.toFixed(2)} 万元变为 ${st.endEq.toFixed(2)} 万元。`;
+    const vsCsi = st.sRet - st.cRet;
+    document.getElementById("rp-reaction").textContent =
+      `对比同期一直满仓沪深300（${fmtPct(st.cRet)}）与满仓创业板（${fmtPct(st.yRet)}），您的策略跑出了 ${fmtPct(st.sRet)}（相对沪深300 ${vsCsi >= 0 ? "超额胜出 +" + vsCsi.toFixed(2) : "阶段落后 " + vsCsi.toFixed(2)} 个百分点），区间内最大回撤为 ${st.mdd.toFixed(2)}%。`;
+    document.getElementById("rp-lesson").textContent =
+      st.mdd <= -10
+        ? "💡 阶段解读：该区间包含了大熊市重仓抄底后的磨底波动（-10%~-13%属于十年正常极限呼吸带），熬过磨底期即是主升浪。"
+        : (st.sRet < st.cRet - 5
+            ? "💡 阶段解读：该区间属于单一股票指数急涨期，策略因分散限仓与保留短债安全垫看似慢半拍，但换来了暴跌时的极低回撤。"
+            : "💡 阶段解读：多资产低相关轮动与短债保护垫正常运作中，右图可看清具体是哪几个品种在为您贡献收益。");
+  } else {
+    tagEl.textContent = curWinKey === "w10" ? "近十年全周期总览" : "完整11年全周期总览";
+    titleEl.textContent = `${st.startDate} 至 ${st.endDate}（${st.days}个交易日）整体脾气总览`;
+    document.getElementById("rp-what").textContent =
+      `在完整的 ${st.days} 个交易日里，市场先后经历了贸易摩擦熊市、新冠全球熔断、抱团股崩盘、俄乌冲突加息熊市、微盘流动性危机与关税冲击等十余次大考。`;
+    document.getElementById("rp-reaction").textContent =
+      `您的四部分策略从 182.00 万元稳步复利增长至 ${st.endEq.toFixed(2)} 万元（总收益 ${fmtPct(st.sRet)}，最大回撤仅 ${st.mdd.toFixed(2)}%）；而同期一直满仓沪深300仅到 ${ds.csi[i1].toFixed(2)} 万元且中途惨遭 ${ds.metrics.csi300_mdd_pct.toFixed(1)}% 的深跌。`;
+    document.getElementById("rp-lesson").textContent =
+      "💡 核心定心丸：平时平均有约 61% 的资金安稳躺在短债 511580 里吃利息待命，既把日常回撤压在 -6.1% 以内，又在 2018 和 2024 两次五年一遇大底到来时随时能掏出 60% 现金重仓抄底！点击下方 16 张大事记卡片或直接在图上拖拽框选，即可逐段检视。";
+  }
+
+  document.getElementById("rp-dates").textContent =
+    `${st.startDate} → ${st.endDate}（${st.days}个交易日） · 资产 ${st.baseEq.toFixed(2)}万 → ${st.endEq.toFixed(2)}万`;
+  const sretEl = document.getElementById("rp-sret");
+  sretEl.textContent = fmtPct(st.sRet);
+  sretEl.style.color = st.sRet >= 0 ? "#10b981" : "#ef4444";
+  document.getElementById("rp-srmb").textContent = fmtWan(st.sRmb, true);
+  document.getElementById("rp-smdd").textContent = st.mdd.toFixed(2) + "%";
+  document.getElementById("rp-cret").textContent = fmtPct(st.cRet);
+  document.getElementById("rp-yret").textContent = fmtPct(st.yRet);
+  document.getElementById("rp-avg-pos").textContent =
+    `📊 该区间平均仓位分配：短债闲钱 ${st.avgC.toFixed(1)}% · 7只趋势 ${st.avgT.toFixed(1)}% · 创业板大抄底 ${st.avgB.toFixed(1)}% · 红利波段 ${st.avgR.toFixed(1)}%`;
+
+  // 渲染 10 个品种双向贡献条
+  const maxAbs = Math.max(0.5, ...st.bucketPnls.map(x => Math.abs(x.pnl)));
+  const barsHtml = st.bucketPnls.map(item => {
+    const pctW = Math.min(100, Math.round(Math.abs(item.pnl) / maxAbs * 100));
+    const isPos = item.pnl >= 0;
+    const valColor = item.pnl > 0.02 ? "#10b981" : (item.pnl < -0.02 ? "#ef4444" : "var(--muted-foreground)");
+    const barColor = isPos ? "#10b981" : "#ef4444";
+    return `
+      <div class="grid grid-cols-12 items-center gap-2">
+        <div class="col-span-5 truncate text-[var(--foreground)]" title="${item.name}">${item.name}</div>
+        <div class="col-span-4 h-2.5 rounded bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div class="h-full rounded" style="width:${pctW}%;background:${barColor};opacity:0.82"></div>
+        </div>
+        <div class="col-span-3 text-right font-mono tabular-nums font-semibold" style="color:${valColor}">
+          ${fmtWan(item.pnl, true)}
+        </div>
+      </div>`;
+  }).join("");
+  document.getElementById("rp-bars").innerHTML = barsHtml;
+}
+
+function selectEventById(evId, scrollChart = false) {
+  const ds = DATASETS[curWinKey];
+  const ev = HISTORICAL_EVENTS.find(e => e.id === evId);
+  if (!ev) return;
+  if (ev.end < ds.dates[0]) {
+    switchWindow("w11");
+    return selectEventById(evId, scrollChart);
+  }
+  const activeDs = DATASETS[curWinKey];
+  selStart = findNearestIndex(activeDs.dates, ev.start, "ge");
+  selEnd = findNearestIndex(activeDs.dates, ev.end, "le");
+  selectedEventObj = ev;
+  hoverIdx = findNearestIndex(activeDs.dates, ev.pinDate, "le");
+  document.getElementById("btn-reset-zoom").classList.remove("hidden");
+  updateHoverBar(hoverIdx);
+  updateRangePanel();
+  renderEventsGrid();
+  drawAll();
+  if (scrollChart) {
+    document.getElementById("canvas-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+function clearSelection() {
+  selStart = null;
+  selEnd = null;
+  selectedEventObj = null;
+  document.getElementById("btn-reset-zoom").classList.add("hidden");
+  updateRangePanel();
+  renderEventsGrid();
+  drawAll();
+}
+
+function downloadOfflineCopy() {
+  const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "策略近十年资产曲线与脾气全景图.html";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 200);
+}
+
+function drawAll() {
+  const ds = DATASETS[curWinKey];
+  if (!ds) return;
+  const canvas = document.getElementById("main-canvas");
+  const wrap = document.getElementById("canvas-wrap");
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = Math.max(300, wrap.clientWidth);
+  const cssH = cssW < 640 ? 430 : 490;
+  canvas.style.height = cssH + "px";
+  canvas.width = Math.floor(cssW * dpr);
+  canvas.height = Math.floor(cssH * dpr);
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const cs = getComputedStyle(document.documentElement);
+  const fg = cs.getPropertyValue("--foreground").trim() || "#0f172a";
+  const muted = cs.getPropertyValue("--muted-foreground").trim() || "#64748b";
+  const borderCol = cs.getPropertyValue("--border").trim() || "rgba(148,163,184,0.25)";
+
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  const padL = cssW < 640 ? 46 : 56;
+  const padR = 16;
+  const plotW = cssW - padL - padR;
+
+  // 三轨高度布局：上轨资产曲线 (54%)、中轨回撤对比 (21%)、下轨四层仓位带 (16%)
+  const t1Top = 18, t1H = Math.round(cssH * 0.51);
+  const t2Top = t1Top + t1H + 22, t2H = Math.round(cssH * 0.19);
+  const t3Top = t2Top + t2H + 22, t3H = cssH - t3Top - 24;
+
+  const N = ds.dates.length;
+  const xOf = i => padL + (i / Math.max(1, N - 1)) * plotW;
+
+  const showPeak = document.getElementById("chk-peak").checked;
+  const showRoutine = document.getElementById("chk-routine").checked;
+  const showCsi = document.getElementById("chk-csi").checked;
+  const showCyb = document.getElementById("chk-cyb").checked;
+  const showPins = document.getElementById("chk-pins").checked;
+
+  // 计算上轨 Y 轴范围
+  let yMin = 140, yMax = 0;
+  for (let i = 0; i < N; i++) {
+    if (ds.eq[i] > yMax) yMax = ds.eq[i];
+    if (ds.eq[i] < yMin) yMin = ds.eq[i];
+    if (showCsi) {
+      if (ds.csi[i] > yMax) yMax = ds.csi[i];
+      if (ds.csi[i] < yMin) yMin = ds.csi[i];
+    }
+    if (showCyb) {
+      if (ds.cyb[i] > yMax) yMax = ds.cyb[i];
+      if (ds.cyb[i] < yMin) yMin = ds.cyb[i];
+    }
+  }
+  yMin = Math.floor((yMin - 15) / 20) * 20;
+  yMax = Math.ceil((yMax + 35) / 50) * 50;
+  const yOfEq = v => t1Top + t1H - ((v - yMin) / Math.max(1, yMax - yMin)) * t1H;
+
+  // 若存在框选区间，绘制高亮底色幕布
+  if (selStart != null && selEnd != null) {
+    const i0 = Math.min(selStart, selEnd), i1 = Math.max(selStart, selEnd);
+    const sx0 = xOf(i0), sx1 = Math.max(sx0 + 2, xOf(i1));
+    ctx.fillStyle = "rgba(245, 158, 11, 0.13)";
+    ctx.fillRect(sx0, t1Top, sx1 - sx0, (t3Top + t3H) - t1Top);
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.65)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx0, t1Top, sx1 - sx0, (t3Top + t3H) - t1Top);
+  }
+
+  // 年份竖向参考线与底部年份文字
+  ctx.font = "12px sans-serif";
+  let prevYear = "";
+  for (let i = 0; i < N; i++) {
+    const yr = ds.dates[i].slice(0, 4);
+    if (yr !== prevYear) {
+      prevYear = yr;
+      const x = xOf(i);
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, t1Top);
+      ctx.lineTo(x, t3Top + t3H);
+      ctx.stroke();
+      if (cssW >= 480 || (parseInt(yr, 10) % 2 === 1)) {
+        ctx.fillStyle = muted;
+        ctx.textAlign = "left";
+        ctx.fillText(yr, x + 3, cssH - 6);
+      }
+    }
+  }
+
+  // 上轨横向网格与金额刻度
+  const stepWan = (yMax - yMin) > 450 ? 100 : 80;
+  for (let v = Math.ceil(yMin / stepWan) * stepWan; v <= yMax; v += stepWan) {
+    const y = yOfEq(v);
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + plotW, y);
+    ctx.stroke();
+    ctx.fillStyle = muted;
+    ctx.textAlign = "right";
+    ctx.fillText(v + "万", padL - 5, y + 4);
+  }
+  // 182万本金基准线
+  const y182 = yOfEq(182);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = "rgba(148,163,184,0.55)";
+  ctx.beginPath();
+  ctx.moveTo(padL, y182);
+  ctx.lineTo(padL + plotW, y182);
+  ctx.stroke();
+  ctx.restore();
+
+  // 绘制折线辅助函数
+  function strokeSeries(arr, yFn, color, width, dash = []) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    if (dash.length) ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const x = xOf(i), y = yFn(arr[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (showCyb) strokeSeries(ds.cyb, yOfEq, "rgba(168,85,247,0.65)", 1.3);
+  if (showCsi) strokeSeries(ds.csi, yOfEq, "rgba(100,116,139,0.8)", 1.5);
+  if (showRoutine) strokeSeries(ds.req, yOfEq, "#10b981", 1.5, [5, 3]);
+  if (showPeak) strokeSeries(ds.pk, yOfEq, "rgba(245,158,11,0.45)", 1.1, [3, 3]);
+
+  // 主策略净资产渐进阴影 + 主线
+  ctx.save();
+  const grad = ctx.createLinearGradient(0, t1Top, 0, t1Top + t1H);
+  grad.addColorStop(0, "rgba(245, 158, 11, 0.24)");
+  grad.addColorStop(1, "rgba(245, 158, 11, 0.01)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), t1Top + t1H);
+  for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOfEq(ds.eq[i]));
+  ctx.lineTo(xOf(N - 1), t1Top + t1H);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  strokeSeries(ds.eq, yOfEq, "#f59e0b", 2.4);
+
+  // 上轨左上角小标题
+  ctx.fillStyle = fg;
+  ctx.textAlign = "left";
+  ctx.font = "bold 12px sans-serif";
+  ctx.fillText("净资产曲线（182万起投，单位：万元）", padL + 4, t1Top + 12);
+
+  // 绘制大熊市分3批抄底买点与止盈卖点 + 16 个大事记圆点
+  const pinHitBoxes = [];
+  if (showPins) {
+    for (const bt of (ds.metrics.bear_bottom_trades || [])) {
+      const bi = findNearestIndex(ds.dates, bt.date, "ge");
+      const bx = xOf(bi), by = yOfEq(ds.eq[bi]);
+      const isBuy = bt.shares > 0;
+      ctx.save();
+      ctx.fillStyle = isBuy ? "#ef4444" : "#10b981";
+      ctx.beginPath();
+      ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const ev of HISTORICAL_EVENTS) {
+      if (ev.end < ds.dates[0]) continue;
+      const pi = findNearestIndex(ds.dates, ev.pinDate, "le");
+      const px = xOf(pi), py = yOfEq(ds.eq[pi]);
+      const isSel = selectedEventObj && selectedEventObj.id === ev.id;
+      const r = isSel ? 10 : 8;
+      const offsetY = (ev.id % 2 === 0) ? -16 : 16;
+      const cy = Math.max(t1Top + 12, Math.min(t1Top + t1H - 10, py + offsetY));
+
+      ctx.save();
+      ctx.strokeStyle = isSel ? "#ef4444" : "rgba(245,158,11,0.8)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, cy);
+      ctx.stroke();
+
+      ctx.fillStyle = isSel ? "#ef4444" : "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(px, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(ev.id), px, cy + 0.5);
+      ctx.restore();
+
+      pinHitBoxes.push({ x: px, y: cy, r: r + 4, id: ev.id });
+    }
+  }
+
+  // ==================== 中轨：水下回撤对比图 ====================
+  const ddMin = showCsi ? -45 : -16;
+  const yOfDd = v => t2Top + (Math.abs(Math.max(ddMin, Math.min(0, v))) / Math.abs(ddMin)) * t2H;
+
+  ctx.strokeStyle = borderCol;
+  ctx.strokeRect(padL, t2Top, plotW, t2H);
+  ctx.fillStyle = muted;
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("水下回撤对比（策略最深仅 -13% vs 沪深300最深 -41.6%）", padL + 4, t2Top - 5);
+  ctx.textAlign = "right";
+  ctx.fillText("0%", padL - 5, t2Top + 9);
+  ctx.fillText("-13%", padL - 5, yOfDd(-13) + 4);
+  if (showCsi) ctx.fillText("-40%", padL - 5, yOfDd(-40) + 4);
+
+  // -13% 策略历史极值虚线
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.strokeStyle = "rgba(239,68,68,0.45)";
+  ctx.beginPath();
+  ctx.moveTo(padL, yOfDd(-13.06));
+  ctx.lineTo(padL + plotW, yOfDd(-13.06));
+  ctx.stroke();
+  ctx.restore();
+
+  if (showCsi) {
+    ctx.save();
+    ctx.fillStyle = "rgba(100,116,139,0.18)";
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), t2Top);
+    for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOfDd(ds.csi_dd[i]));
+    ctx.lineTo(xOf(N - 1), t2Top);
+    ctx.closePath();
+    ctx.fill();
+    strokeSeries(ds.csi_dd, yOfDd, "rgba(100,116,139,0.65)", 1.1);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.fillStyle = "rgba(239,68,68,0.28)";
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), t2Top);
+  for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOfDd(ds.dd[i]));
+  ctx.lineTo(xOf(N - 1), t2Top);
+  ctx.closePath();
+  ctx.fill();
+  strokeSeries(ds.dd, yOfDd, "#ef4444", 1.5);
+  ctx.restore();
+
+  // ==================== 下轨：四层每日仓位解剖色带 (0~100%) ====================
+  ctx.fillStyle = muted;
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("每日四部分真实仓位结构（平时大量短债防暴跌，大底瞬间掏出60%重仓出击）", padL + 4, t3Top - 5);
+  ctx.textAlign = "right";
+  ctx.fillText("100%", padL - 5, t3Top + 10);
+  ctx.fillText("0%", padL - 5, t3Top + t3H);
+
+  // 背景全填充为短债闲钱色
+  ctx.fillStyle = "rgba(148,163,184,0.25)";
+  ctx.fillRect(padL, t3Top, plotW, t3H);
+
+  const yOfW = pct => t3Top + t3H - (Math.max(0, Math.min(100, pct)) / 100) * t3H;
+
+  // 第1层堆叠：趋势 tw
+  function fillBand(bottomFn, topFn, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOfW(bottomFn(0)));
+    for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOfW(topFn(i)));
+    for (let i = N - 1; i >= 0; i--) ctx.lineTo(xOf(i), yOfW(bottomFn(i)));
+    ctx.closePath();
+    ctx.fill();
+  }
+  fillBand(() => 0, i => ds.tw[i], "rgba(59,130,246,0.82)");
+  fillBand(i => ds.tw[i], i => ds.tw[i] + ds.bw[i], "rgba(239,68,68,0.85)");
+  fillBand(i => ds.tw[i] + ds.bw[i], i => ds.tw[i] + ds.bw[i] + ds.rw[i], "rgba(245,158,11,0.85)");
+  ctx.strokeStyle = borderCol;
+  ctx.strokeRect(padL, t3Top, plotW, t3H);
+
+  // ==================== 悬停十字准星 ====================
+  if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < N) {
+    const hx = xOf(hoverIdx);
+    const hy = yOfEq(ds.eq[hoverIdx]);
+    ctx.save();
+    ctx.strokeStyle = fg;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hx, t1Top);
+    ctx.lineTo(hx, t3Top + t3H);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  chartGeom = { padL, plotW, N, pinHitBoxes };
+}
+
+function setupCanvasInteractions() {
+  const canvas = document.getElementById("main-canvas");
+  const idxFromClientX = clientX => {
+    if (!chartGeom) return 0;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, (x - chartGeom.padL) / Math.max(1, chartGeom.plotW)));
+    return Math.round(ratio * (chartGeom.N - 1));
+  };
+
+  canvas.addEventListener("pointerdown", e => {
+    if (!chartGeom) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const pin of chartGeom.pinHitBoxes) {
+      if (Math.hypot(mx - pin.x, my - pin.y) <= pin.r) {
+        selectEventById(pin.id, false);
+        return;
+      }
+    }
+    isDragging = true;
+    dragAnchorIdx = idxFromClientX(e.clientX);
+    hoverIdx = dragAnchorIdx;
+    updateHoverBar(hoverIdx);
+    drawAll();
+  });
+
+  window.addEventListener("pointermove", e => {
+    if (!chartGeom) return;
+    const rect = canvas.getBoundingClientRect();
+    const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if (!inside && !isDragging) return;
+    const idx = idxFromClientX(e.clientX);
+    hoverIdx = idx;
+    updateHoverBar(idx);
+    if (isDragging && dragAnchorIdx != null && Math.abs(idx - dragAnchorIdx) >= 3) {
+      selStart = Math.min(dragAnchorIdx, idx);
+      selEnd = Math.max(dragAnchorIdx, idx);
+      selectedEventObj = null;
+      document.getElementById("btn-reset-zoom").classList.remove("hidden");
+      updateRangePanel();
+    }
+    drawAll();
+  });
+
+  window.addEventListener("pointerup", () => {
+    isDragging = false;
+    dragAnchorIdx = null;
+  });
+}
+
+function switchTab(tab) {
+  curTab = tab;
+  for (const t of ["events", "temper", "regret", "calendar"]) {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    const btn = document.getElementById("tab-btn-" + t);
+    btn.className = t === tab
+      ? "px-3.5 py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition"
+      : "px-3.5 py-2 rounded-lg font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition";
+  }
+}
+
+function filterEvents(cat) {
+  curEventFilter = cat;
+  renderEventsGrid();
+}
+
+function renderEventsGrid() {
+  const ds = DATASETS[curWinKey];
+  document.querySelectorAll(".ef-btn").forEach(btn => {
+    const active = btn.getAttribute("data-ef") === curEventFilter;
+    btn.className = active
+      ? "ef-btn px-2.5 py-1 rounded-md font-semibold bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--primary)]"
+      : "ef-btn px-2.5 py-1 rounded-md text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]";
+  });
+
+  const cards = HISTORICAL_EVENTS.filter(ev => curEventFilter === "all" || ev.cat === curEventFilter).map(ev => {
+    const inWin = ev.end >= ds.dates[0];
+    const refDs = inWin ? ds : DATASETS.w11;
+    const i0 = findNearestIndex(refDs.dates, ev.start, "ge");
+    const i1 = findNearestIndex(refDs.dates, ev.end, "le");
+    const st = computeWindowStats(refDs, i0, i1);
+    const isSel = selectedEventObj && selectedEventObj.id === ev.id;
+    const borderCls = isSel ? "border-2 border-[var(--primary)]" : "border border-[var(--border)]";
+    const sColor = st.sRet >= 0 ? "#10b981" : "#ef4444";
+    const cColor = st.cRet >= 0 ? "#10b981" : "#ef4444";
+
+    return `
+      <div onclick="selectEventById(${ev.id}, true)" class="cursor-pointer rounded-xl ${borderCls} bg-[var(--background)] p-3.5 space-y-2 hover:opacity-95 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 rounded text-xs font-medium bg-[var(--card)] border border-[var(--border)]">${ev.tag}</span>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">${st.startDate.slice(0,7)} ~ ${st.endDate.slice(0,7)}</span>
+        </div>
+        <h3 class="text-sm font-bold leading-snug">${ev.title}</h3>
+        <div class="grid grid-cols-3 gap-1.5 text-xs tabular-nums rounded-lg bg-[var(--card)] p-2 border border-[var(--border)]">
+          <div>
+            <div class="text-[var(--muted-foreground)]">我的策略</div>
+            <div class="font-bold" style="color:${sColor}">${fmtPct(st.sRet)}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">满仓沪深300</div>
+            <div class="font-semibold" style="color:${cColor}">${fmtPct(st.cRet)}</div>
+          </div>
+          <div>
+            <div class="text-[var(--muted-foreground)]">区间回撤</div>
+            <div class="font-semibold">${st.mdd.toFixed(2)}%</div>
+          </div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${ev.what}</p>
+        <p class="text-xs font-medium leading-relaxed">${ev.lesson}</p>
+      </div>`;
+  }).join("");
+  document.getElementById("events-grid").innerHTML = cards;
+}
+
+function renderTemperamentTab() {
+  const m = DATASETS[curWinKey].metrics;
+  const r1 = m.rolling_holding["1y"], r2 = m.rolling_holding["2y"], r3 = m.rolling_holding["3y"];
+  const items = [
+    {
+      title: `1. 收益节奏脾气：八成以上大钱集中在 15% 的月份爆发，平时“装睡”是在替你省子弹`,
+      badge: `${m.months_total}个月中 ${m.positive_months_pct}% 月份正收益`,
+      body: `在这 ${m.months_total} 个自然月里，表现最猛的前 ${m.top15pct_months_count} 个月（仅占总时间的 15%）累计复利贡献了 +${m.top15pct_months_gain_pct}% 的爆发力；而其余 85% 的平淡月份靠短债利息与红利波段稳守在 +${m.rest85pct_months_gain_pct}% 不漏水。`,
+      takeaway: `拿得住秘诀：千万别在连续三五个月不赚钱的“无聊期”下车或乱改规则——因为没人能提前猜到哪一个月是那 15% 的起爆月，在场才能接住风口。`
+    },
+    {
+      title: `2. 回撤分级脾气：日常回撤天花板仅 ${m.routine_no_bear_mdd_pct}%，只有五年一遇抄大底磨底才会见到 -13%`,
+      badge: `日常三部分最大回撤 ${m.routine_no_bear_mdd_pct}% vs 含大抄底 ${m.mdd_pct}%`,
+      body: `如果不启动创业板大熊市抄底，日常“7只趋势+红利+短债”三部分在十年大风大浪里最深也只跌过 ${m.routine_no_bear_mdd_pct}%（期末 ${m.routine_no_bear_end_wan}万）。全系统仅有的两次 -13% 回撤（2018年10月与2024年9月），100% 发生在分3批抄满 60% 创业板大底后的黎明前最后磨底阶段。`,
+      takeaway: `拿得住秘诀：平时账户回撤超过 -6% 都极少见；而一旦触发五年一遇大熊市抄底，请提前做好“买完可能再浮亏 10%~13%”的心理准备——这多扛的 7% 波动，在历史上为您多赚了 +${(m.end_wan - m.routine_no_bear_end_wan).toFixed(1)} 万元！`
+    },
+    {
+      title: `3. 趋势试错脾气：曾连续止损 ${m.trend_max_consecutive_losses} 笔，靠“小亏大赚”的盈亏比（${m.trend_payoff_ratio}:1）碾压市场`,
+      badge: `趋势平仓 ${m.trend_closed_trades} 轮 · 胜率 ${m.trend_win_rate_pct}% · 均赚 +${m.trend_avg_win_pct}% / 均亏 ${m.trend_avg_loss_pct}%`,
+      body: `趋势跟踪从来不是“算命百发百中”。实测中趋势品种单笔胜率为 ${m.trend_win_rate_pct}%，遇到震荡假突破时平均亏 ${m.trend_avg_loss_pct}% 就干脆利落认错退出，历史上最多曾连续止损 ${m.trend_max_consecutive_losses} 笔；但一旦咬住真趋势（如纳指、黄金、创业板主升浪），平均每笔赚 +${m.trend_avg_win_pct}%，大波段单笔赚 +15%~+30%+。`,
+      takeaway: `拿得住秘诀：把每一次 -2%~-4% 的小止损当成“买保险交的保费”。连续止损三四次不仅不是策略失效，反而往往意味着震荡接近尾声、大趋势即将启动。`
+    },
+    {
+      title: `4. 资金闲置错觉脾气：平均 ${m.avg_weights_pct.cash}% 资金躺在短债里，恰恰是“低回撤+随时能抄大底”的灵魂`,
+      badge: `平均仓位：短债 ${m.avg_weights_pct.cash}% · 趋势 ${m.avg_weights_pct.trend}% · 大抄底 ${m.avg_weights_pct.bear}% · 红利 ${m.avg_weights_pct.red}%`,
+      body: `新手看账户常觉得“怎么总有一半以上的钱在短债 511580 里吃小利息，资金利用率太低了”。但实盘真相是：没有上涨趋势的资产强行买进去只会亏钱；这 ${m.avg_weights_pct.cash}% 的短债既在 2016/2018/2022/2025.04/2026下半年五次暴跌中替您挡下了所有子弹，又在 2018 和 2024 市场最缺钱的底部让您不用割肉任何持仓就能从容掏出 60% 现金捡便宜货。`,
+      takeaway: `拿得住秘诀：空仓拿短债不是“踏空浪费”，而是猎人扣扳机前的屏息等待。`
+    },
+    {
+      title: `5. 时间必胜率脾气：最长曾连续 ${(m.max_underwater_trading_days / 20.3).toFixed(1)} 个月不创新高，但任意一天买满 3 年赚钱概率 100%`,
+      badge: `持有1年胜率 ${r1.win_rate_pct}% · 持有2年胜率 ${r2.win_rate_pct}% · 持有3年胜率 ${r3.win_rate_pct}%`,
+      body: `全周期共测算 ${r1.samples} 个任意交易日起投的滚动窗口：持有满 1 年正收益概率已达 ${r1.win_rate_pct}%（中位赚 +${r1.median_ret_pct}%，最差买在脉冲最高点1年后也仅 ${r1.min_ret_pct}%）；持有满 2 年胜率升至 ${r2.win_rate_pct}%（中位赚 +${r2.median_ret_pct}%）；持有满 3 年的 ${r3.samples} 个窗口胜率为 100.0%（中位净赚 +${r3.median_ret_pct}%）！`,
+      takeaway: `拿得住秘诀：不要用“这个星期、这个月赚没赚钱”去考核一套为十年复利设计的系统。只要给它 2~3 年以上的耐心，时间100%站在您这一边。`
+    }
+  ];
+
+  document.getElementById("temper-cards").innerHTML = items.map((it, idx) => `
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-2.5 ${idx === 4 ? 'md:col-span-2' : ''}">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold">${it.title}</h3>
+        <span class="px-2 py-0.5 rounded text-xs font-semibold bg-[var(--card)] border border-[var(--border)]">${it.badge}</span>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${it.body}</p>
+      <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-medium">${it.takeaway}</div>
+    </div>
+  `).join("");
+}
+
+function renderRegretTab() {
+  const r10 = RAW.regrets["10y"];
+  const r11 = RAW.regrets["11y"];
+  const baseEnd = curWinKey === "w10" ? r10.baseline_end_wan : r11.baseline_end_wan;
+  const noBearEnd = curWinKey === "w10" ? r10.no_bear_end_wan : r11.no_bear_end_wan;
+  const noBearDiff = curWinKey === "w10" ? r10.no_bear_diff_wan : r11.no_bear_diff_wan;
+  const noRedEnd = curWinKey === "w10" ? r10.no_red_end_wan : r11.no_red_end_wan;
+  const noRedDiff = curWinKey === "w10" ? r10.no_red_diff_wan : r11.no_red_diff_wan;
+  const noRedMdd = curWinKey === "w10" ? r10.no_red_mdd_pct : r11.no_red_mdd_pct;
+
+  const scenarios = [
+    {
+      title: "场景 A：2024年9月13日抄底被套 -13% 最黑那天，心态崩盘割肉全换短债",
+      temptation: "当时的心理魔鬼：“年初抄底了60%创业板，结果夏天连跌4个月账面从435万跌回370多万，到处都在说明年还要跌到1000点，先割肉保命吧！”",
+      truth: `真实历史结局：仅仅 5 个交易日后（9月24日），A股爆发史诗级政策井喷，创业板十几天暴涨 44%！如果在 9月13日最低谷割肉全转短债躺平，期末资产将停留在 ${r10.panic_20240913_to_bond_end_wan.toFixed(2)} 万元（近十年口径），比咬牙拿住少赚 ${Math.abs(r10.panic_20240913_diff_wan).toFixed(2)} 万元！`,
+      keepWan: r10.baseline_end_wan,
+      messWan: r10.panic_20240913_to_bond_end_wan,
+      diffWan: r10.panic_20240913_diff_wan,
+      rule: "对应防线：大熊市抄底有4道严苛条件+近10年PB≤30%估值底保驾，一旦买进，没赚超50%前打死不中途割肉。"
+    },
+    {
+      title: "场景 B：2017年底嫌策略只赚 +3.5% 太慢，眼红改去满仓追沪深300",
+      temptation: "当时的心理魔鬼：“2017年身边买白马蓝筹的朋友都赚了20多个点，我这套系统趴在短债里只赚了3.5%，太保守了，干脆全仓换沪深300算了！”",
+      truth: `真实历史结局：2018年一开年沪深300就暴跌 -23.8%，2021–2023又连跌三年，中途最大回撤高达 -41.61%！188.34万在2018年初改追满仓沪深300拿到2026年底只剩 ${r10.chase_csi_2018_end_wan.toFixed(2)} 万元，比老老实实守住原策略少赚 ${Math.abs(r10.chase_csi_2018_diff_wan).toFixed(2)} 万元！`,
+      keepWan: r10.baseline_end_wan,
+      messWan: r10.chase_csi_2018_end_wan,
+      diffWan: r10.chase_csi_2018_diff_wan,
+      rule: "对应防线：《维护手册》假警报第3条——疯牛初期跑输大盘完全正常，绝不为追逐短期刺激放弃短债护城河。"
+    },
+    {
+      title: "场景 C：害怕熊市磨底波动，永久关掉『创业板大熊市抄底计划』",
+      temptation: "当时的心理魔鬼：“平时回撤才 -6%，一开大熊市抄底就要承受 -13% 回撤，干脆把第4部分大抄底永久关掉算了？”",
+      truth: `真实历史结局：关掉大熊市抄底后，虽然最大回撤确实能从 -13.0% 降到 -6.08%，但期末净资产会从 ${baseEnd.toFixed(2)} 万元大幅缩水至 ${noBearEnd.toFixed(2)} 万元——少赚了整整 ${Math.abs(noBearDiff).toFixed(2)} 万元！除非未来步入高龄纯养老期，否则五年一遇在极便宜底部用闲钱捡筹码是拉开财富量级的最大胜负手。`,
+      keepWan: baseEnd,
+      messWan: noBearEnd,
+      diffWan: noBearDiff,
+      rule: "对应防线：只有在步入退休养老期无法承受任何超10%波动时，才事前把抄底上限从60%调低至30%。"
+    },
+    {
+      title: "场景 D：牛市嫌红利 515180 涨得慢占资金，把红利波段从系统删掉",
+      temptation: "当时的心理魔鬼：“红利基金一点都不性感，牛市涨不过科技股，还要占最多40%资金，删掉它只跑趋势不香吗？”",
+      truth: `真实历史结局：删掉红利层后，2018、2021、2022、2024初所有震荡熊市里失去了最稳的现金奶牛！期末资产从 ${baseEnd.toFixed(2)} 万元跌至 ${noRedEnd.toFixed(2)} 万元（少赚 ${Math.abs(noRedDiff).toFixed(2)} 万元），更扎心的是全组合最大回撤反而从 -13.0% 恶化到了 ${noRedMdd.toFixed(2)}%！`,
+      keepWan: baseEnd,
+      messWan: noRedEnd,
+      diffWan: noRedDiff,
+      rule: "对应防线：红利低买高卖与趋势追涨杀跌天生互补，是本系统穿越熊市不亏钱的第二支柱，绝不可删。"
+    },
+    {
+      title: "场景 E：每年年底看后视镜，把账面累计亏钱的趋势品种永久删掉",
+      temptation: "当时的心理魔鬼：“这个品种过去几年合计都没帮我赚到钱，留着也是拖后腿，年底复盘把它踢出名单吧！”",
+      truth: `真实历史结局（11年权威回测铁案 M38）：如果从2018年起每年年底把截至当年累计亏钱的品种删掉——2018年底会精准删在创业板起飞前夜，2020年底会精准删在豆粕大牛市前夜！一路按后视镜砍品种，11年期末资产从 ${r11.baseline_end_wan.toFixed(2)} 万元掉到 ${r11.rolling_delete_losers_end_wan.toFixed(2)} 万元，白白少赚 ${Math.abs(r11.rolling_delete_losers_diff_wan).toFixed(2)} 万元！`,
+      keepWan: r11.baseline_end_wan,
+      messWan: r11.rolling_delete_losers_end_wan,
+      diffWan: r11.rolling_delete_losers_diff_wan,
+      rule: "对应防线：《维护手册》假警报第2条——7大低相关方向轮流坐庄，刚挨完打的品种往往正是下一轮主角。"
+    }
+  ];
+
+  document.getElementById("regret-buttons").innerHTML = scenarios.map((sc, i) => `
+    <button onclick="curRegretIdx=${i};renderRegretTab()" class="w-full text-left p-3 rounded-xl border transition text-xs ${
+      i === curRegretIdx
+        ? "border-[var(--primary)] bg-[var(--background)] font-bold"
+        : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+    }">
+      <div class="flex items-center justify-between gap-2">
+        <span class="leading-snug">${sc.title}</span>
+        <span class="shrink-0 font-mono font-bold" style="color:#ef4444">${sc.diffWan.toFixed(1)}万</span>
+      </div>
+    </button>
+  `).join("");
+
+  const cur = scenarios[curRegretIdx];
+  const keepPct = 100;
+  const messPct = Math.max(12, Math.round((cur.messWan / cur.keepWan) * 100));
+  document.getElementById("regret-detail").innerHTML = `
+    <h3 class="text-sm sm:text-base font-bold">${cur.title}</h3>
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed">
+      ${cur.temptation}
+    </div>
+    <div class="space-y-2.5 pt-1 text-xs">
+      <div>
+        <div class="flex justify-between mb-1">
+          <span class="font-semibold">✅ 咬牙按原策略一字不改执行到底</span>
+          <span class="font-mono font-bold text-sm" style="color:#10b981">${cur.keepWan.toFixed(2)} 万元</span>
+        </div>
+        <div class="h-4 rounded bg-[var(--card)] overflow-hidden border border-[var(--border)]">
+          <div class="h-full rounded" style="width:${keepPct}%;background:#10b981"></div>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-1">
+          <span class="font-semibold">❌ 顺着当时情绪临时乱动后的期末资产</span>
+          <span class="font-mono font-bold text-sm" style="color:#ef4444">${cur.messWan.toFixed(2)} 万元（代价：${cur.diffWan.toFixed(2)} 万元）</span>
+        </div>
+        <div class="h-4 rounded bg-[var(--card)] overflow-hidden border border-[var(--border)]">
+          <div class="h-full rounded" style="width:${messPct}%;background:#ef4444"></div>
+        </div>
+      </div>
+    </div>
+    <p class="text-xs leading-relaxed pt-1">${cur.truth}</p>
+    <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold">${cur.rule}</div>
+  `;
+}
+
+function zoomYear(yr) {
+  const ds = DATASETS[curWinKey];
+  const i0 = findNearestIndex(ds.dates, yr + "-01-01", "ge");
+  const i1 = findNearestIndex(ds.dates, yr + "-12-31", "le");
+  selStart = i0;
+  selEnd = i1;
+  selectedEventObj = null;
+  hoverIdx = i1;
+  document.getElementById("btn-reset-zoom").classList.remove("hidden");
+  updateHoverBar(hoverIdx);
+  updateRangePanel();
+  drawAll();
+  document.getElementById("canvas-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function renderCalendarTab() {
+  const m = DATASETS[curWinKey].metrics;
+  document.getElementById("yearly-tbody").innerHTML = m.yearly_table.map(row => {
+    const diff = row.strat_ret_pct - row.csi300_ret_pct;
+    const sCol = row.strat_ret_pct >= 0 ? "#10b981" : "#ef4444";
+    const cCol = row.csi300_ret_pct >= 0 ? "#10b981" : "#ef4444";
+    const dCol = diff >= 0 ? "#10b981" : "#f59e0b";
+    return `
+      <tr onclick="zoomYear('${row.year}')" class="cursor-pointer hover:bg-[var(--background)] transition">
+        <td class="py-2 px-2.5 font-bold underline decoration-dotted">${row.year}年 🔍</td>
+        <td class="py-2 px-2.5 font-bold" style="color:${sCol}">${fmtPct(row.strat_ret_pct)}</td>
+        <td class="py-2 px-2.5">${row.strat_mdd_pct.toFixed(2)}%</td>
+        <td class="py-2 px-2.5 font-semibold">${row.strat_end_wan.toFixed(2)}万</td>
+        <td class="py-2 px-2.5" style="color:${cCol}">${fmtPct(row.csi300_ret_pct)}</td>
+        <td class="py-2 px-2.5 text-[var(--muted-foreground)]">${row.csi300_mdd_pct.toFixed(2)}%</td>
+        <td class="py-2 px-2.5 font-semibold" style="color:${dCol}">${fmtPct(diff)}</td>
+        <td class="py-2 px-2.5 text-[var(--muted-foreground)]">${YEAR_NOTES[row.year] || ""}</td>
+      </tr>`;
+  }).join("");
+
+  // 月度热力表
+  const years = m.yearly_table.map(r => r.year);
+  const mm = m.monthly_returns || {};
+  let head = `<thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="p-1.5 text-left">年份</th>`;
+  for (let k = 1; k <= 12; k++) head += `<th class="p-1.5">${k}月</th>`;
+  head += `</tr></thead><tbody>`;
+
+  const rowsHtml = years.map(y => {
+    let cells = `<td class="p-1.5 text-left font-bold">${y}</td>`;
+    for (let k = 1; k <= 12; k++) {
+      const key = `${y}-${String(k).padStart(2, "0")}`;
+      const val = mm[key];
+      if (val === undefined) {
+        cells += `<td class="p-1.5 text-[var(--muted-foreground)]">--</td>`;
+      } else {
+        let bg = "transparent";
+        if (val > 0) {
+          const alpha = Math.min(0.55, 0.08 + val / 18);
+          bg = `rgba(16,185,129,${alpha.toFixed(2)})`;
+        } else if (val < 0) {
+          const alpha = Math.min(0.55, 0.08 + Math.abs(val) / 14);
+          bg = `rgba(239,68,68,${alpha.toFixed(2)})`;
+        }
+        cells += `<td class="p-1.5 border border-[var(--border)] rounded" style="background:${bg}">${val > 0 ? "+" + val.toFixed(1) : val.toFixed(1)}%</td>`;
+      }
+    }
+    return `<tr>${cells}</tr>`;
+  }).join("");
+  document.getElementById("monthly-table").innerHTML = head + rowsHtml + "</tbody>";
+}
+
+(async function init() {
+  await decodePayload();
+  setupCanvasInteractions();
+  switchTab("events");
+  switchWindow("w10");
+  window.addEventListener("resize", drawAll);
+  window.addEventListener("themechange", drawAll);
+})();
+</script>
+</body>
+</html>
