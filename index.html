@@ -367,7 +367,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     <div id="bhManualReviewBox" style="display:none;margin:0 0 10px"></div>
     <div class="oil-grid" id="bhGrid"></div>
     <div class="oil-formula" id="bhRuleNote" style="margin-top:8px">
-      <b>创业板大熊市抄底规则说明</b>：平时 99% 的时间都在休息，不影响日常买卖；只有当 <b>159915 同时满足 4 个抄底条件</b>（①近4年最高点跌下来 <b>超过 50%</b> + ②近1年有 <b>80% 以上</b>交易日低于年线且比年线低 10% 以上 + ③上一轮大牛市止盈后曾重新创出 2 年新高 + <b>④近10年估值够便宜：创业板指 399006 近10年市净率 PB 排在最便宜 30.0% 以内</b>）时才会提醒抄底。<b>下单前 10 秒人工核对估值</b>：请打开<b>韭圈儿或理杏仁（查 399006 近10年市净率 PB 分位，备选支付宝指数红绿灯）</b>看一眼，<b>只有系统自动读数和您查到的数字都 ≤ 30.0% 才买</b>（如果有一边超过 30%，就先不买等下次，防止买在半山腰）；确认后<b>第 1 优先只用短债 511580 里的闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，绝不卖其他基金凑钱）在底部买入长线拿着；没赚到 <b>50% 且处于上涨趋势</b> 之前，中途回调也不卖出；一旦赚超 50% 就跟着大牛市一直拿稳，等哪天跌破卖出线再一次性全部止盈落袋。
+      <b>创业板大熊市抄底规则说明</b>：平时 99% 的时间都在休息，不影响日常买卖；只有当 <b>159915 同时满足 4 个抄底条件</b>（①近4年最高点跌下来 <b>超过 50%</b> + ②近1年有 <b>80% 以上</b>交易日低于年线且比年线低 10% 以上 + ③上一轮大牛市止盈后曾重新创出 2 年新高 + <b>④近10年估值够便宜：创业板指 399006 近10年市净率 PB 排在最便宜 30.0% 以内</b>）时才会提醒抄底。<b>下单前 10 秒人工核对估值</b>：请打开<b>韭圈儿或理杏仁（查 399006 近10年市净率 PB 分位，备选支付宝指数红绿灯）</b>看一眼，<b>只有系统自动读数和您查到的数字都 ≤ 30.0% 才买</b>（如果有一边超过 30%，就先不买等下次，防止买在半山腰）；确认后<b>第 1 优先只用短债 511580 里的闲钱</b>分 3 批（<b>20% → 40% → 60%</b>，绝不卖其他基金凑钱）在底部买入长线拿着；没同时满足 <b>赚超 50% 且处于上涨趋势</b> 之前，中途回调也不卖出；一旦在上涨趋势中首次赚超 <b>50%</b>，<b>次日早盘先卖出一半落袋</b>买回短债 511580，<b>剩下一半继续跟着大牛市拿稳</b>，等哪天跌破卖出线再一次性全部清完。
     </div>
   </details>
 
@@ -1178,10 +1178,34 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const latestTd = String((DATA && DATA.trade_date) || '').trim();
     const bhRevState = getBhPbReviewState();
     const bhBoughtTodaySh = Number((bhRevState && bhRevState.boughtSharesNum) || 0);
-    const bhTotalKnownSh = Number((bh && bh.shares) || 0) + bhBoughtTodaySh;
+    const bhSnapSh = Math.max(0, Math.floor(Number((bh && bh.shares) || 0)));
+    const h159915ForBh = holds['159915'] || { held: false, carrier: '', sellBlocked: false, shares: 0 };
+    const userHeld159915Sh = (h159915ForBh.held && Number(h159915ForBh.shares) > 0) ? Math.floor(Number(h159915ForBh.shares)) : 0;
+    const bhTotalKnownSh = (userHeld159915Sh > 0 && bhSnapSh > 0 && !bhBoughtTodaySh)
+      ? userHeld159915Sh
+      : (bhSnapSh + bhBoughtTodaySh);
+    const bhPreSellSh = Math.max(
+      Math.floor(Number((bh && bh.pre_sell_shares) || 0)),
+      bhSnapSh,
+      bhTotalKnownSh
+    );
+    const bhHalfTgtSh = Math.floor(bhPreSellSh * 0.5 / 100) * 100;
+    const bhAlreadySoldInCycle = Math.max(
+      Math.floor(Number((bh && bh.sold_shares_in_cycle) || 0)),
+      Math.max(0, bhPreSellSh - bhTotalKnownSh)
+    );
+    const bhHalfSold = Boolean(bh && (bh.half_sold || (bhHalfTgtSh > 0 && bhAlreadySoldInCycle >= bhHalfTgtSh)));
+    const rawSnapHalfExitSh = Math.max(0, Math.floor(Number((bh && bh.half_exit_shares) || 0)));
+    const bhLiveHalfSellSh = (!bh || bhHalfSold)
+      ? 0
+      : Math.max(0, Math.min(bhTotalKnownSh, (rawSnapHalfExitSh > 0 && userHeld159915Sh === 0)
+        ? rawSnapHalfExitSh
+        : (bhHalfTgtSh - bhAlreadySoldInCycle)));
     const bhManualVeto = Boolean(!lockReason && bh && bh.tranche_buy_ready && bhRevState.manualVeto);
-    const bhActive = Boolean(bh && ((bh.active && Number(bh.shares || 0) > 0) || bhBoughtTodaySh > 0));
-    const bhHandoffExit = Boolean(bh && bh.active && Number(bh.shares || 0) > 0 && bh.should_handoff_exit);
+    const bhActive = Boolean(bh && ((bh.active && bhSnapSh > 0) || bhBoughtTodaySh > 0));
+    const bhHandoffExit = Boolean(bh && bh.active && bhSnapSh > 0 && bh.should_handoff_exit);
+    const bhHalfProfitExit = Boolean(bh && bh.active && bhSnapSh > 0 && !bhHandoffExit && bh.should_half_profit_exit && bhLiveHalfSellSh > 0);
+    const bhRemAfterHalfSh = Math.max(0, bhTotalKnownSh - bhLiveHalfSellSh);
     const bhShield = Boolean(bhActive && !bhHandoffExit);
     const bhAutoPbStrictOk = isAutoPbStrictOk(bh, latestTd);
     const bhDualPbVerified = Boolean(bhAutoPbStrictOk && bhRevState.manualValidPass && !bhManualVeto);
@@ -1194,7 +1218,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         if(unk){
           unknownHold.push({ pole: p, carrier: '159915', carrierMissing: false });
         } else if(bhHandoffExit){
-          mustSell.push({ pole: p, carrier: '159915', carrierMissing: false, sellBlocked: !!h.sellBlocked, isBearHunterExit: true, bhShares: bhTotalKnownSh });
+          mustSell.push({ pole: p, carrier: '159915', carrierMissing: false, sellBlocked: !!h.sellBlocked, isBearHunterExit: true, isBearHunterHalfExit: false, releasesSlot: true, bhShares: bhTotalKnownSh });
+        } else if(bhHalfProfitExit){
+          mustSell.push({ pole: p, carrier: '159915', carrierMissing: false, sellBlocked: !!h.sellBlocked, isBearHunterExit: true, isBearHunterHalfExit: true, releasesSlot: false, bhShares: bhLiveHalfSellSh, bhRemShares: bhRemAfterHalfSh });
         } else {
           continuingHold.push({ pole: p, carrier: '159915', carrierMissing: false, isBearHunterHold: true, bhShares: bhTotalKnownSh });
         }
@@ -1241,7 +1267,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const freeSlots = Math.max(0, maxSlots - occupiedSlots);
     const effectiveBhBuy = Boolean(bhBuyReady && (bhActive || (holds['159915'] && holds['159915'].held) || freeSlots > 0));
     const trendFreeSlots = (effectiveBhBuy && !bhActive && !(holds['159915'] && holds['159915'].held)) ? Math.max(0, freeSlots - 1) : freeSlots;
-    const pendingReleaseSlots = mustSell.filter(x => !x.sellBlocked).length;
+    const pendingReleaseSlots = mustSell.filter(x => !x.sellBlocked && x.releasesSlot !== false).length;
 
     const rawBuyCands = lockReason ? [] : poles
       .filter(p => {
@@ -1331,6 +1357,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       bhActive,
       bhShield,
       bhHandoffExit,
+      bhHalfProfitExit,
+      bhHalfSold,
+      bhTotalKnownSh,
+      bhLiveHalfSellSh,
+      bhRemAfterHalfSh,
       bhBuyReady: effectiveBhBuy,
       bhPbBlocked,
       bhManualVeto,
@@ -2127,6 +2158,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const steps = [];
     const sellParts = [];
     plan.mustSell.forEach(x => {
+      if(x.isBearHunterHalfExit){
+        sellParts.push(`<b>159915</b> 创业板ETF[🎯大熊市抄底满50%先卖一半 <b>${x.bhShares.toLocaleString()}股</b> · 留 ${x.bhRemShares.toLocaleString()}股跟牛市拿]`);
+        return;
+      }
       if(x.isBearHunterExit){
         sellParts.push(`<b>159915</b> 创业板ETF[🏆大熊市抄底止盈全卖 ${x.bhShares.toLocaleString()}股]`);
         return;
@@ -2168,12 +2203,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(sellParts.length){
         const hasPending = plan.pendingAfterExitBuys.length > 0;
         const psr = exec.postSellRecalc;
+        const onlyBhHalfSell = Boolean(plan.mustSell.length === 1 && plan.mustSell[0].isBearHunterHalfExit && plan.backendExits.length === 0 && !hlSellActive);
         steps.push({
           cls: 'sell',
           title: `${exec.windowPreviewOnly?'预览先卖':'先卖'}：${sellParts.join('、')}`,
-          note: (psr && psr.required)
-            ? `第1步：先全部卖掉（预计到手约 ¥${(psr.estSellProceedsRmb/10000).toFixed(1)}万）→ 趋势卖完取消「我已持有」，马上把新可用现金填回下方计算器重算第2步买几股（可补买：${psr.unlockedItems.map(u=>u.shortText).join('、')}），千万别先把卖出的钱买回短债511580！`
-            : (hasPending ? '全部卖掉 → 取消趋势卡片「我已持有」并重填最新现金与511580手数，即可算出新买单股数' : '一次性全部卖掉（趋势卖完取消「我已持有」勾选）'),
+          note: onlyBhHalfSell
+            ? ((psr && psr.required)
+              ? `第1步：按上方股数先卖出一半 159915（预计到手约 ¥${(psr.estSellProceedsRmb/10000).toFixed(1)}万，剩下一半继续拿着别取消勾选）→ 在 159915 卡片填好卖后剩余股数，并把新可用现金填回下方计算器重算第2步买几股（可补买：${psr.unlockedItems.map(u=>u.shortText).join('、')}），千万别先把卖出的钱买回短债511580！`
+              : '按上方股数先卖出一半落袋（剩下一半继续跟着大牛市拿稳，不用取消「我已持有」），卖出的闲钱在 10:00 前买回短债 511580')
+            : ((psr && psr.required)
+              ? `第1步：先全部卖掉（预计到手约 ¥${(psr.estSellProceedsRmb/10000).toFixed(1)}万）→ 趋势卖完取消「我已持有」，马上把新可用现金填回下方计算器重算第2步买几股（可补买：${psr.unlockedItems.map(u=>u.shortText).join('、')}），千万别先把卖出的钱买回短债511580！`
+              : (hasPending ? '全部卖掉 → 取消趋势卡片「我已持有」并重填最新现金与511580手数，即可算出新买单股数' : '一次性全部卖掉（趋势卖完取消「我已持有」勾选）')),
         });
       }
       if(activeArbOrders.length){
@@ -2338,7 +2378,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     // 5-slot pips: ALL currently held poles (mustSell + unknownHold + continuingHold) occupy slots until unchecked!
     const pips = [];
     const slotItems = [];
-    plan.mustSell.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳卖':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 待卖出（卖完取消勾选后空出名额）` }));
+    plan.mustSell.forEach(x => slotItems.push(
+      x.isBearHunterHalfExit
+        ? { cls: 'pip hold', lbl: '创半', tip: `创业板ETF(159915) 今早满50%先卖一半(${x.bhShares.toLocaleString()}股)，剩 ${x.bhRemShares.toLocaleString()}股继续持有占名额` }
+        : { cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳卖':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 待卖出（卖完取消勾选后空出名额）` }
+    ));
     plan.unknownHold.forEach(x => slotItems.push({ cls: 'pip halt', lbl: x.pole.code==='QQQ'?'纳核':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 信号未取到·先占着名额，请人工核对` }));
     plan.continuingHold.forEach(x => slotItems.push({ cls: 'pip hold', lbl: x.pole.code==='QQQ'?'纳持':x.pole.name.slice(0,2), tip: `${x.pole.name}(${x.carrier}) 持有中` }));
     plan.approvedBuys.forEach(p => slotItems.push({ cls: 'pip on', lbl: p.code==='QQQ'?'纳指':p.name.slice(0,2), tip: `${p.name} 今天可买(排第${p.slot_rank}名)` }));
@@ -2353,8 +2397,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       else pips.push(`<div class="pip">空位${i+1}</div>`);
     }
     $('slotPips').innerHTML = pips.join('');
+    const releasableExitCnt = plan.mustSell.filter(x => x.releasesSlot !== false).length;
     $('slotLabel').textContent = `已占 ${plan.occupiedSlots}/${plan.maxSlots} 个名额` +
-      (plan.mustSell.length ? `（其中 ${plan.mustSell.length} 只等您卖完取消勾选后腾出）` : '') +
+      (releasableExitCnt ? `（其中 ${releasableExitCnt} 只等您卖完取消勾选后腾出）` : '') +
       ` · 现在还能买 ${plan.freeSlots} 只`;
 
     const cp = DATA.support && DATA.support.cash_pool;
@@ -2397,7 +2442,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const carrierMissing = isCarrierMissing(p, h);
       const carrier = defaultCarrierForPole(p, h);
       const isBhShielded = Boolean(p.code === '159915' && plan.bhShield);
-      const isMustSell = (p.code === '159915' && plan.bhHandoffExit) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
+      const isBhHalfSell = Boolean(p.code === '159915' && plan.bhHalfProfitExit);
+      const isMustSell = (p.code === '159915' && (plan.bhHandoffExit || plan.bhHalfProfitExit)) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
       const isPremarketHold = !isHeld && !isUnknown && p.is_right_side === true && isOvernightPremarketBlocked(p);
       const isPendingExitSlot = pendingSet.has(p.code);
       const isUserOverflow = overflowSet.has(p.code);
@@ -2431,12 +2477,16 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       if(isUnknown){
         recHtml = `<div class="rec-strip warn">⚠️ <b>数据未取到 · 信号待核</b> · ${isHeld?'请人工核对持仓(不自动卖出)':'先别动'}</div>`;
       } else if(p.code === '159915' && plan.bhHandoffExit){
-        recHtml = `<div class="rec-strip sell">🏆 <b>创业板大熊市抄底止盈落袋</b> · 全卖 ${(plan.bh.shares||0).toLocaleString()} 股，恢复常规趋势规则</div>`;
+        recHtml = `<div class="rec-strip sell">🏆 <b>创业板大熊市抄底止盈落袋</b> · 全卖 ${(plan.bhTotalKnownSh||0).toLocaleString()} 股，恢复常规趋势规则</div>`;
+      } else if(isBhHalfSell){
+        recHtml = `<div class="rec-strip sell">🎯 <b>大熊市抄底满 50% 先卖一半落袋</b> · 今早先卖 <b>${plan.bhLiveHalfSellSh.toLocaleString()} 股</b>，留 ${plan.bhRemAfterHalfSh.toLocaleString()} 股跟牛市拿</div>`;
       } else if(isBhShielded && !(p.code === '159915' && plan.bhBuyReady && (!exec || !exec.bhRes || exec.bhRes.idealShares > 0))){
-        const bhHoldShDisp = (plan.bhRevState && plan.bhRevState.boughtSharesNum > 0)
-          ? ((Number(plan.bh && plan.bh.shares || 0) + plan.bhRevState.boughtSharesNum).toLocaleString() + ' 股')
-          : ((Number(plan.bh && plan.bh.shares || 0)).toLocaleString() + ' 股');
-        const bhLbl = (plan.bh && plan.bh.unlocked) ? '🚀 <b>大熊市抄底已赚超 50%</b> · 继续拿稳吃满大牛市，跌破卖出线再卖' : `🛡️ <b>大熊市抄底长线持有中 (${bhHoldShDisp})</b> · 赚到 50% 前不因中途回调卖出`;
+        const bhHoldShDisp = (plan.bhTotalKnownSh || 0).toLocaleString() + ' 股';
+        const bhLbl = plan.bhHalfSold
+          ? `🚀 <b>大熊市抄底已落袋一半</b> · 剩余 ${bhHoldShDisp} 继续拿稳跟大牛市，跌破卖出线再清`
+          : ((plan.bh && plan.bh.unlocked)
+            ? `🚀 <b>大熊市抄底已赚超 50% (${bhHoldShDisp})</b> · 继续拿稳跟大牛市，跌破卖出线再清`
+            : `🛡️ <b>大熊市抄底长线持有中 (${bhHoldShDisp})</b> · 赚到 50% 前不因中途回调卖出`);
         recHtml = `<div class="rec-strip">${bhLbl}</div>`;
       } else if(p.code === '159915' && plan.bhBuyReady){
         const pbTag = plan.bhPbReviewed ? '✅ 已核对市净率PB≤30%' : '⚠️ 买入前请花10秒核对市净率PB≤30%';
@@ -2508,12 +2558,12 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         const opts = placeholderOpt + peers.map(x => `<option value="${esc(x.code)}" ${(!carrierMissing && x.code===carrier)?'selected':''}>手里是:${esc(x.code)}</option>`).join('');
         carrierCtrl = `<select class="mini-sel" ${carrierMissing?'style="border-color:var(--warn);color:var(--warn)"':''} data-carrier-pole="${esc(p.code)}" title="记录您实际买的是哪只代码">${opts}</select>`;
       }
-      if(isHeld && !isBhShielded){
+      if(isHeld && (!isBhShielded || isBhHalfSell || plan.bhHalfSold)){
         const curHeldSh = Math.max(0, Math.floor(Number(h.shares) || 0));
         carrierCtrl += `<input type="number" class="mini-sel mono" style="width:96px" step="100" min="0" placeholder="持股数(可选)" value="${curHeldSh > 0 ? curHeldSh : ''}" data-shares-pole="${esc(p.code)}" title="填入当前持有几股（可选）：填后可直接算出同款卖贵换便宜能买几股，以及先卖后买的精确回款">`;
       }
       let haltCtrl = '';
-      if(isMustSell){
+      if(isMustSell && !isBhHalfSell){
         haltCtrl = `<label class="hold-toggle warn" style="font-size:11px" title="如果今天停牌或跌停卖不掉，勾选后先占着名额防止超买">
           <input type="checkbox" ${h.sellBlocked?'checked':''} data-halt-code="${esc(p.code)}">
           <span>没卖掉(先占名额)</span>
@@ -2523,8 +2573,10 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const topBadgeCls = isUnknown ? 'warn' : (isMustSell ? 'sell' : (((plan.lockReason && !isHeld && p.is_right_side) || isPremarketHold || isPendingExitSlot || isUserOverflow || (isHeld && p.is_right_side && arbSw)) ? 'warn' : badgeClass(sb.status)));
       const topBadgeTxt = isUnknown
         ? '⚠️ 数据缺失 · 核对'
-        : (isMustSell
-          ? (carrierMissing ? '📤 卖出(请选代码)' : `📤 卖出 ${carrier}`)
+        : (isBhHalfSell
+          ? '🎯 满50%先卖一半'
+          : (isMustSell
+            ? (carrierMissing ? '📤 卖出(请选代码)' : `📤 卖出 ${carrier}`)
           : ((plan.lockReason && !isHeld && p.is_right_side)
             ? '🔒 暂停买'
             : (isPremarketHold
@@ -2535,7 +2587,7 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
                   ? '⏸️ 满5只排队'
                   : (isHeld && p.is_right_side
                     ? (carrierMissing ? '🛡️ 持有(请选代码)' : (arbSw ? `🔄 卖贵换便宜→${arbSw.toCode}` : `🛡️ 持有 ${carrier}`))
-                    : plainStatusText(sb, p)))))));
+                    : plainStatusText(sb, p))))))));
       const sparkMeta = isUsd
         ? `美股QQQ(${esc((p.trade_date||'').slice(5))}) 近90天 · ${p.is_right_side?'绿虚线=跌破卖出':'蓝虚线=涨过考虑买'}`
         : `近90天走势 · ${p.is_right_side?'绿虚线=跌破卖出':'蓝虚线=涨过考虑买'}`;
@@ -2956,10 +3008,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const pendingSet = new Set(plan.pendingAfterExitBuys.map(p => p.code));
     const overflowSet = new Set(plan.overflowWaitlist.map(p => p.code));
 
+    const mustSellCodeSet = new Set(plan.mustSell.map(m => m.pole && m.pole.code).filter(Boolean));
     const orderedPoles = [...(DATA.poles || [])].sort((a, b) => {
       const ha = holds[a.code], hb = holds[b.code];
-      const sa = (ha && ha.held && !a.is_right_side) ? 0 : (approvedMap.has(a.code) ? 1 : (pendingSet.has(a.code) ? 2 : ((ha && ha.held) ? 3 : (overflowSet.has(a.code) ? 4 : (a.is_right_side ? 5 : 6)))));
-      const sb = (hb && hb.held && !b.is_right_side) ? 0 : (approvedMap.has(b.code) ? 1 : (pendingSet.has(b.code) ? 2 : ((hb && hb.held) ? 3 : (overflowSet.has(b.code) ? 4 : (b.is_right_side ? 5 : 6)))));
+      const sa = mustSellCodeSet.has(a.code) ? 0 : (approvedMap.has(a.code) ? 1 : (pendingSet.has(a.code) ? 2 : (((ha && ha.held) || (a.code === '159915' && plan.bhActive)) ? 3 : (overflowSet.has(a.code) ? 4 : (a.is_right_side ? 5 : 6)))));
+      const sb = mustSellCodeSet.has(b.code) ? 0 : (approvedMap.has(b.code) ? 1 : (pendingSet.has(b.code) ? 2 : (((hb && hb.held) || (b.code === '159915' && plan.bhActive)) ? 3 : (overflowSet.has(b.code) ? 4 : (b.is_right_side ? 5 : 6)))));
       if(sa !== sb) return sa - sb;
       return (a.slot_rank || 99) - (b.slot_rank || 99);
     });
@@ -2975,7 +3028,8 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const carrierMissing = isCarrierMissing(p, h);
       const carrier = defaultCarrierForPole(p, h);
       const isBhShielded = Boolean(p.code === '159915' && plan.bhShield);
-      const isMustSell = (p.code === '159915' && plan.bhHandoffExit) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
+      const isBhHalfSell = Boolean(p.code === '159915' && plan.bhHalfProfitExit);
+      const isMustSell = (p.code === '159915' && (plan.bhHandoffExit || plan.bhHalfProfitExit)) || (isHeld && !isBhShielded && !isUnknown && p.is_right_side === false);
       const isPremarketHold = !isHeld && !isUnknown && p.is_right_side === true && isOvernightPremarketBlocked(p);
       const isApproved = approvedMap.has(p.code);
       const isPendingExit = pendingSet.has(p.code);
@@ -3002,6 +3056,18 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
         statusBadge = `<span class="badge warn">⚠️ 数据未取到/滞后</span>`;
         actionCell = isHeld ? `<span class="warn">人工核对持仓 · 0 股</span>` : `<span class="warn">日期未对齐 · 0 股</span>`;
         poolCell = `<span class="dm">暂不自动操作</span>`;
+      } else if(isBhHalfSell){
+        statusBadge = `<span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':'🎯 第1步先卖一半 (159915)'}</span>`;
+        actionCell = plan.lockReason
+          ? `<span class="warn">请刷新后核实先卖一半 (159915)</span>`
+          : `<b class="dn">${exec.windowPreviewOnly?'预览先卖一半':'先卖一半'} ${plan.bhLiveHalfSellSh.toLocaleString()} 股</b> <span class="dm">(留 ${plan.bhRemAfterHalfSh.toLocaleString()} 股继续拿)</span>`;
+        poolCell = `<span class="dn">${plan.lockReason?'--':'卖出的钱10:00前买回511580'}</span>`;
+      } else if(p.code === '159915' && plan.bhHandoffExit){
+        statusBadge = `<span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':'🏆 第1步止盈全卖 (159915)'}</span>`;
+        actionCell = plan.lockReason
+          ? `<span class="warn">请刷新后核实止盈卖出 (159915)</span>`
+          : `<b class="dn">${exec.windowPreviewOnly?'预览全卖':'全部卖出'} ${(plan.bhTotalKnownSh||0).toLocaleString()} 股</b> <span class="dm">(大抄底清仓落袋)</span>`;
+        poolCell = `<span class="dn">${plan.lockReason?'--':'10:00前闲钱买回511580'}</span>`;
       } else if(isMustSell){
         statusBadge = `<span class="badge ${plan.lockReason?'warn':'sell'}">${plan.lockReason?'🔒 过期待核':`📤 第1步卖出 (${esc(carrier)})`}</span>`;
         actionCell = plan.lockReason
@@ -3011,8 +3077,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
             : `<b class="dn">${exec.windowPreviewOnly?'预览全卖':'全部卖出'} ${esc(carrier)}</b>${h.sellBlocked?' <span class="warn">(没卖掉占名额)</span>':' <span class="dm">(卖完再取消勾选)</span>'}`);
         poolCell = `<span class="dn">${plan.lockReason?'--':'10:00前闲钱买回511580'}</span>`;
       } else if(isBhShielded && !(p.code === '159915' && plan.bhBuyReady && exec.bhRes.idealShares > 0)){
-        const bhShRow = (Number(plan.bh && plan.bh.shares || 0) + Number((plan.bhRevState && plan.bhRevState.boughtSharesNum) || 0));
-        statusBadge = `<span class="badge ${(plan.bh && plan.bh.unlocked)?'buy':'warn'}">${(plan.bh && plan.bh.unlocked)?'🚀 抄底已赚超50%拿稳':'🛡️ 大熊市抄底长线持有'}</span>`;
+        const bhShRow = plan.bhTotalKnownSh || 0;
+        const bhRowLbl = plan.bhHalfSold
+          ? '🚀 已卖一半·剩一半拿稳'
+          : ((plan.bh && plan.bh.unlocked) ? '🚀 抄底已赚超50%拿稳' : '🛡️ 大熊市抄底长线持有');
+        statusBadge = `<span class="badge ${(plan.bh && plan.bh.unlocked)?'buy':'warn'}">${bhRowLbl}</span>`;
         actionCell = `<span class="dm">大熊市抄底持有 ${bhShRow.toLocaleString()} 股 · 0 股</span>`;
       } else if(p.code === '159915' && plan.bhBuyReady){
         const bhR = exec.bhRes;
@@ -3234,7 +3303,11 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const plannedCybAddSh = (plan.bhBuyReady && exec.bhRes.execShares > 0)
       ? exec.bhRes.execShares
       : ((cybAlloc && cybAlloc.execShares > 0) ? cybAlloc.execShares : 0);
-    const postCybVal = Math.max(0, curCybVal + plannedCybAddSh * bhCurPx - (plan.mustSell.some(m => m.pole.code === '159915') ? curCybVal : 0));
+    const cybSellEntry = plan.mustSell.find(m => m.pole && m.pole.code === '159915');
+    const cybSellVal = cybSellEntry
+      ? ((cybSellEntry.isBearHunterHalfExit && cybSellEntry.bhShares > 0) ? (cybSellEntry.bhShares * bhCurPx) : curCybVal)
+      : 0;
+    const postCybVal = Math.max(0, curCybVal + plannedCybAddSh * bhCurPx - cybSellVal);
     const postHlVal = Math.max(0, curHlValNow + (hlR.dir === 'add' ? (hlR.execBuyShares * (hlR.px || 0)) : -(hlR.sellShares * (hlR.px || 0))));
     if(exec.equityRmb > 0 && (curHlValNow > 0 || curCybVal > 0 || postHlVal > 0 || postCybVal > 0)){
       const fmtPairStress = (cVal, hVal) => {
@@ -3288,12 +3361,17 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
     const buyReady = Boolean(rawBuyReady && !manualVeto);
     const pbBlocked = Boolean(bh.pb_blocked_buy || manualVeto);
     const exitReady = Boolean(bh.should_handoff_exit);
+    const halfExitReady = Boolean(!exitReady && bh.should_half_profit_exit && !bh.half_sold && Number(bh.half_exit_shares || 0) > 0);
     const pbReviewed = Boolean(autoPbStrict && revSt.manualValidPass && !manualVeto);
     const lock4Cnt = (bh.locks_open_count_4 !== undefined && bh.locks_open_count_4 !== null) ? bh.locks_open_count_4 : (bh.locks_open_count ?? 0);
 
     if(exitReady){
       badge.className = 'badge sell';
       badge.textContent = '🏆 跌破卖出线·止盈全卖';
+      fold.open = true;
+    } else if(halfExitReady){
+      badge.className = 'badge sell';
+      badge.textContent = `🎯 满50%先卖一半 (${Number(bh.half_exit_shares||0).toLocaleString()}股)`;
       fold.open = true;
     } else if(manualVeto){
       badge.className = 'badge warn';
@@ -3311,7 +3389,9 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       fold.open = true;
     } else if(active && bh.unlocked){
       badge.className = 'badge buy';
-      badge.textContent = `🚀 已赚超50%·跟着大牛市拿 (${fmtSigned(bh.gain_pct,1)})`;
+      badge.textContent = bh.half_sold
+        ? `🚀 已落袋一半·剩一半跟牛市拿 (${fmtSigned(bh.gain_pct,1)})`
+        : `🚀 已赚超50%·跟着大牛市拿 (${fmtSigned(bh.gain_pct,1)})`;
       fold.open = true;
     } else if(active){
       badge.className = 'badge warn';
@@ -3475,10 +3555,15 @@ details.fold[open] summary{margin-bottom:12px;padding-bottom:10px;border-bottom:
       const eqForBhCard = (Number($('inpEquityWan').value) || 182) * 10000;
       const pxForBhCard = Number((((DATA.poles||[]).find(p=>p.code==='159915'))||{}).close || bh.current_qfq_close || bh.avg_cost || 0);
       const actPctCard = (eqForBhCard > 0 && pxForBhCard > 0) ? (Number(bh.shares||0) * pxForBhCard / eqForBhCard * 100) : 0;
+      const bhHoldSub = halfExitReady
+        ? `(今早满50%先卖一半 ${Number(bh.half_exit_shares||0).toLocaleString()}股，剩下一半跟牛市拿)`
+        : (bh.half_sold
+          ? '(已卖出一半落袋·剩下一半跟着牛市拿)'
+          : (bh.unlocked ? '(已赚超50%跟着牛市拿)' : '(赚到50%前中途回调也不卖)'));
       boxes.push(`<div class="oil-box hi">
         <div class="ol">创业板抄底持仓 (已买 ${esc(bh.tranches_filled)}/${esc(bh.max_tranches||3)} 批 · 占总资产 ${actPctCard.toFixed(1)}%)</div>
         <div class="ov ${(bh.gain_pct||0)>=0?'up':'dn'}">${fmtSigned(bh.gain_pct,1)}</div>
-        <div class="os">${Number(bh.shares||0).toLocaleString()}股 @ 均价${fmt(bh.avg_cost,4)} ${bh.unlocked?'(已赚超50%跟着牛市拿)':'(赚到50%前中途回调也不卖)'}</div>
+        <div class="os">${Number(bh.shares||0).toLocaleString()}股 @ 均价${fmt(bh.avg_cost,4)} ${bhHoldSub}</div>
       </div>`);
     }
     grid.innerHTML = boxes.join('');
